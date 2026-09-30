@@ -108,6 +108,16 @@ html.transisi-tema * {
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
   }
+
+  /* Tailwind v3 memberi tombol `cursor: pointer` lewat preflight; v4 membuang
+     aturan itu dan mengembalikannya ke bawaan peramban, yaitu panah biasa.
+     Akibatnya seluruh tombol aplikasi ini terasa seperti tulisan mati saat
+     disentuh kursor. Dikembalikan di sini, sekali untuk semua. */
+  button:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 /* Bilah sisa waktu pada toast. Memakai transform agar animasinya berjalan di
@@ -118,6 +128,47 @@ html.transisi-tema * {
   }
   to {
     transform: scaleX(0);
+  }
+}
+
+/* Kerangka halaman (loading.tsx): balok abu-abu yang berdenyut pelan selagi
+   data diambil dari server. Warnanya dari --garis supaya ikut tema terang dan
+   gelap tanpa varian dark:. Seluruh kerangka baru muncul setelah jeda singkat,
+   jadi halaman yang datanya cepat tiba tidak sempat berkedip abu-abu. */
+@keyframes kerangka-denyut {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes kerangka-muncul {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .kerangka {
+    background-color: var(--garis);
+    border-radius: 0.375rem;
+    animation: kerangka-denyut 1.6s ease-in-out infinite;
+  }
+
+  .kerangka-muncul {
+    animation: kerangka-muncul 200ms ease-out 150ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kerangka {
+      animation: none;
+    }
   }
 }
 

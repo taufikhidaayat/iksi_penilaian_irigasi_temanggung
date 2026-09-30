@@ -15,6 +15,8 @@ import {
   LogOut,
   MapPin,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Users,
   X,
   type LucideIcon,
@@ -22,7 +24,7 @@ import {
 import { FaUserGear } from "react-icons/fa6";
 
 import { useKonfirmasi } from "@/components/ui/konfirmasi";
-import { type ItemNav, type KunciIkon, aktif } from "@/lib/nav";
+import { KUNCI_SIDEBAR, type ItemNav, type KunciIkon, aktif } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,15 +51,34 @@ interface ShellProps {
   kodeUpt: string | null;
   /** Admin memakai ikon khusus sebagai avatar, bukan inisial. */
   isAdmin: boolean;
+  /** Keadaan sidebar dari cookie, dipakai sebagai nilai awal. */
+  ciutAwal: boolean;
   onKeluar: () => Promise<void>;
   children: React.ReactNode;
 }
 
-export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, children }: ShellProps) {
+export function Shell({
+  menu,
+  nama,
+  peran,
+  namaUpt,
+  kodeUpt,
+  isAdmin,
+  ciutAwal,
+  onKeluar,
+  children,
+}: ShellProps) {
   const pathname = usePathname();
   const konfirmasi = useKonfirmasi();
   const [bukaMobile, setBukaMobile] = useState(false);
+  const [ciut, setCiut] = useState(ciutAwal);
   const [sedangKeluar, setSedangKeluar] = useState(false);
+
+  function ubahCiut() {
+    const berikut = !ciut;
+    setCiut(berikut);
+    document.cookie = `${KUNCI_SIDEBAR}=${berikut ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+  }
 
   async function mintaKeluar() {
     const setuju = await konfirmasi({
@@ -87,8 +108,15 @@ export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, 
       .map((k) => k[0]?.toUpperCase() ?? "")
       .join("");
 
-  const daftarMenu = (
-    <nav className="flex flex-1 flex-col gap-0.5 px-3">
+  // `ringkas` = versi sidebar yang hanya ikon. Laci mobile selalu versi lebar,
+  // jadi keadaannya dioper sebagai argumen, bukan dibaca dari state.
+  const daftarMenu = (ringkas: boolean) => (
+    <nav
+      className={cn(
+        "scroll-halus flex flex-1 flex-col gap-0.5 overflow-y-auto",
+        ringkas ? "px-2" : "px-3",
+      )}
+    >
       {menu.map((item) => {
         const ini = aktif(pathname, item);
         const Ikon = IKON[item.ikon];
@@ -98,64 +126,101 @@ export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, 
             href={item.href}
             onClick={() => setBukaMobile(false)}
             aria-current={ini ? "page" : undefined}
+            aria-label={ringkas ? item.label : undefined}
+            title={ringkas ? item.label : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+              "flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors",
+              ringkas ? "justify-center px-2" : "gap-3 px-3",
               ini
                 ? "bg-white text-brand-700 shadow-sm"
                 : "text-brand-100 hover:bg-white/10 hover:text-white",
             )}
           >
             <Ikon className="h-4.5 w-4.5 shrink-0" aria-hidden />
-            {item.label}
+            {ringkas ? null : item.label}
           </Link>
         );
       })}
     </nav>
   );
 
-  const isiSidebar = (
+  const isiSidebar = (ringkas: boolean) => (
     <>
-      <div className="flex flex-col items-center gap-2.5 px-6 py-6 text-center">
-        <Image
-          src="/img/lambang-temanggung.png"
-          alt="Lambang Kabupaten Temanggung"
-          width={320}
-          height={487}
-          className="h-16 w-auto drop-shadow-sm"
-        />
-        <div>
-          <p className="text-sm font-semibold tracking-tight text-white">SIKSI</p>
-          {/* Kepanjangan IKSI ditulis utuh di sini, sama dengan halaman masuk. */}
-          <p className="mt-0.5 text-[11px] leading-snug text-brand-300">
-            Penilaian Indeks Kinerja Sistem Irigasi
-          </p>
-          <p className="mt-1 text-[11px] text-brand-400">Kab. Temanggung</p>
+      {/* Blok lambang tetap dirender dan tingginya yang disusutkan. Kalau
+          dicopot begitu saja, seluruh menu melompat naik seketika sementara
+          lebar sidebar masih bergerak. Isinya dipatok selebar sidebar penuh
+          supaya tulisannya tidak membungkus ulang selagi animasi berjalan. */}
+      <div
+        className={cn(
+          "shrink-0 overflow-hidden transition-[max-height,opacity] duration-200",
+          ringkas ? "max-h-0 opacity-0" : "max-h-48 opacity-100",
+        )}
+      >
+        <div className="flex w-64 flex-col items-center gap-2.5 px-6 pb-6 text-center">
+          {/* Ukurannya ditulis sesuai yang tampil (tinggi 64 px), bukan ukuran
+              asli berkas 320x487. next/image memilih berkas dari angka ini,
+              jadi 320 berarti mengunduh versi 384-640 px untuk gambar yang
+              tampil selebar 42 px, di setiap halaman. */}
+          <Image
+            src="/img/lambang-temanggung.png"
+            alt="Lambang Kabupaten Temanggung"
+            width={42}
+            height={64}
+            className="h-16 w-auto drop-shadow-sm"
+          />
+          <div>
+            <p className="text-sm font-semibold tracking-tight text-white">SIKSI</p>
+            {/* Kepanjangan IKSI ditulis utuh di sini, sama dengan halaman masuk. */}
+            <p className="mt-0.5 text-[11px] leading-snug text-brand-300">
+              Penilaian Indeks Kinerja Sistem Irigasi
+            </p>
+            <p className="mt-1 text-[11px] text-brand-400">Kab. Temanggung</p>
+          </div>
         </div>
       </div>
 
-      <div className="mx-6 mt-1 mb-4 h-px bg-linear-to-r from-transparent via-white/25 to-transparent" />
+      <div
+        className={cn(
+          "mt-1 mb-4 h-px shrink-0 bg-linear-to-r from-transparent via-white/25 to-transparent",
+          ringkas ? "mx-3" : "mx-6",
+        )}
+      />
 
-      {daftarMenu}
+      {daftarMenu(ringkas)}
 
-      <div className="mt-auto border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+      <div className={cn("mt-auto shrink-0 border-t border-white/10", ringkas ? "p-2" : "p-3")}>
+        <div
+          className={cn(
+            "flex items-center rounded-lg py-2",
+            ringkas ? "justify-center px-2" : "gap-3 px-2",
+          )}
+          title={ringkas ? `${namaTampil} · ${namaUpt}` : undefined}
+        >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-white">
             {isAdmin ? <FaUserGear className="h-4 w-5" aria-hidden /> : inisial || "?"}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{namaTampil}</p>
-            <p className="truncate text-[11px] text-brand-300">{namaUpt}</p>
-          </div>
+          {ringkas ? null : (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-white">{namaTampil}</p>
+              <p className="truncate text-[11px] text-brand-300">{namaUpt}</p>
+            </div>
+          )}
         </div>
 
         <button
           type="button"
           onClick={() => void mintaKeluar()}
           disabled={sedangKeluar}
-          className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand-100 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60"
+          aria-label={ringkas ? "Keluar" : undefined}
+          title={ringkas ? "Keluar" : undefined}
+          className={cn(
+            "mt-1 flex w-full items-center rounded-lg py-2 text-sm font-medium",
+            "text-brand-100 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60",
+            ringkas ? "justify-center px-2" : "gap-3 px-3",
+          )}
         >
-          <LogOut className="h-4.5 w-4.5" aria-hidden />
-          {sedangKeluar ? "Keluar…" : "Keluar"}
+          <LogOut className="h-4.5 w-4.5 shrink-0" aria-hidden />
+          {ringkas ? null : sedangKeluar ? "Keluar…" : "Keluar"}
         </button>
       </div>
     </>
@@ -164,8 +229,37 @@ export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, 
   return (
     <div className="flex min-h-dvh">
       {/* Sidebar desktop */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-brand-900 lg:flex">
-        {isiSidebar}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 hidden overflow-hidden bg-brand-900 transition-[width] duration-200 lg:block",
+          ciut ? "w-16" : "w-64",
+        )}
+      >
+        {/* Isi sidebar dipatok pada lebar tujuannya dan hanya kotak luarnya yang
+            beranimasi. Kalau isinya ikut melar bersama animasi, menu menata
+            ulang dirinya di setiap frame: pil menu aktif ikut memanjang dan
+            labelnya membungkus, persis yang membuat gerakannya terasa patah. */}
+        <div className={cn("flex h-full flex-col", ciut ? "w-16" : "w-64")}>
+          <div
+            className={cn("flex shrink-0 px-3 pt-3 pb-1", ciut ? "justify-center" : "justify-end")}
+          >
+            <button
+              type="button"
+              onClick={ubahCiut}
+              aria-label={ciut ? "Lebarkan menu" : "Ciutkan menu"}
+              title={ciut ? "Lebarkan menu" : "Ciutkan menu"}
+              aria-expanded={!ciut}
+              className="rounded-lg p-2 text-brand-200 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {ciut ? (
+                <PanelLeftOpen className="h-4.5 w-4.5" aria-hidden />
+              ) : (
+                <PanelLeftClose className="h-4.5 w-4.5" aria-hidden />
+              )}
+            </button>
+          </div>
+          {isiSidebar(ciut)}
+        </div>
       </aside>
 
       {/* Sidebar mobile */}
@@ -176,7 +270,7 @@ export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, 
             onClick={() => setBukaMobile(false)}
             aria-label="Tutup menu"
           />
-          <aside className="relative flex h-full w-64 flex-col bg-brand-900">
+          <aside className="relative flex h-full w-64 flex-col bg-brand-900 pt-6">
             <button
               onClick={() => setBukaMobile(false)}
               className="absolute top-4 right-3 rounded-md p-1.5 text-brand-200 hover:bg-white/10"
@@ -184,12 +278,17 @@ export function Shell({ menu, nama, peran, namaUpt, kodeUpt, isAdmin, onKeluar, 
             >
               <X className="h-5 w-5" />
             </button>
-            {isiSidebar}
+            {isiSidebar(false)}
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200",
+          ciut ? "lg:pl-16" : "lg:pl-64",
+        )}
+      >
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/85">
           <button
             onClick={() => setBukaMobile(true)}

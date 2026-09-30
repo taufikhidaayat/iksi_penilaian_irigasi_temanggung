@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   AlertTriangle,
@@ -11,6 +19,8 @@ import {
   ChevronRight,
   Copy,
   Loader2,
+  PanelRightClose,
+  PanelRightOpen,
   RefreshCw,
   RotateCcw,
   Save,
@@ -165,6 +175,19 @@ const ASET_RELEVAN: Record<string, JenisAset[]> = {
   I: ["bendung", "saluran", "sadap", "saluran_pelimpah", "gorong_gorong", "talang", "terjunan"],
 };
 
+/** Bentuk datar nilai per bangunan, sesuai yang diminta mesin rata-rata dan server. */
+function keBaris(peta: PetaNilaiAset): BarisNilaiAsetTerisi[] {
+  return Object.entries(peta).map(([kunci, sel]) => {
+    const pisah = kunci.indexOf(":");
+    return {
+      asetId: Number(kunci.slice(0, pisah)),
+      indikatorKode: kunci.slice(pisah + 1),
+      nilai: sel.nilai,
+      massal: sel.massal,
+    };
+  });
+}
+
 /** Daun relevan di bawah sebuah komponen. */
 function daunRelevan(kodeAkar: string, kl: KantongLumpur): string[] {
   const hasil: string[] = [];
@@ -234,28 +257,29 @@ export function FormPenilaian(props: FormPenilaianProps) {
   const [menyalin, setMenyalin] = useState(false);
   const [pesan, setPesan] = useState<{ jenis: "ok" | "galat"; teks: string } | null>(null);
   const [kotor, setKotor] = useState(false);
+  const [panelNilai, setPanelNilai] = useState(true);
 
-  /** Bentuk datar nilai per bangunan, sesuai yang diminta mesin rata-rata. */
-  const barisAset = useMemo<BarisNilaiAsetTerisi[]>(
-    () =>
-      Object.entries(nilaiAset).map(([kunci, sel]) => {
-        const pisah = kunci.indexOf(":");
-        return {
-          asetId: Number(kunci.slice(0, pisah)),
-          indikatorKode: kunci.slice(pisah + 1),
-          nilai: sel.nilai,
-          massal: sel.massal,
-        };
-      }),
-    [nilaiAset],
-  );
+  /**
+   * Salinan nilai yang boleh tertinggal sebentar, sumber seluruh hitungan
+   * turunan di bawah (rata-rata per bangunan, skor, kelengkapan).
+   *
+   * Satu D.I. bisa punya 5.197 nilai per bangunan, dan menghitung ulang
+   * semuanya di setiap langkah slider membuat geserannya tersendat. Dengan
+   * ini React menggambar kartu yang sedang digeser lebih dulu, lalu menyusul
+   * menghitung skor begitu ada jeda; bedanya tidak sampai terlihat mata.
+   * Yang DIKIRIM ke server tetap state terbaru, bukan salinan ini.
+   */
+  const nilaiTunda = useDeferredValue(nilai);
+  const nilaiAsetTunda = useDeferredValue(nilaiAset);
+
+  const barisAset = useMemo(() => keBaris(nilaiAsetTunda), [nilaiAsetTunda]);
 
   // Indikator per bangunan nilainya datang dari rata-rata, bukan dari `nilai`.
   // Skor di layar memakai jalur yang sama persis dengan yang dipakai server,
   // supaya angka yang dilihat penilai tidak pernah berbeda dari yang disimpan.
   const nilaiGabungan = useMemo(
-    () => gabungNilai(nilai, barisAset),
-    [nilai, barisAset],
+    () => gabungNilai(nilaiTunda, barisAset),
+    [nilaiTunda, barisAset],
   );
 
   const skor = useMemo(
@@ -284,7 +308,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
     () =>
       progresKomponen
         .filter((k) => k.terisi < k.total)
-        .map((k) => ({ kode: k.kode, nomor: k.nomor, sisa: k.total - k.terisi })),
+        .map((k) => ({ kode: k.kode, nomor: k.nomor, label: k.label, sisa: k.total - k.terisi })),
     [progresKomponen],
   );
 
@@ -397,7 +421,39 @@ export function FormPenilaian(props: FormPenilaianProps) {
     simpanRef.current = props.onSimpan;
   }, [props.onSimpan]);
 
+  /**
+   * Menyimpan sengaja tidak memanggil revalidatePath (lihat `simpanPenilaian`),
+   * supaya autosave tidak menarik ulang seluruh isi form tiap dua detik.
+   * Akibatnya halaman lain yang sudah ada di cache router (daftar penilaian,
+   * dasbor, rekap) belum tahu ada perubahan. Begitu form ditinggalkan, cache
+   * itu disegarkan sekali saja, bukan tiap kali menyimpan.
+   */
+  const perluSegarkan = useRef(false);
+  const segarkanBilaPerlu = useCallback(() => {
+    if (perluSegarkan.current) router.refresh();
+  }, [router]);
+  // Fungsi di atas adalah cleanup-nya: dipanggil saat form dilepas.
+  useEffect(() => segarkanBilaPerlu, [segarkanBilaPerlu]);
+
+  /**
+   * Penghitung perubahan isian, untuk tahu apakah ada yang berubah SELAGI
+   * menyimpan. Tanpa ini, perubahan yang dibuat di sela autosave ikut
+   * dianggap tersimpan begitu simpanan sebelumnya selesai: tanda "kotor"
+   * terhapus, autosave berikutnya tidak pernah jalan, dan perubahan itu
+   * hilang diam-diam saat halaman ditinggalkan.
+   */
+  const nomorUbah = useRef(0);
+  const nomorUbahAset = useRef(0);
+  useEffect(() => {
+    nomorUbah.current += 1;
+  }, [nilai, keterangan, nilaiAset, kantongLumpur, jumlahP3a, jumlahGp3a, areal]);
+  useEffect(() => {
+    nomorUbahAset.current += 1;
+  }, [nilaiAset]);
+
   const kirim = useCallback(async (diamDiam = false): Promise<Simpanan> => {
+    const nomorAwal = nomorUbah.current;
+    const nomorAwalAset = nomorUbahAset.current;
     setMenyimpan(true);
     const hasil = await simpanRef.current({
       id: penilaian.id,
@@ -407,13 +463,16 @@ export function FormPenilaian(props: FormPenilaianProps) {
       catatan: penilaian.catatan,
       nilai: nilai as Record<string, number | null>,
       keterangan,
-      nilaiAset: asetKotor ? barisAset : undefined,
+      nilaiAset: asetKotor ? keBaris(nilaiAset) : undefined,
       areal,
     });
     setMenyimpan(false);
     if (hasil.ok) {
-      setKotor(false);
-      setAsetKotor(false);
+      perluSegarkan.current = true;
+      // Yang diubah selagi menyimpan tetap ditandai belum tersimpan, supaya
+      // autosave berikutnya ikut mengirimnya.
+      if (nomorUbah.current === nomorAwal) setKotor(false);
+      if (nomorUbahAset.current === nomorAwalAset) setAsetKotor(false);
       setPesan({ jenis: "ok", teks: "Tersimpan" });
       // Autosave cukup ditandai indikator kecil; toast hanya untuk aksi yang
       // memang ditekan pengguna, supaya tidak muncul terus-menerus saat mengisi.
@@ -425,7 +484,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       toast.galat("Gagal menyimpan", hasil.pesan ?? "Periksa koneksi lalu coba lagi.");
     }
     return hasil;
-  }, [penilaian.id, penilaian.catatan, kantongLumpur, jumlahP3a, jumlahGp3a, nilai, keterangan, asetKotor, barisAset, areal, toast]);
+  }, [penilaian.id, penilaian.catatan, kantongLumpur, jumlahP3a, jumlahGp3a, nilai, keterangan, asetKotor, nilaiAset, areal, toast]);
 
   // Simpan otomatis 2 detik setelah perubahan terakhir berhenti.
   useEffect(() => {
@@ -545,6 +604,8 @@ export function FormPenilaian(props: FormPenilaianProps) {
     const hasil = await props.onAjukan();
     setMenyimpan(false);
     if (hasil.ok) {
+      // Mengajukan sudah menyegarkan cache lewat revalidatePath di server.
+      perluSegarkan.current = false;
       setPesan({ jenis: "ok", teks: "Penilaian berhasil diajukan." });
       toast.sukses("Penilaian diajukan", "Menunggu verifikasi Administrator.");
     } else {
@@ -600,6 +661,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
     setMengulangi(true);
     const hasil = await props.onUlangi();
     if (hasil.ok && hasil.id) {
+      perluSegarkan.current = false;
       toast.sukses("Penilaian diulang", `${di.nama} siap diisi dari awal.`);
       router.push(`/penilaian/${hasil.id}`);
       router.refresh();
@@ -622,6 +684,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
     setMenghapus(true);
     const hasil = await props.onHapus();
     if (hasil.ok) {
+      perluSegarkan.current = false;
       toast.sukses("Penilaian dihapus", `${di.nama} sudah dihapus.`);
       router.push("/penilaian");
       router.refresh();
@@ -711,7 +774,10 @@ export function FormPenilaian(props: FormPenilaianProps) {
 
   return (
     <div
-      className="grid gap-4 xl:grid-cols-[1fr_20rem]"
+      className={cn(
+        "grid gap-4",
+        panelNilai ? "xl:grid-cols-[1fr_20rem]" : "xl:grid-cols-[1fr_auto]",
+      )}
       style={{ "--bilah-tab": `${bilahBawah}px` } as CSSProperties}
     >
       <div className="min-w-0 space-y-4">
@@ -1035,10 +1101,50 @@ export function FormPenilaian(props: FormPenilaianProps) {
 
       {/* --------------------------------------------------------- ringkasan */}
       <aside className="xl:sticky xl:top-6 xl:self-start">
-        <Kartu>
-          <KartuKepala className="flex items-center justify-between">
+        {/* Rel pengganti saat panel disembunyikan. Hanya dari xl ke atas: di
+            layar yang lebih sempit panel menumpuk di bawah isi dan tidak
+            memakan ruang mengisi, jadi menyembunyikannya tidak ada gunanya. */}
+        {panelNilai ? null : (
+          <button
+            type="button"
+            onClick={() => setPanelNilai(true)}
+            title="Tampilkan panel Nilai IKSI"
+            className={
+              "group hidden w-12 flex-col items-center gap-2.5 rounded-xl border border-slate-200 " +
+              "bg-white py-3 shadow-sm transition-colors hover:border-brand-300 hover:bg-brand-50 xl:flex"
+            }
+          >
+            <PanelRightOpen
+              className="h-4 w-4 text-slate-400 transition-colors group-hover:text-brand-600"
+              aria-hidden
+            />
+            <span className="text-[11px] font-semibold tabular-nums text-slate-800">
+              {formatAngka(skor.total, 2)}
+            </span>
+            <span className="rotate-180 text-[11px] tracking-wide text-slate-500 [writing-mode:vertical-rl] group-hover:text-brand-700">
+              Nilai IKSI
+            </span>
+          </button>
+        )}
+
+        <Kartu className={cn(panelNilai ? undefined : "xl:hidden")}>
+          <KartuKepala className="flex items-center justify-between gap-2">
             <KartuJudul>Nilai IKSI</KartuJudul>
-            <Lencana nada={nadaKategori(kategori)}>{INFO_KATEGORI_IKSI[kategori].singkat}</Lencana>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Lencana nada={nadaKategori(kategori)}>{INFO_KATEGORI_IKSI[kategori].singkat}</Lencana>
+              <button
+                type="button"
+                onClick={() => setPanelNilai(false)}
+                title="Sembunyikan panel supaya isian lebih lega"
+                className={
+                  "hidden items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium " +
+                  "text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 xl:inline-flex"
+                }
+              >
+                <PanelRightClose className="h-3.5 w-3.5" aria-hidden />
+                Sembunyikan
+              </button>
+            </div>
           </KartuKepala>
           <KartuIsi>
             <p className="flex items-baseline gap-1">
@@ -1048,7 +1154,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
               <span className="text-sm text-slate-400">/ 100</span>
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {INFO_KATEGORI_IKSI[kategori].label} — {INFO_KATEGORI_IKSI[kategori].tindakan}
+              {INFO_KATEGORI_IKSI[kategori].label}. {INFO_KATEGORI_IKSI[kategori].tindakan}
             </p>
 
             <div className="mt-4 space-y-2.5">
@@ -1120,10 +1226,15 @@ export function FormPenilaian(props: FormPenilaianProps) {
                             key={k.kode}
                             type="button"
                             onClick={() => gantiTab(k.kode)}
-                            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600 transition-colors hover:border-brand-300 hover:text-brand-700"
+                            title={`Buka ${k.label} · ${k.sisa} indikator belum terisi`}
+                            className={
+                              "rounded-md border border-brand-200 bg-white px-1.5 py-0.5 text-[11px] " +
+                              "font-medium text-brand-700 shadow-xs transition-colors " +
+                              "hover:border-brand-400 hover:bg-brand-50"
+                            }
                           >
                             {k.nomor}
-                            <span className="ml-1 font-mono text-slate-400">{k.sisa}</span>
+                            <span className="ml-1 font-mono text-brand-400">{k.sisa}</span>
                           </button>
                         ))}
                       </div>
@@ -1175,10 +1286,16 @@ export function FormPenilaian(props: FormPenilaianProps) {
                   sehari-hari adalah undangan untuk salah klik. */}
               {bisaHapus ? (
                 <details className="group border-t border-slate-100 pt-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-1 py-1 text-xs text-slate-500 transition-colors hover:text-slate-700">
+                  <summary
+                    className={
+                      "flex list-none items-center justify-between gap-2 rounded-lg border " +
+                      "border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 " +
+                      "transition-colors hover:border-slate-300 hover:bg-slate-50"
+                    }
+                  >
                     Tindakan lain
                     <ChevronRight
-                      className="h-3.5 w-3.5 transition-transform group-open:rotate-90"
+                      className="h-3.5 w-3.5 text-slate-400 transition-transform group-open:rotate-90"
                       aria-hidden
                     />
                   </summary>

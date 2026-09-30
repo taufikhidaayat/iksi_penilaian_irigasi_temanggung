@@ -29,11 +29,15 @@ export async function perbaruiSesi(request: NextRequest) {
     },
   );
 
-  // Jangan sisipkan logika apa pun antara createServerClient dan getUser():
+  // Jangan sisipkan logika apa pun antara createServerClient dan getClaims():
   // sesi bisa gagal disegarkan dan pengguna acak ter-logout.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  //
+  // `getClaims()`, bukan `getUser()`: proxy ini berjalan di SETIAP permintaan,
+  // termasuk tiap perpindahan halaman. Dengan kunci JWT asimetris, token
+  // diperiksa di sini tanpa bolak-balik ke server Auth di Singapura. Token
+  // yang hampir kedaluwarsa tetap disegarkan lebih dulu, sama seperti getUser().
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims.sub ? data.claims : null;
 
   const { pathname } = request.nextUrl;
   const publik = RUTE_PUBLIK.some((r) => pathname.startsWith(r));

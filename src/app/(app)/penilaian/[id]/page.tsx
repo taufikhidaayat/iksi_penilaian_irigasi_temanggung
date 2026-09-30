@@ -6,7 +6,11 @@ import { ChevronLeft } from "lucide-react";
 import { FormPenilaian } from "@/components/penilaian/form-penilaian";
 import { ambilSesi } from "@/lib/auth";
 import { ambilAsetPerDi } from "@/lib/data/aset";
-import { ambilPenilaian, ambilRiwayatPenilaianDi } from "@/lib/data/penilaian";
+import {
+  ambilBarisPenilaian,
+  ambilPenilaian,
+  ambilRiwayatPenilaianDi,
+} from "@/lib/data/penilaian";
 
 import {
   ambilSumberSalin,
@@ -18,21 +22,26 @@ import {
 
 export default async function HalamanFormPenilaian({ params }: PageProps<"/penilaian/[id]">) {
   const { id } = await params;
-  const sesi = await ambilSesi();
-  const data = await ambilPenilaian(id);
 
-  if (!data) notFound();
+  // Semua pengambilan berjalan bersamaan, bukan antre. Aset dan riwayat cukup
+  // menunggu nomor D.I. dari baris penilaian (yang di-cache, jadi tidak
+  // ditanyakan dua kali), tidak perlu menunggu nilai per bangunan yang bisa
+  // ribuan baris. Datanya tetap aman: RLS yang menyaring, dan pemeriksaan UPT
+  // di bawah tetap dijalankan sebelum apa pun dirender.
+  const konteksDi = ambilBarisPenilaian(id).then((p) =>
+    p ? Promise.all([ambilAsetPerDi(p.di_id), ambilRiwayatPenilaianDi(p.di_id, id)]) : null,
+  );
+  const [sesi, data, konteks] = await Promise.all([ambilSesi(), ambilPenilaian(id), konteksDi]);
+
+  if (!data || !konteks) notFound();
 
   const { penilaian, di, upt, nilai, keterangan, nilaiAset, areal } = data;
+  const [aset, riwayat] = konteks;
 
   // RLS sudah membatasi, tetapi tegaskan juga di lapisan render.
   if (!sesi.isAdmin && penilaian.upt_id !== sesi.profil.upt_id) notFound();
 
   const bisaEdit = sesi.isAdmin || ["draft", "revisi"].includes(penilaian.status);
-  const [aset, riwayat] = await Promise.all([
-    ambilAsetPerDi(di.id),
-    ambilRiwayatPenilaianDi(di.id, id),
-  ]);
 
   async function simpan(muatan: Parameters<typeof simpanPenilaian>[0]) {
     "use server";

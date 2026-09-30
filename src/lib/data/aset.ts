@@ -2,6 +2,8 @@ import { cabangKolom } from "@/lib/cari";
 import { createClient } from "@/lib/supabase/server";
 import type { Aset, JenisAset } from "@/lib/supabase/types";
 
+import { tarikSemua } from "./tarik-semua";
+
 export interface BarisAset extends Aset {
   diNama: string | null;
   diKode: string | null;
@@ -220,9 +222,6 @@ type AsetRingkas = Pick<
   | "perlu_tinjau"
 >;
 
-/** Ukuran halaman PostgREST. Batas `max-rows` Supabase juga 1000. */
-const PER_TARIKAN = 1000;
-
 /**
  * Aset milik satu D.I., dikelompokkan per jenis.
  *
@@ -234,34 +233,30 @@ const PER_TARIKAN = 1000;
  * `max-rows` PostgREST bernilai 1000, dan `limit` di atas angka itu tidak
  * menaikkannya — permintaan hanya dipenuhi sampai 1000. D.I. `33230275` punya
  * 1.039 aset, jadi 39 di antaranya tidak pernah sampai ke browser. Karena itu
- * di sini halamannya ditarik satu per satu sampai habis, bukan sekali tarik
- * dengan limit besar.
+ * di sini halamannya ditarik sampai habis lewat `tarikSemua`, bukan sekali
+ * tarik dengan limit besar.
  */
 export async function ambilAsetPerDi(
   diId: number,
 ): Promise<{ jenis: JenisAset; daftar: AsetRingkas[] }[]> {
   const supabase = await createClient();
 
-  const semua: (AsetRingkas & { jenis: JenisAset })[] = [];
-  for (let dari = 0; ; dari += PER_TARIKAN) {
-    const { data, error } = await supabase
+  const { data: semua } = await tarikSemua((dari, sampai, hitung) =>
+    supabase
       .from("aset")
       // Harus satu literal utuh: postgrest-js menurunkan tipe barisnya dari
       // teks select ini, dan hasil penyambungan string ter-infer jadi `string`
       // biasa sehingga seluruh baris jatuh ke tipe galat.
       .select(
         "id, jenis, nomenklatur, nama, kode, desa, kecamatan, bangunan_hulu, bangunan_hilir, panjang, nama_di_buku, perlu_tinjau",
+        hitung ? { count: "exact" } : undefined,
       )
       .eq("di_id", diId)
       .order("jenis")
       .order("nomenklatur", { nullsFirst: false })
       .order("id")
-      .range(dari, dari + PER_TARIKAN - 1);
-
-    if (error || !data) break;
-    semua.push(...data);
-    if (data.length < PER_TARIKAN) break;
-  }
+      .range(dari, sampai),
+  );
 
   const peta = new Map<JenisAset, AsetRingkas[]>();
   for (const a of semua) {

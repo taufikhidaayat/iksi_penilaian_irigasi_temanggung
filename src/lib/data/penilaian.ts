@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 import type {
   ArealTerdampak,
@@ -13,8 +15,7 @@ import { INDIKATOR_PER_UNIT, type BarisNilaiAset } from "@/lib/iksi/per-bangunan
 import type { NilaiInput } from "@/lib/iksi/types";
 import { TRIWULAN } from "@/lib/periode";
 
-/** Ukuran halaman PostgREST. Batas `max-rows` Supabase juga 1000. */
-const PER_TARIKAN = 1000;
+import { tarikSemua } from "./tarik-semua";
 
 export interface PenilaianLengkap {
   penilaian: Penilaian;
@@ -41,53 +42,62 @@ export async function ambilNilaiAset(
   supabase: Awaited<ReturnType<typeof createClient>>,
   penilaianId: string,
 ): Promise<BarisNilaiAset[]> {
-  const hasil: BarisNilaiAset[] = [];
-
-  for (let dari = 0; ; dari += PER_TARIKAN) {
-    const { data, error } = await supabase
+  const { data } = await tarikSemua((dari, sampai, hitung) =>
+    supabase
       .from("penilaian_aset_nilai")
-      .select("aset_id, indikator_kode, nilai, massal")
+      .select("aset_id, indikator_kode, nilai, massal", hitung ? { count: "exact" } : undefined)
       .eq("penilaian_id", penilaianId)
       .order("aset_id")
       .order("indikator_kode")
-      .range(dari, dari + PER_TARIKAN - 1);
+      .range(dari, sampai),
+  );
 
-    if (error || !data) break;
-    for (const b of data) {
-      hasil.push({
-        asetId: b.aset_id,
-        indikatorKode: b.indikator_kode,
-        nilai: b.nilai,
-        massal: b.massal,
-      });
-    }
-    if (data.length < PER_TARIKAN) break;
-  }
-
-  return hasil;
+  return data.map((b) => ({
+    asetId: b.aset_id,
+    indikatorKode: b.indikator_kode,
+    nilai: b.nilai,
+    massal: b.massal,
+  }));
 }
+
+/**
+ * Baris `penilaian` saja, di-cache per permintaan.
+ *
+ * Halaman form memakainya untuk mulai mengambil aset D.I. selagi nilai
+ * penilaiannya masih ditarik, tanpa menanyakan baris yang sama dua kali.
+ */
+export const ambilBarisPenilaian = cache(async (id: string): Promise<Penilaian | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("penilaian").select("*").eq("id", id).maybeSingle();
+  return data ?? null;
+});
 
 export async function ambilPenilaian(id: string): Promise<PenilaianLengkap | null> {
   const supabase = await createClient();
 
-  const { data: penilaian } = await supabase
-    .from("penilaian")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  // Isian yang cukup ditunjuk lewat id penilaian dimulai sekarang juga, tanpa
+  // menunggu baris penilaiannya. Tiap permintaan ke Supabase makan 100-200 ms
+  // pulang-pergi, jadi antre satu per satu terasa di setiap buka form.
+  const isian = Promise.all([
+    supabase
+      .from("penilaian_nilai")
+      .select("indikator_kode, nilai, keterangan")
+      .eq("penilaian_id", id),
+    supabase.from("areal_terdampak").select("*").eq("penilaian_id", id).maybeSingle(),
+    ambilNilaiAset(supabase, id),
+  ]);
+  // Bila penilaiannya tidak ada, `isian` ditinggal begitu saja; penangan kosong
+  // ini mencegahnya jadi galat "unhandled rejection" kalau jaringan putus.
+  isian.catch(() => {});
 
+  const penilaian = await ambilBarisPenilaian(id);
   if (!penilaian) return null;
 
-  const [{ data: di }, { data: upt }, { data: baris }, { data: areal }, nilaiAset] =
+  const [{ data: di }, { data: upt }, [{ data: baris }, { data: areal }, nilaiAset]] =
     await Promise.all([
       supabase.from("daerah_irigasi").select("*").eq("id", penilaian.di_id).single(),
       supabase.from("upt").select("*").eq("id", penilaian.upt_id).maybeSingle(),
-      supabase
-        .from("penilaian_nilai")
-        .select("indikator_kode, nilai, keterangan")
-        .eq("penilaian_id", id),
-      supabase.from("areal_terdampak").select("*").eq("penilaian_id", id).maybeSingle(),
-      ambilNilaiAset(supabase, id),
+      isian,
     ]);
 
   if (!di) return null;
@@ -258,36 +268,18 @@ export interface KartuPenilaian {
 }
 
 /**
- * Menarik seluruh baris sebuah query, halaman demi halaman.
- *
- * `max-rows` PostgREST bernilai 1000 dan permintaan yang melebihinya dipenuhi
- * sebagian saja, tanpa galat. Di papan penilaian baris yang hilang tidak
- * terlihat sebagai kesalahan: D.I. yang penilaiannya terpotong akan tampil
- * sebagai "belum dinilai" padahal sudah, dan diklik akan membuat penilaian
- * kedua yang ditolak unique constraint.
- */
-async function tarikSemua<T>(
-  halaman: (dari: number, sampai: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const hasil: T[] = [];
-
-  for (let dari = 0; ; dari += PER_TARIKAN) {
-    const { data, error } = await halaman(dari, dari + PER_TARIKAN - 1);
-    if (error || !data) break;
-    hasil.push(...data);
-    if (data.length < PER_TARIKAN) break;
-  }
-
-  return hasil;
-}
-
-/**
  * Seluruh D.I. pada satu periode, yang sudah dinilai maupun yang belum.
  *
  * Papan penilaian memperlakukan keduanya sebagai satu daftar, karena unit
  * kerjanya adalah "D.I. ini pada triwulan ini" entah barisnya sudah ada di
  * tabel `penilaian` atau belum. D.I. yang belum dinilai pulang dengan
  * `penilaianId` bernilai null, dan itulah yang membuat kartunya bertanda plus.
+ *
+ * Keduanya ditarik lewat `tarikSemua` walau sekarang masih di bawah 1000
+ * baris. Di sini baris yang terpotong tidak terlihat sebagai kesalahan: D.I.
+ * yang penilaiannya terpotong akan tampil sebagai "belum dinilai" padahal
+ * sudah, dan diklik akan membuat penilaian kedua yang ditolak unique
+ * constraint.
  *
  * Penyaringan teks sengaja tidak dikerjakan di sini. Seluruh daftar dikirim
  * sekali ke browser lalu disaring di sana, supaya pencarian terasa seketika
@@ -300,7 +292,7 @@ export async function ambilPapanPenilaian(opsi: {
 }): Promise<KartuPenilaian[]> {
   const supabase = await createClient();
 
-  const [di, penilaian, { data: uptRows }] = await Promise.all([
+  const [{ data: di }, { data: penilaian }, { data: uptRows }] = await Promise.all([
     tarikSemua<{
       id: number;
       kode: string;

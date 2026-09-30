@@ -2,8 +2,7 @@ import Link from "next/link";
 
 import { ArrowRight, CheckCircle2, ChevronRight, ClipboardList, Gauge, MapPin } from "lucide-react";
 
-import { GrafikKategori } from "@/components/dasbor/grafik-kategori";
-import { GrafikUpt } from "@/components/dasbor/grafik-upt";
+import { GrafikKategori, GrafikUpt } from "@/components/dasbor/grafik";
 import { KartuStatistik } from "@/components/dasbor/kartu-statistik";
 import { FilterPeriode } from "@/components/layout/filter-periode";
 import { KepalaHalaman } from "@/components/layout/kepala-halaman";
@@ -17,11 +16,20 @@ import { formatAngka, formatPersen } from "@/lib/utils";
 import { URUTAN_KATEGORI, nadaKategori } from "@/lib/tampilan";
 
 export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
-  const sesi = await ambilSesi();
   const sp = await searchParams;
   const { tahun, triwulan } = bacaPeriode(sp);
 
-  const r = await ambilRingkasan(tahun, triwulan, sesi.isAdmin ? null : sesi.profil.upt_id);
+  // Sesi dan data ringkasan diambil bersamaan. Ringkasan cukup diberi JANJI
+  // UPT-nya, karena query-nya sendiri tidak menunggu siapa yang masuk.
+  const janjiSesi = ambilSesi();
+  const [sesi, r] = await Promise.all([
+    janjiSesi,
+    ambilRingkasan(
+      tahun,
+      triwulan,
+      janjiSesi.then((s) => (s.isAdmin ? null : s.profil.upt_id)),
+    ),
+  ]);
   const persenSelesai = r.jumlahDi > 0 ? (r.selesai / r.jumlahDi) * 100 : 0;
 
   const periode = { tahun: String(tahun), triwulan };

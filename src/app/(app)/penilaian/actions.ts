@@ -16,6 +16,7 @@ import {
 import { INDIKATOR_INPUT, NODE_BY_KODE, hitungSkor, isRelevan } from "@/lib/iksi/scoring";
 import type { NilaiInput } from "@/lib/iksi/types";
 import { ambilNilaiAset, ambilPenilaian } from "@/lib/data/penilaian";
+import { tarikSemua } from "@/lib/data/tarik-semua";
 import { createClient } from "@/lib/supabase/server";
 import type {
   JenisAset,
@@ -34,9 +35,6 @@ const KODE_VALID = new Set(INDIKATOR_INPUT.map((n) => n.kode));
  */
 const PER_SISIPAN = 500;
 
-/** Ukuran halaman PostgREST. Batas `max-rows` Supabase juga 1000. */
-const PER_TARIKAN = 1000;
-
 /**
  * Peta `id aset -> jenis` untuk satu D.I.
  *
@@ -51,22 +49,16 @@ async function ambilJenisAset(
   supabase: Awaited<ReturnType<typeof createClient>>,
   diId: number,
 ): Promise<Map<number, JenisAset>> {
-  const peta = new Map<number, JenisAset>();
-
-  for (let dari = 0; ; dari += PER_TARIKAN) {
-    const { data, error } = await supabase
+  const { data } = await tarikSemua((dari, sampai, hitung) =>
+    supabase
       .from("aset")
-      .select("id, jenis")
+      .select("id, jenis", hitung ? { count: "exact" } : undefined)
       .eq("di_id", diId)
       .order("id")
-      .range(dari, dari + PER_TARIKAN - 1);
+      .range(dari, sampai),
+  );
 
-    if (error || !data) break;
-    for (const a of data) peta.set(a.id, a.jenis);
-    if (data.length < PER_TARIKAN) break;
-  }
-
-  return peta;
+  return new Map(data.map((a) => [a.id, a.jenis]));
 }
 
 export interface HasilAksi {
@@ -258,15 +250,25 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
 
   const supabase = await createClient();
 
-  const { data: penilaian } = await supabase
-    .from("penilaian")
-    .select("id, status, di_id")
-    .eq("id", id)
-    .maybeSingle();
+  // `nilaiAset` tidak dikirim sama sekali berarti pemanggil tidak menyentuh
+  // penilaian per bangunan, jadi baris yang sudah tersimpan DIPERTAHANKAN dan
+  // hanya dibaca untuk menghitung skor. Membedakan ini dari array kosong itu
+  // penting: array kosong berarti "hapus semua", dan kalau keduanya disamakan,
+  // satu simpan dari bagian form yang lain akan memusnahkan ribuan baris
+  // pemeriksaan tanpa ada yang meminta.
+  const menyentuhAset = nilaiAset !== undefined;
+
+  // Baris penilaian, sesi, dan nilai per bangunan yang tersimpan ditanyakan
+  // bersamaan, bukan antre. Aksi ini jalan tiap dua detik selama petugas
+  // mengisi (autosave), dan tiap pulang-pergi ke Supabase makan 100-200 ms.
+  const [{ data: penilaian }, sesi, asetTersimpan] = await Promise.all([
+    supabase.from("penilaian").select("id, status, di_id").eq("id", id).maybeSingle(),
+    ambilSesi(),
+    menyentuhAset ? null : ambilNilaiAset(supabase, id),
+  ]);
 
   if (!penilaian) return { ok: false, pesan: "Penilaian tidak ditemukan." };
 
-  const sesi = await ambilSesi();
   if (!sesi.isAdmin && !["draft", "revisi"].includes(penilaian.status)) {
     return { ok: false, pesan: "Penilaian sudah diajukan dan tidak bisa diubah." };
   }
@@ -288,16 +290,8 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
   // itu, klien yang dimodifikasi bisa mengarang `asetId` atau memasangkan
   // indikator ke jenis bangunan yang tidak berhak, dan skor yang dibekukan
   // jadi bisa dimanipulasi dari browser.
-  // `nilaiAset` tidak dikirim sama sekali berarti pemanggil tidak menyentuh
-  // penilaian per bangunan, jadi baris yang sudah tersimpan DIPERTAHANKAN dan
-  // hanya dibaca untuk menghitung skor. Membedakan ini dari array kosong itu
-  // penting: array kosong berarti "hapus semua", dan kalau keduanya disamakan,
-  // satu simpan dari bagian form yang lain akan memusnahkan ribuan baris
-  // pemeriksaan tanpa ada yang meminta.
-  const menyentuhAset = nilaiAset !== undefined;
-
   let barisAset: BarisNilaiAset[];
-  if (menyentuhAset) {
+  if (nilaiAset !== undefined) {
     const asetDi = await ambilJenisAset(supabase, penilaian.di_id);
 
     // Dihitung sekali per jenis, bukan per baris: D.I. terberat mengirim ribuan
@@ -320,41 +314,18 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
       barisAset.push(b);
     }
   } else {
-    barisAset = await ambilNilaiAset(supabase, id);
+    barisAset = asetTersimpan ?? [];
   }
 
-  const skor = hitungSkor(gabungNilai(bersih, barisAset), kantongLumpur);
+  // Nilai yang disimpan adalah hasil gabungan: agregat apa adanya, per-unit
+  // sudah berupa rata-rata. Skor dihitung dari gabungan yang sama persis.
+  const gabungan = gabungNilai(bersih, barisAset);
+  const skor = hitungSkor(gabungan, kantongLumpur);
   const skorKomponen = Object.fromEntries(
     skor.komponen.map((k) => [k.nomor, Number(k.nilai.toFixed(4))]),
   );
 
-  const { error: errHeader } = await supabase
-    .from("penilaian")
-    .update({
-      kantong_lumpur: kantongLumpur as OpsiKantongLumpur,
-      jumlah_p3a: jumlahP3a,
-      jumlah_gp3a: jumlahGp3a,
-      catatan,
-      total: Number(skor.total.toFixed(3)),
-      skor_komponen: skorKomponen,
-      jml_terisi: skor.terisi,
-      jml_indikator: skor.totalIndikator,
-    })
-    .eq("id", id);
-
-  if (errHeader) return { ok: false, pesan: "Gagal menyimpan ringkasan penilaian." };
-
-  // Ganti seluruh baris nilai: paling sederhana dan menjamin kode yang
-  // dihapus (mis. karena kantong lumpur berubah) ikut hilang.
-  const { error: errHapus } = await supabase
-    .from("penilaian_nilai")
-    .delete()
-    .eq("penilaian_id", id);
-  if (errHapus) return { ok: false, pesan: "Gagal memperbarui nilai indikator." };
-
-  // Nilai yang disimpan adalah hasil gabungan: agregat apa adanya, per-unit
-  // sudah berupa rata-rata. Dibulatkan ke 3 desimal mengikuti lebar kolom.
-  const gabungan = gabungNilai(bersih, barisAset);
+  // Dibulatkan ke 3 desimal mengikuti lebar kolom.
   const baris = Object.entries(gabungan)
     .filter(([, v]) => v !== null && v !== undefined)
     .map(([kode, v]) => ({
@@ -364,44 +335,94 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
       keterangan: keterangan?.[kode]?.trim() || null,
     }));
 
-  if (baris.length) {
-    const { error } = await supabase.from("penilaian_nilai").insert(baris);
-    if (error) return { ok: false, pesan: "Gagal menyimpan nilai indikator." };
-  }
+  // Empat kelompok tulisan di bawah menyentuh tabel yang berbeda dan tidak
+  // saling bergantung, jadi dijalankan bersamaan. Urutan di dalam tiap
+  // kelompok (hapus dulu, baru sisipkan) tetap dijaga. Hasilnya berupa pesan
+  // galat, atau null bila berhasil.
+  const [galatHeader, galatNilai, galatAset, galatAreal] = await Promise.all([
+    supabase
+      .from("penilaian")
+      .update({
+        kantong_lumpur: kantongLumpur as OpsiKantongLumpur,
+        jumlah_p3a: jumlahP3a,
+        jumlah_gp3a: jumlahGp3a,
+        catatan,
+        total: Number(skor.total.toFixed(3)),
+        skor_komponen: skorKomponen,
+        jml_terisi: skor.terisi,
+        jml_indikator: skor.totalIndikator,
+      })
+      .eq("id", id)
+      .then(({ error }) => (error ? "Gagal menyimpan ringkasan penilaian." : null)),
 
-  // Ganti seluruh baris nilai per bangunan, dengan alasan yang sama seperti di
-  // atas: bangunan yang dihapus dari register, atau indikator yang tidak lagi
-  // relevan karena kantong lumpur berubah, harus ikut hilang. Hanya dikerjakan
-  // bila pemanggil memang mengirim `nilaiAset`.
-  if (menyentuhAset) {
-    const { error: errHapusAset } = await supabase
-      .from("penilaian_aset_nilai")
-      .delete()
-      .eq("penilaian_id", id);
-    if (errHapusAset) return { ok: false, pesan: "Gagal memperbarui nilai per bangunan." };
+    // Ganti seluruh baris nilai: paling sederhana dan menjamin kode yang
+    // dihapus (mis. karena kantong lumpur berubah) ikut hilang.
+    (async () => {
+      const { error: errHapus } = await supabase
+        .from("penilaian_nilai")
+        .delete()
+        .eq("penilaian_id", id);
+      if (errHapus) return "Gagal memperbarui nilai indikator.";
 
-    for (let i = 0; i < barisAset.length; i += PER_SISIPAN) {
-      const potongan = barisAset.slice(i, i + PER_SISIPAN).map((b) => ({
-        penilaian_id: id,
-        aset_id: b.asetId,
-        indikator_kode: b.indikatorKode,
-        nilai: b.nilai as number,
-        massal: b.massal ?? false,
-      }));
-      const { error } = await supabase.from("penilaian_aset_nilai").insert(potongan);
-      if (error) return { ok: false, pesan: "Gagal menyimpan nilai per bangunan." };
-    }
-  }
+      if (baris.length) {
+        const { error } = await supabase.from("penilaian_nilai").insert(baris);
+        if (error) return "Gagal menyimpan nilai indikator.";
+      }
+      return null;
+    })(),
 
-  if (areal) {
-    const { error } = await supabase
-      .from("areal_terdampak")
-      .upsert({ penilaian_id: id, ...areal }, { onConflict: "penilaian_id" });
-    if (error) return { ok: false, pesan: "Gagal menyimpan areal terdampak." };
-  }
+    // Ganti seluruh baris nilai per bangunan, dengan alasan yang sama seperti
+    // di atas: bangunan yang dihapus dari register, atau indikator yang tidak
+    // lagi relevan karena kantong lumpur berubah, harus ikut hilang. Hanya
+    // dikerjakan bila pemanggil memang mengirim `nilaiAset`.
+    (async () => {
+      if (!menyentuhAset) return null;
 
-  revalidatePath(`/penilaian/${id}`);
-  revalidatePath("/penilaian");
+      const { error: errHapusAset } = await supabase
+        .from("penilaian_aset_nilai")
+        .delete()
+        .eq("penilaian_id", id);
+      if (errHapusAset) return "Gagal memperbarui nilai per bangunan.";
+
+      // Potongan-potongannya disisipkan bersamaan: D.I. terberat berarti 11
+      // potongan, dan mengantrekannya satu per satu makan hampir 2 detik.
+      const potongan: Promise<string | null>[] = [];
+      for (let i = 0; i < barisAset.length; i += PER_SISIPAN) {
+        const isi = barisAset.slice(i, i + PER_SISIPAN).map((b) => ({
+          penilaian_id: id,
+          aset_id: b.asetId,
+          indikator_kode: b.indikatorKode,
+          nilai: b.nilai as number,
+          massal: b.massal ?? false,
+        }));
+        potongan.push(
+          Promise.resolve(supabase.from("penilaian_aset_nilai").insert(isi)).then(({ error }) =>
+            error ? "Gagal menyimpan nilai per bangunan." : null,
+          ),
+        );
+      }
+      return (await Promise.all(potongan)).find((g) => g !== null) ?? null;
+    })(),
+
+    areal
+      ? supabase
+          .from("areal_terdampak")
+          .upsert({ penilaian_id: id, ...areal }, { onConflict: "penilaian_id" })
+          .then(({ error }) => (error ? "Gagal menyimpan areal terdampak." : null))
+      : null,
+  ]);
+
+  const galat = galatHeader ?? galatNilai ?? galatAset ?? galatAreal;
+  if (galat) return { ok: false, pesan: galat };
+
+  // SENGAJA tanpa revalidatePath. Di Next 16, revalidatePath apa pun di dalam
+  // server action membuat server merender ulang halaman yang sedang dibuka
+  // dan mengirim seluruhnya ke browser. Karena aksi ini dipanggil autosave
+  // dari form itu sendiri, artinya tiap dua detik seluruh isi form ditarik
+  // ulang dari database (termasuk ribuan baris aset) hanya untuk dibuang,
+  // sebab form memegang isiannya sendiri. Kesegaran halaman lain dijaga
+  // form: saat ditinggalkan, form memanggil `router.refresh()` bila ada
+  // simpanan yang belum diumumkan (lihat `FormPenilaian`).
   return { ok: true };
 }
 
@@ -636,14 +657,11 @@ export async function ambilSumberSalin(
 ): Promise<{ ok: true; data: SumberSalinan } | { ok: false; pesan: string }> {
   const supabase = await createClient();
 
-  const { data: tujuan } = await supabase
-    .from("penilaian")
-    .select("id, di_id")
-    .eq("id", idTujuan)
-    .maybeSingle();
+  const [{ data: tujuan }, sumber] = await Promise.all([
+    supabase.from("penilaian").select("id, di_id").eq("id", idTujuan).maybeSingle(),
+    ambilPenilaian(idSumber),
+  ]);
   if (!tujuan) return { ok: false, pesan: "Penilaian tidak ditemukan." };
-
-  const sumber = await ambilPenilaian(idSumber);
   if (!sumber) return { ok: false, pesan: "Penilaian sumber tidak ditemukan." };
 
   // D.I. yang berbeda berarti register aset dan indikator relevannya juga

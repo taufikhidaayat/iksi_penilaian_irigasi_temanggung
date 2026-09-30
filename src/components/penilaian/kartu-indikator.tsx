@@ -45,8 +45,14 @@ export interface KartuIndikatorProps {
   keterangan: string;
   bobot: number;
   terkunci: boolean;
-  onUbah: (nilai: number | null) => void;
-  onUbahKeterangan: (teks: string) => void;
+  /**
+   * Menerima kode indikatornya sendiri, bukan dibungkus fungsi per kartu oleh
+   * induknya. Dengan begitu induk bisa mengoper fungsi yang sama ke seluruh
+   * kartu, dan `memo` di bawah benar-benar bekerja: menggeser slider satu
+   * kartu hanya menggambar ulang kartu itu, bukan puluhan kartu sekaligus.
+   */
+  onUbah: (kode: string, nilai: number | null) => void;
+  onUbahKeterangan: (kode: string, teks: string) => void;
 }
 
 export const KartuIndikator = memo(function KartuIndikator({
@@ -112,7 +118,7 @@ export const KartuIndikator = memo(function KartuIndikator({
               type="button"
               disabled={terkunci}
               aria-pressed={dipilih}
-              onClick={() => onUbah(dipilih ? null : NILAI_AWAL[k])}
+              onClick={() => onUbah(node.kode, dipilih ? null : NILAI_AWAL[k])}
               className={cn(
                 "rounded-lg border p-2.5 text-left transition-all",
                 "disabled:cursor-not-allowed disabled:opacity-60",
@@ -157,7 +163,7 @@ export const KartuIndikator = memo(function KartuIndikator({
           step={1}
           disabled={terkunci || nilai === null}
           value={nilai ?? 0}
-          onChange={(e) => onUbah(Number(e.target.value))}
+          onChange={(e) => onUbah(node.kode, Number(e.target.value))}
           className="slider-nilai min-w-35 flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           style={
             {
@@ -175,9 +181,9 @@ export const KartuIndikator = memo(function KartuIndikator({
           placeholder="–"
           onChange={(e) => {
             const v = e.target.value;
-            if (v === "") return onUbah(null);
+            if (v === "") return onUbah(node.kode, null);
             const n = Math.max(0, Math.min(100, Math.round(Number(v))));
-            onUbah(Number.isNaN(n) ? null : n);
+            onUbah(node.kode, Number.isNaN(n) ? null : n);
           }}
           className="h-8 w-16 rounded-lg border border-slate-300 px-2 text-center text-sm tabular-nums focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-slate-50"
           aria-label={`Nilai ${node.label}`}
@@ -188,7 +194,7 @@ export const KartuIndikator = memo(function KartuIndikator({
           type="button"
           disabled={terkunci}
           onClick={() => {
-            if (bukaCatatan) onUbahKeterangan("");
+            if (bukaCatatan) onUbahKeterangan(node.kode, "");
             setBukaCatatan((v) => !v);
           }}
           className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
@@ -203,7 +209,7 @@ export const KartuIndikator = memo(function KartuIndikator({
           type="text"
           value={keterangan}
           disabled={terkunci}
-          onChange={(e) => onUbahKeterangan(e.target.value)}
+          onChange={(e) => onUbahKeterangan(node.kode, e.target.value)}
           placeholder="Catatan lapangan untuk indikator ini…"
           className="mt-2 h-9 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-xs focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
         />

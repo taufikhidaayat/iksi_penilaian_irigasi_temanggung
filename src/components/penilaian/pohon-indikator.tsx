@@ -85,8 +85,8 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
         nilai={p.nilai[kode] ?? null}
         keterangan={p.keterangan[kode] ?? ""}
         terkunci={p.terkunci}
-        onUbah={(v) => p.onUbah(kode, v)}
-        onUbahKeterangan={(t) => p.onUbahKeterangan(kode, t)}
+        onUbah={p.onUbah}
+        onUbahKeterangan={p.onUbahKeterangan}
       />
     );
   }

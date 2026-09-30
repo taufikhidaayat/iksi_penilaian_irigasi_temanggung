@@ -869,6 +869,40 @@ dipakai skrip migrasi/verifikasi yang memang dijalankan manual oleh admin.
 **Ekspor membangun sheet dari nol**, bukan menimpa berkas template — supaya
 jumlah baris bisa mengikuti filter UPT tanpa merusak merge di bawah tabel.
 
+### Kecepatan (audit 29 September 2026)
+
+Server Supabase ada di Singapura (`ap-southeast-1`), dan tiap permintaan ke
+sana makan 100-200 ms pulang-pergi. Hampir semua rasa lambat datang dari
+permintaan yang ANTRE satu per satu, bukan dari query yang berat. Yang diubah:
+
+| Bagian | Sebelum | Sesudah |
+|---|---|---|
+| Pindah menu | layar diam sampai data tiba | `loading.tsx` tiap halaman: kerangka tampil seketika |
+| Cek login tiap permintaan | `getUser()` di proxy + di halaman (2x ke server Auth) | `getClaims()`: token ES256 diperiksa lokal, JWKS di-cache 10 menit |
+| `ambilSesi()` | dipanggil ulang oleh layout dan halaman | dibungkus `cache()`, sekali per permintaan |
+| Buka form penilaian | 5-6 gelombang berurutan | sesi, isian, aset, riwayat diambil bersamaan |
+| Data > 1000 baris | halaman ditarik satu per satu | `tarikSemua()`: halaman 1 + `count`, sisanya bersamaan |
+| Autosave (tiap 2 detik) | ~10-20 permintaan berurutan + render ulang seluruh form | baca bersamaan, tulis bersamaan, tanpa render ulang |
+| Geser slider | semua kartu di tab digambar ulang | hanya kartu itu (`memo` kini benar-benar bekerja) |
+| Dasbor | Recharts ikut bundel awal | grafik dimuat belakangan (`next/dynamic`) |
+| Kembali ke menu yang baru dibuka | selalu bertanya ke server | `staleTimes.dynamic: 30` |
+
+⚠️ **Autosave SENGAJA tidak memanggil `revalidatePath`.** Lihat gotcha 29.
+Kesegaran halaman lain dijaga `FormPenilaian`: bila ada simpanan, form
+memanggil `router.refresh()` sekali saat ditinggalkan. Aksi yang mengubah
+status (`ubahStatus`, `ulangiPenilaian`, dll.) tetap memanggil
+`revalidatePath`, karena di situ halaman form MEMANG harus berubah (terkunci
+setelah diajukan).
+
+⚠️ **`staleTimes.dynamic: 30`** berarti perubahan dari pengguna LAIN bisa
+baru tampil paling lama 30 detik kemudian saat berpindah menu. Perubahan milik
+sendiri tidak terpengaruh: `revalidatePath`, `router.refresh()`, serta
+login/keluar (mengubah cookie) mengosongkan cache itu. F5 selalu segar.
+
+> **Uji kecepatan pakai `npm run build && npm run start`, bukan `npm run dev`.**
+> Mode dev mengompilasi tiap halaman saat pertama dibuka dan mematikan
+> prefetch, jadi selalu jauh lebih lambat dari yang akan dirasakan petugas.
+
 ---
 
 ## Gotcha yang sudah menggigit (jangan terulang)
@@ -992,3 +1026,23 @@ jumlah baris bisa mengikuti filter UPT tanpa merusak merge di bawah tabel.
     dialog, pakai daftar tombol yang mengalir biasa dengan `overflow-y-auto`
     sendiri (pola `DialogBuat` dan `SalinPeriode`), bukan `Pilihan`. Di halaman
     biasa `Pilihan` tetap aman karena tidak ada leluhur yang menggulir.
+29. **`revalidatePath` APA PUN di server action merender ulang halaman yang
+    sedang dibuka**, bukan hanya path yang disebut. Kode Next 16 sendiri
+    menandainya `// TODO: only revalidate if the path matches`
+    (`next/dist/server/web/spec-extension/revalidate.js`). Autosave dulu
+    memanggil `revalidatePath("/penilaian")`, dan akibatnya tiap dua detik
+    server menarik ulang SELURUH isi form (termasuk ribuan baris aset dan nilai
+    per bangunan) lalu mengirimnya ke browser untuk dibuang, karena form
+    memegang isiannya sendiri. Aksi yang dipanggil berulang dari halaman yang
+    sama jangan memanggil `revalidatePath`.
+30. **`memo` tidak ada gunanya bila induknya mengirim fungsi baru tiap render.**
+    `KartuIndikator` sudah `memo` sejak awal, tetapi `onUbah={(v) => ...}` di
+    induknya membuat tiap geseran slider menggambar ulang seluruh kartu di tab.
+    Kartu kini menerima `(kode, nilai)` dan induk mengoper fungsi yang sama ke
+    semua kartu.
+31. **Perubahan yang dibuat SELAGI autosave berjalan dulu ikut hilang.** Begitu
+    simpanan selesai, form menghapus tanda "belum tersimpan" tanpa melihat
+    apakah ada isian yang berubah sementara itu, sehingga autosave berikutnya
+    tidak pernah jalan. `kirim()` kini membandingkan penghitung perubahan
+    (`nomorUbah`) sebelum dan sesudah menyimpan, dan hanya menghapus tandanya
+    bila tidak ada yang berubah.

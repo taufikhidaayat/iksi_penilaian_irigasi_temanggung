@@ -22,19 +22,21 @@ export default async function HalamanDrafJenis({
   params,
   searchParams,
 }: PageProps<"/aset-draf/[jenis]">) {
-  await ambilSesiAdmin();
-
-  const { jenis } = await params;
+  const [{ jenis }, sp] = await Promise.all([params, searchParams]);
   if (!adalahJenisDraf(jenis)) notFound();
 
-  const sp = await searchParams;
   const cari = satu(sp.cari);
   const halaman = Math.max(1, Number(satu(sp.hal)) || 1);
 
-  const berkas = await ambilSatuBerkasDraf(jenis);
+  // Ketiganya diambil bersamaan. Mengambil data sebelum pemeriksaan admin
+  // selesai tetap aman: tabel draf dijaga RLS khusus admin, dan halaman tidak
+  // dirender sebelum ambilSesiAdmin() lolos.
+  const [, berkas, hasil] = await Promise.all([
+    ambilSesiAdmin(),
+    ambilSatuBerkasDraf(jenis),
+    ambilDaftarDraf({ jenis, cari, halaman, perHalaman: PER_HALAMAN }),
+  ]);
   if (!berkas) notFound();
-
-  const hasil = await ambilDaftarDraf({ jenis, cari, halaman, perHalaman: PER_HALAMAN });
   const info = JENIS_ASET[jenis];
 
   return (

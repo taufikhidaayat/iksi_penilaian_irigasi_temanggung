@@ -23,16 +23,14 @@ export default async function HalamanMasuk({ searchParams }: PageProps<"/masuk">
           <Image
             src="/img/lambang-temanggung.png"
             alt="Lambang Kabupaten Temanggung"
-            width={320}
-            height={487}
+            // Sesuai ukuran tampil (tinggi 36 px), supaya yang diunduh berkas kecil.
+            width={24}
+            height={36}
             priority
             className="h-9 w-auto drop-shadow-sm"
           />
           <span className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100">
-              SIKSI
-            </span>
-            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="block text-sm font-medium tracking-tight text-slate-700 dark:text-slate-200">
               Dinas PUPR Kabupaten Temanggung
             </span>
           </span>

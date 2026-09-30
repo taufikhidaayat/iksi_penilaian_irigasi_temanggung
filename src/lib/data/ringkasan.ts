@@ -27,14 +27,22 @@ export interface RingkasanPeriode {
 /** Status yang dianggap "sudah masuk" untuk perhitungan rata-rata. */
 const STATUS_FINAL: StatusPenilaian[] = ["diajukan", "disetujui"];
 
+/**
+ * Ringkasan satu periode, untuk dasbor.
+ *
+ * `uptId` boleh berupa janji (promise). Ketiga query di bawah tidak bergantung
+ * pada UPT, sebab penyaringannya dikerjakan sesudahnya di memori, jadi dasbor
+ * bisa langsung mulai mengambil data tanpa menunggu profil pengguna selesai
+ * dibaca lebih dulu.
+ */
 export async function ambilRingkasan(
   tahun: number,
   triwulan: PeriodeTriwulan,
-  uptId: number | null,
+  uptIdAtauJanji: number | null | PromiseLike<number | null>,
 ): Promise<RingkasanPeriode> {
   const supabase = await createClient();
 
-  const [{ data: upts }, { data: diRows }, { data: penilaian }] = await Promise.all([
+  const [{ data: upts }, { data: diRows }, { data: penilaian }, uptId] = await Promise.all([
     supabase.from("upt").select("*").order("urutan"),
     supabase
       .from("daerah_irigasi")
@@ -46,6 +54,7 @@ export async function ambilRingkasan(
       .select("id, upt_id, status, total")
       .eq("tahun", tahun)
       .eq("triwulan", triwulan),
+    uptIdAtauJanji,
   ]);
 
   const diTerpakai = (diRows ?? []).filter((d) => uptId === null || d.upt_id === uptId);

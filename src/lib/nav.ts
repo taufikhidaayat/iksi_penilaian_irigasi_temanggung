@@ -44,6 +44,15 @@ export function menuUntuk(isAdmin: boolean): ItemNav[] {
   return MENU.filter((m) => !m.adminSaja || isAdmin);
 }
 
+/**
+ * Cookie penanda sidebar sedang diciutkan ("1") atau lebar ("0").
+ *
+ * Sengaja cookie, bukan localStorage: server ikut membacanya saat menyusun
+ * layout, jadi sidebar langsung tergambar dengan lebar yang benar dan tidak
+ * berkedip melebar lalu menciut setelah hidrasi.
+ */
+export const KUNCI_SIDEBAR = "siksi-sidebar";
+
 export function aktif(pathname: string, item: ItemNav): boolean {
   if (item.href === "/") return pathname === "/";
   return item.prefix ? pathname.startsWith(item.href) : pathname === item.href;

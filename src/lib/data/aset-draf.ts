@@ -8,6 +8,8 @@ import { cabangJsonb, cabangJsonbSama, cabangKolom } from "@/lib/cari";
 import { createClient } from "@/lib/supabase/server";
 import type { AsetDraf, AsetDrafBerkas, JenisAset } from "@/lib/supabase/types";
 
+import { tarikSemua } from "./tarik-semua";
+
 export interface FilterDraf {
   jenis: JenisAset;
   cari?: string;
@@ -142,19 +144,16 @@ export async function ambilDaftarDraf(f: FilterDraf): Promise<HasilDraf> {
  */
 export async function ambilSemuaDraf(jenis: JenisAset): Promise<AsetDraf[]> {
   const supabase = await createClient();
-  const semua: AsetDraf[] = [];
 
-  for (let dari = 0; ; dari += 1000) {
-    const { data, error } = await supabase
+  const { data, error } = await tarikSemua((dari, sampai, hitung) =>
+    supabase
       .from("aset_draf")
-      .select("*")
+      .select("*", hitung ? { count: "exact" } : undefined)
       .eq("jenis", jenis)
       .order("baris_ke", { ascending: true })
-      .range(dari, dari + 999);
-    if (error) throw new Error(error.message);
-    semua.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
+      .range(dari, sampai),
+  );
+  if (error) throw new Error(error.message);
 
-  return semua;
+  return data;
 }

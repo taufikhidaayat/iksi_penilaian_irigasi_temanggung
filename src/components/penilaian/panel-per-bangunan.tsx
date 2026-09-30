@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 
 import {
   AlertTriangle,
@@ -43,6 +43,12 @@ import type { KelompokAset } from "./panel-aset-di";
 
 /** Bangunan per halaman daftar. Satu D.I. punya sampai 987 ruas saluran. */
 const PER_HALAMAN = 40;
+
+/**
+ * Catatan per indikator hanya ada pada penilaian agregat. Didefinisikan sekali
+ * di luar komponen supaya identitasnya tetap dan tidak memecah `memo` kartu.
+ */
+const TANPA_CATATAN = () => {};
 
 /** Kunci sel nilai: satu indikator pada satu bangunan. */
 export function kunciSel(asetId: number, kode: string): string {
@@ -171,6 +177,16 @@ export function PanelPerBangunan({
   );
 
   /**
+   * Salinan nilai yang boleh tertinggal sebentar, khusus untuk hitungan yang
+   * menyisir SELURUH bangunan (kelengkapan, sasaran salin). Pada D.I. dengan
+   * 987 ruas, menghitung ulang itu di setiap langkah slider membuat geserannya
+   * tersendat. Dengan ini React menggambar kartu yang digeser lebih dulu, lalu
+   * memperbarui angka-angka daftar begitu ada jeda. Kartu isiannya sendiri
+   * tetap membaca `nilaiAset` yang terbaru.
+   */
+  const nilaiAsetTunda = useDeferredValue(nilaiAset);
+
+  /**
    * Kelengkapan tiap bangunan dan tiap jenis, dihitung sekali per perubahan.
    *
    * Menghitungnya di dalam perulangan render akan membangun ulang daftar
@@ -186,7 +202,7 @@ export function PanelPerBangunan({
 
       for (const a of k.daftar) {
         let n = 0;
-        for (const d of daun) if (nilaiAset[kunciSel(a.id, d.kode)]) n += 1;
+        for (const d of daun) if (nilaiAsetTunda[kunciSel(a.id, d.kode)]) n += 1;
         perAset.set(a.id, n);
         if (daun.length > 0 && n >= daun.length) ringkas.selesai += 1;
         else if (n > 0) ringkas.sebagian += 1;
@@ -195,7 +211,7 @@ export function PanelPerBangunan({
     }
 
     return { perAset, perJenis };
-  }, [kelompokDinilai, nilaiAset, kantongLumpur]);
+  }, [kelompokDinilai, nilaiAsetTunda, kantongLumpur]);
 
   const terisiUntuk = (asetId: number) => kelengkapan.perAset.get(asetId) ?? 0;
   const ringkasan = jenis
@@ -248,6 +264,15 @@ export function PanelPerBangunan({
   const indeksDipilih = tersaring.findIndex((a) => a.id === dipilih);
   const kembarDipilih = asetDipilih ? kembar.get(asetDipilih.id) : undefined;
   const terisiDipilih = asetDipilih ? terisiUntuk(asetDipilih.id) : 0;
+  const idDipilih = asetDipilih?.id ?? null;
+
+  /** Satu fungsi untuk seluruh kartu bangunan terpilih, supaya `memo` kartunya bekerja. */
+  const ubahSelDipilih = useCallback(
+    (kode: string, v: number | null) => {
+      if (idDipilih !== null) onUbah(idDipilih, kode, v);
+    },
+    [idDipilih, onUbah],
+  );
 
   function pindah(arah: -1 | 1) {
     const i = indeksDipilih + arah;
@@ -271,20 +296,20 @@ export function PanelPerBangunan({
   const sasaranSalin = useMemo(() => {
     if (!asetDipilih) return 0;
     const kode = indikatorJenis.flatMap((k) => k.daun.map((d) => d.kode));
-    const terisiSumber = kode.filter((k) => nilaiAset[kunciSel(asetDipilih.id, k)]);
+    const terisiSumber = kode.filter((k) => nilaiAsetTunda[kunciSel(asetDipilih.id, k)]);
     if (terisiSumber.length === 0) return 0;
 
     let n = 0;
     for (const a of daftarJenis) {
       if (a.id === asetDipilih.id) continue;
       const berubah = terisiSumber.some((k) => {
-        const sel = nilaiAset[kunciSel(a.id, k)];
+        const sel = nilaiAsetTunda[kunciSel(a.id, k)];
         return !sel || sel.massal;
       });
       if (berubah) n += 1;
     }
     return n;
-  }, [asetDipilih, daftarJenis, indikatorJenis, nilaiAset]);
+  }, [asetDipilih, daftarJenis, indikatorJenis, nilaiAsetTunda]);
 
   /** Tombol pindah bangunan, dipakai di kepala dan di kaki kartu isian. */
   const tombolPindah = (
@@ -770,8 +795,8 @@ export function PanelPerBangunan({
                           nilai={sel?.nilai ?? null}
                           keterangan=""
                           terkunci={terkunci}
-                          onUbah={(v) => onUbah(asetDipilih.id, node.kode, v)}
-                          onUbahKeterangan={() => {}}
+                          onUbah={ubahSelDipilih}
+                          onUbahKeterangan={TANPA_CATATAN}
                         />
                       );
                     })}

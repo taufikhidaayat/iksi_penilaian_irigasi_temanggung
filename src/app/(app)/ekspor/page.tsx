@@ -21,19 +21,19 @@ export default async function HalamanEkspor({ searchParams }: PageProps<"/ekspor
   const hanyaFinal = finalParam === "1";
 
   const supabase = await createClient();
-  const [rekapPenuh, { data: daftarUpt }] = await Promise.all([
-    ambilRekap({ tahun, triwulan, uptId }),
-    sesi.isAdmin
-      ? supabase.from("upt").select("id, nama").order("urutan")
-      : Promise.resolve({ data: null }),
-  ]);
 
   // Pratinjau harus mencerminkan berkas yang sungguhan akan terunduh. Diambil
   // ulang dengan filter yang sama supaya baris yang dikosongkan oleh opsi
   // "hanya disetujui" kelihatan di sini juga, bukan cuma muncul di Excel.
-  const rekap = hanyaFinal
-    ? await ambilRekap({ tahun, triwulan, uptId, hanyaDisetujui: true })
-    : rekapPenuh;
+  // Keduanya diambil bersamaan, bukan bergiliran.
+  const [rekapPenuh, rekapFinal, { data: daftarUpt }] = await Promise.all([
+    ambilRekap({ tahun, triwulan, uptId }),
+    hanyaFinal ? ambilRekap({ tahun, triwulan, uptId, hanyaDisetujui: true }) : null,
+    sesi.isAdmin
+      ? supabase.from("upt").select("id, nama").order("urutan")
+      : Promise.resolve({ data: null }),
+  ]);
+  const rekap = rekapFinal ?? rekapPenuh;
 
   const jumlahBelumDisetujui = rekapPenuh.baris.filter(
     (b) => b.total !== null && b.status !== "disetujui",
