@@ -97,6 +97,14 @@ export type TampilanDaftar = "kartu" | "tabel";
  */
 export const KUKI_TAMPILAN = "siksi-tampilan";
 
+/**
+ * Cookie penanda panel antrean di Dashboard sedang dibuka ("1") atau ditutup.
+ * Bawaannya tertutup. Cookie, bukan localStorage, dengan alasan yang sama
+ * seperti `KUKI_TAMPILAN`: server sudah menggambar keadaan yang benar sejak
+ * awal, jadi panel tidak berkedip terbuka sesudah hidrasi.
+ */
+export const KUKI_ANTREAN = "siksi-antrean";
+
 export function bacaTampilan(nilai: string | undefined): TampilanDaftar {
   return nilai === "tabel" ? "tabel" : "kartu";
 }

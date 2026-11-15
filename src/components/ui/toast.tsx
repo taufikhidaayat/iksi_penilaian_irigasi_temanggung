@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createContext,
   useCallback,
@@ -10,7 +11,7 @@ import {
   useState,
 } from "react";
 
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, Info, X, XCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -22,11 +23,14 @@ export interface OpsiToast {
   jenis?: JenisToast;
   /** Milidetik sebelum hilang sendiri. 0 = menetap sampai ditutup. */
   durasi?: number;
+  /** Tautan di bawah pesan, mis. ke penilaian yang baru masuk. Menutup toast saat diklik. */
+  tautan?: { href: string; label: string };
 }
 
-interface Toast extends Required<Omit<OpsiToast, "pesan">> {
+interface Toast extends Required<Omit<OpsiToast, "pesan" | "tautan">> {
   id: number;
   pesan?: string;
+  tautan?: OpsiToast["tautan"];
 }
 
 const GAYA: Record<
@@ -105,6 +109,7 @@ export function PenyediaToast({ children }: { children: React.ReactNode }) {
         id,
         judul: opsi.judul,
         pesan: opsi.pesan,
+        tautan: opsi.tautan,
         jenis: opsi.jenis ?? "info",
         durasi: opsi.durasi ?? (opsi.jenis === "galat" ? 7000 : 4000),
       },
@@ -190,6 +195,16 @@ function KartuToast({ toast, onTutup }: { toast: Toast; onTutup: () => void }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{toast.judul}</p>
         {toast.pesan ? <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{toast.pesan}</p> : null}
+        {toast.tautan ? (
+          <Link
+            href={toast.tautan.href}
+            onClick={onTutup}
+            className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
+          >
+            {toast.tautan.label}
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        ) : null}
       </div>
       <div aria-hidden className="h-8 w-px shrink-0 self-stretch bg-slate-200 dark:bg-slate-700" />
       <button

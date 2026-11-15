@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  koordinatAset,
   letakAset,
   namaDiBerbeda,
   penandaKembar,
+  pengenalAset,
   rincianAset,
   ruasAset,
   nomorAset,
+  sebutanAset,
   terapkanGolongan,
   terapkanWilayah,
+  ukuranRingkas,
   uraikanKode,
 } from "./aset";
 
@@ -334,5 +338,147 @@ describe("uraikanKode", () => {
   it("menolak nomor yang bukan 6 segmen", () => {
     expect(uraikanKode("33.23.010306")).toBeNull();
     expect(uraikanKode(null)).toBeNull();
+  });
+});
+
+/*
+ * Register yang diisi dari berkas GIS terbaru (migrasi 0025, `ganti-aset-gis`).
+ *
+ * Contohnya baris berkas Excel Dinas apa adanya: sadap Sd.Abk.01, pelimpah
+ * Pp.Abr.01 yang X dan Y-nya sama-sama lintang, dan dua gorong-gorong
+ * Gr.Abr.01 di D.I. Aji Barang yang titiknya berbeda.
+ */
+const TANPA_BUKU = {
+  nomenklatur: null,
+  kode: null,
+  desa: null,
+  kecamatan: null,
+  bangunan_hulu: null,
+  bangunan_hilir: null,
+};
+
+const SADAP_GIS = {
+  ...TANPA_BUKU,
+  id: 10,
+  nama: "Sadap",
+  nama_bang: "Sd.Abk.01",
+  atribut: { X: 110.018812498, Y: -7.20196843593, jml_pintu: 1, L_pintu: 1, T_pintu: 1, bhn_pintu: "Besi" },
+};
+
+const PELIMPAH_TERTUKAR = {
+  ...TANPA_BUKU,
+  id: 11,
+  nama: "Pelimpah",
+  nama_bang: "Pp.Abr.01",
+  atribut: { X: -7.23459798845, Y: -7.23459798845, T_Jatuh: 2, L_plmph: 1, tjnn_b_olk: 2, bhn_bngnan: "Pasangan Batu" },
+};
+
+describe("identitas dari berkas GIS terbaru", () => {
+  it("menampilkan Nama Bang sebagai kode bangunan, tepat setelah jenis", () => {
+    const r = rincianAset(SADAP_GIS, "sadap");
+    expect(r[0]).toMatchObject({ label: "Jenis" });
+    expect(r[1]).toMatchObject({ label: "Kode bangunan", nilai: "Sd.Abk.01" });
+  });
+
+  it("menyebut bendung lewat namanya", () => {
+    const r = rincianAset({ ...TANPA_BUKU, nama: "Bendung Tetap", nama_bang: "BD AJI BANGKONG" }, "bendung");
+    expect(r[1]).toMatchObject({ label: "Nama bendung", nilai: "BD AJI BANGKONG" });
+  });
+
+  it("menampilkan ukuran dan bahan dengan satuannya, tanpa nol di ujung", () => {
+    const r = rincianAset(SADAP_GIS, "sadap");
+    const nilai = (label: string) => r.find((x) => x.label === label)?.nilai;
+    expect(nilai("Jumlah pintu")).toBe("1 buah");
+    expect(nilai("Lebar pintu")).toBe("1 m");
+    expect(nilai("Bahan pintu")).toBe("Besi");
+
+    const bendung = rincianAset(
+      { ...TANPA_BUKU, nama: "Bendung", nama_bang: "BD AJI BANGKONG", atribut: { T_Bend: 0.7, L_mercu: 10.3 } },
+      "bendung",
+    );
+    expect(bendung.find((x) => x.label === "Tinggi bendung")?.nilai).toBe("0,7 m");
+    expect(bendung.find((x) => x.label === "Lebar mercu")?.nilai).toBe("10,3 m");
+  });
+
+  it("menyebut kolom asal di berkas GIS, supaya angkanya bisa dicocokkan", () => {
+    const r = rincianAset(SADAP_GIS, "sadap");
+    expect(r.find((x) => x.label === "Lebar pintu")?.judul).toBe('Kolom "L_pintu" di berkas GIS');
+  });
+
+  it("melewati kolom yang di berkasnya berisi tanda pisah", () => {
+    const r = rincianAset({ ...SADAP_GIS, atribut: { ...SADAP_GIS.atribut, bhn_pintu: "-" } }, "sadap");
+    expect(r.find((x) => x.label === "Bahan pintu")).toBeUndefined();
+  });
+
+  it("memberi tautan peta untuk koordinat yang wajar", () => {
+    const k = rincianAset(SADAP_GIS, "sadap").find((x) => x.label === "Koordinat");
+    expect(k?.nilai).toBe("-7.201968, 110.018812");
+    expect(k?.tautan).toContain("query=-7.20196843593,110.018812498");
+    expect(k?.kosong).toBeFalsy();
+  });
+
+  it("menandai koordinat yang jatuh di luar kabupaten, tanpa tautan yang menyesatkan", () => {
+    expect(koordinatAset(PELIMPAH_TERTUKAR)?.wajar).toBe(false);
+    const k = rincianAset(PELIMPAH_TERTUKAR, "saluran_pelimpah").find((x) => x.label === "Koordinat");
+    expect(k?.kosong).toBe(true);
+    expect(k?.tautan).toBeUndefined();
+  });
+
+  it("tidak menganggap nomor aset kosong sebagai kekurangan bila bangunannya ber-Nama Bang", () => {
+    // Sistem sengaja tidak membuatkan nomor untuk bangunan yang hanya ada di
+    // berkas GIS. Bangunan buku tanpa nomor tetap ditandai seperti dulu.
+    const gis = rincianAset(SADAP_GIS, "sadap").find((x) => x.label === "Nomor aset");
+    expect(gis).toMatchObject({ nilai: "belum ada", kosong: false });
+    const buku = rincianAset({ ...SADAP_GIS, nama_bang: null, atribut: null }, "sadap").find(
+      (x) => x.label === "Nomor aset",
+    );
+    expect(buku?.kosong).toBe(true);
+  });
+
+  it("tidak menanyakan nomenklatur pada bangunan yang hanya ada di berkas GIS", () => {
+    expect(rincianAset(SADAP_GIS, "sadap").find((x) => x.label === "Nomenklatur")).toBeUndefined();
+    const keduanya = rincianAset({ ...SADAP_GIS, nomenklatur: "SdpBg.S.003" }, "sadap");
+    expect(keduanya.find((x) => x.label === "Nomenklatur")?.nilai).toBe("SdpBg.S.003");
+  });
+
+  it("mendahulukan Nama Bang di sebutan dan lencana daftar", () => {
+    expect(pengenalAset({ ...SADAP_GIS, nomenklatur: "SdpBg.S.003" })).toBe("Sd.Abk.01");
+    expect(sebutanAset(SADAP_GIS)).toBe("Sd.Abk.01 · Sadap");
+    expect(pengenalAset({ nomenklatur: "SAL.04022", nama_bang: null })).toBe("SAL.04022");
+  });
+});
+
+describe("ukuranRingkas", () => {
+  it("meringkas ukuran yang paling membedakan untuk daftar bangunan", () => {
+    expect(ukuranRingkas(SADAP_GIS, "sadap")).toBe("1 pintu · 1 × 1 m");
+    expect(ukuranRingkas({ atribut: { Lebr_grng: 0.8, T_grng: 1, P_grng: 3 } }, "gorong_gorong")).toBe(
+      "0,8 × 1 × 3 m",
+    );
+    expect(ukuranRingkas({ atribut: { T_Bend: 0.7, L_mercu: 10.3 } }, "bendung")).toBe(
+      "tinggi 0,7 m · mercu 10,3 m",
+    );
+  });
+
+  it("menandai sisi yang tidak terdata, bukan membuangnya", () => {
+    expect(ukuranRingkas({ atribut: { L_tlng: 0.4, T_tlng: null, P_tlng: 4.5 } }, "talang")).toBe(
+      "0,4 × ? × 4,5 m",
+    );
+  });
+
+  it("diam untuk saluran dan untuk aset tanpa data GIS", () => {
+    expect(ukuranRingkas({ atribut: { panjang: 1329.2 } }, "saluran")).toBeNull();
+    expect(ukuranRingkas({ atribut: null }, "sadap")).toBeNull();
+  });
+});
+
+describe("penandaKembar pada Nama Bang", () => {
+  it("menandai Nama Bang kembar, tetapi tidak menyebutnya tak terbedakan bila titiknya berbeda", () => {
+    const dua = [
+      { ...TANPA_BUKU, id: 20, nama: "Gorong-gorong", nama_bang: "Gr.Abr.01", atribut: { X: 110.081622032, Y: -7.23450402731 } },
+      { ...TANPA_BUKU, id: 21, nama: "Gorong-gorong", nama_bang: "Gr.Abr.01", atribut: { X: 110.081851026, Y: -7.23406003791 } },
+    ];
+    const tanda = penandaKembar(dua);
+    expect(tanda.get(20)).toMatchObject({ urutan: 1, total: 2, takTerbedakan: false });
+    expect(tanda.get(21)).toMatchObject({ urutan: 2, total: 2, takTerbedakan: false });
   });
 });

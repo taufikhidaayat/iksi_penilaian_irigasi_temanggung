@@ -15,26 +15,34 @@ const NAMA_SHEET = "9 - Areal Terdampak dan IKSI";
 /**
  * Memetakan alamat sel template ke alamat sel keluaran kita.
  *
- * Kolom "Kondisi Prasarana Fisik" disisipkan di M atas permintaan Dinas: nilai
- * Prasarana Fisik pada skalanya sendiri (0..100), bukan sumbangannya ke total
- * yang maksimumnya 45. Kolom itu informasi saja dan tidak ikut dijumlahkan.
+ * Tiga kolom disisipkan atas permintaan Dinas, semuanya di luar template:
+ *   - C "No. DI": nomor D.I. (sama dengan "Nomor DI" berkas GIS), supaya
+ *     ekspor per UPT tetap menunjuk D.I. mana di tiap baris. Kolom "No."
+ *     tetap nomor urut.
+ *   - F "UPT Regional", setelah nama D.I.: UPT pengelola tiap D.I., supaya
+ *     pembaca berkas tidak perlu menebak.
+ *   - "Kondisi Prasarana Fisik" sebelum Total: nilai Prasarana Fisik pada
+ *     skalanya sendiri (0..100), bukan sumbangannya ke total yang maksimumnya
+ *     45. Informasi saja, tidak ikut dijumlahkan.
  *
- * Akibatnya seluruh kolom template dari M ke kanan bergeser satu huruf. Paritas
- * karena itu dibandingkan lewat pemetaan ini, bukan pada alamat yang sama.
- * Membandingkan alamat yang sama akan lolos secara palsu, karena M kita kini
- * berisi kolom yang sama sekali berbeda.
+ * Akibatnya kolom template C..D bergeser satu huruf, E..L dua huruf, dan M..S
+ * tiga huruf. Paritas karena itu dibandingkan lewat pemetaan ini, bukan pada
+ * alamat yang sama. Membandingkan alamat yang sama akan lolos secara palsu,
+ * karena kolom kita di alamat itu kini berisi kolom yang sama sekali berbeda.
  */
 function geser(selTemplate: string): string {
   const cocok = selTemplate.match(/^([A-Z])(\d+)$/);
   if (!cocok) throw new Error(`alamat sel tak terduga: ${selTemplate}`);
   const [, kol, baris] = cocok;
-  if (kol < "M") return selTemplate;
-  return String.fromCharCode(kol.charCodeAt(0) + 1) + baris;
+  if (kol < "C") return selTemplate;
+  const langkah = kol < "E" ? 1 : kol < "M" ? 2 : 3;
+  return String.fromCharCode(kol.charCodeAt(0) + langkah) + baris;
 }
 
 function barisContoh(no: number, nama: string, dinilai: boolean): BarisRekap {
   return {
     no,
+    nomorDi: no,
     diId: no,
     kode: `3323${String(no).padStart(4, "0")}`,
     nama,
@@ -128,10 +136,12 @@ describe("struktur berkas", () => {
     expect(ws).toBeDefined();
   });
 
-  it("membekukan panel di F10 seperti template", () => {
+  it("membekukan panel sampai kolom Tahun seperti template", () => {
+    // Template membeku di F10 (sesudah E "Tahun"); dengan sisipan No. DI dan
+    // UPT Regional, kolom Tahun kini di G, jadi bekuannya di H10.
     const view = ws.views?.[0] as ExcelJS.WorksheetViewFrozen;
     expect(view.state).toBe("frozen");
-    expect(view.xSplit).toBe(5);
+    expect(view.xSplit).toBe(7);
     expect(view.ySplit).toBe(9);
   });
 
@@ -145,89 +155,146 @@ describe("struktur berkas", () => {
 describe("header tabel", () => {
   it("menulis seluruh judul kolom komponen", () => {
     expect(ws.getCell("B6").value).toBe("No.");
-    expect(ws.getCell("F6").value).toBe("Luas Daerah Irigasi Sesuai Permen 14/2015 (Ha)");
-    expect(ws.getCell("G6").value).toBe("Prasarana Fisik");
-    expect(ws.getCell("O6").value).toBe("Indeks Kondisi Sistem Irigasi (%)");
-    expect(ws.getCell("N7").value).toBe("Total Prasarana Fisik");
-    expect(ws.getCell("T7").value).toBe("Jumlah");
+    expect(ws.getCell("H6").value).toBe("Luas Daerah Irigasi Sesuai Permen 14/2015 (Ha)");
+    expect(ws.getCell("I6").value).toBe("Prasarana Fisik");
+    expect(ws.getCell("Q6").value).toBe("Indeks Kondisi Sistem Irigasi (%)");
+    expect(ws.getCell("P7").value).toBe("Total Prasarana Fisik");
+    expect(ws.getCell("V7").value).toBe("Jumlah");
+  });
+
+  it("menyisipkan kolom UPT Regional tepat setelah nama D.I.", () => {
+    expect(ws.getCell("F6").value).toBe("UPT Regional");
+    expect(ws.getCell("F8").master.address).toBe("F6");
+    // Kolom Tahun template bergeser ke kanannya.
+    expect(ws.getCell("G7").value).toBe("Tahun");
+  });
+
+  it("menyisipkan kolom No. DI tepat setelah No.", () => {
+    expect(ws.getCell("C6").value).toBe("No. DI");
+    // Tergabung tegak tiga baris seperti kolom No. di sebelahnya.
+    expect(ws.getCell("C8").master.address).toBe("C6");
+    // Nama D.I. tetap di dua kolom tergabung, kini D:E.
+    expect(ws.getCell("D6").value).toBe("Nomeklatur/\nNama Daerah Irigasi");
+    expect(ws.getCell("E8").master.address).toBe("D6");
   });
 
   it("menyisipkan kolom Kondisi Prasarana Fisik tepat sebelum Total", () => {
-    expect(ws.getCell("M7").value).toBe("Kondisi Prasarana Fisik");
-    expect(ws.getCell("M8").value).toBe("Skala 100% (informasi)");
+    expect(ws.getCell("O7").value).toBe("Kondisi Prasarana Fisik");
+    expect(ws.getCell("O8").value).toBe("Skala 100% (informasi)");
     // Ikut kelompok "Prasarana Fisik" di baris 6, bukan berdiri sendiri:
-    // sel M6 harus tergabung ke dalam merge yang berpangkal di G6.
-    expect(ws.getCell("M6").master.address).toBe("G6");
+    // sel O6 harus tergabung ke dalam merge yang berpangkal di I6.
+    expect(ws.getCell("O6").master.address).toBe("I6");
     // Dan kelompok kanan mulai satu kolom setelah Total.
-    expect(ws.getCell("T6").master.address).toBe("O6");
+    expect(ws.getCell("V6").master.address).toBe("Q6");
   });
 
   it("menulis nilai maksimum tiap komponen sesuai Permen", () => {
-    expect(ws.getCell("N8").value).toBe("Nilai Maks 45%");
-    expect(ws.getCell("O8").value).toBe("Nilai Maks 15%");
-    expect(ws.getCell("P8").value).toBe("Nilai Maks 10%");
+    expect(ws.getCell("P8").value).toBe("Nilai Maks 45%");
     expect(ws.getCell("Q8").value).toBe("Nilai Maks 15%");
-    expect(ws.getCell("R8").value).toBe("Nilai Maks 5%");
-    expect(ws.getCell("S8").value).toBe("Nilai Maks 10%");
-    expect(ws.getCell("T8").value).toBe("Nilai Maks 100%");
+    expect(ws.getCell("R8").value).toBe("Nilai Maks 10%");
+    expect(ws.getCell("S8").value).toBe("Nilai Maks 15%");
+    expect(ws.getCell("T8").value).toBe("Nilai Maks 5%");
+    expect(ws.getCell("U8").value).toBe("Nilai Maks 10%");
+    expect(ws.getCell("V8").value).toBe("Nilai Maks 100%");
   });
 
   it("mempertahankan penomoran kolom template (kolom 10 memang dilewati)", () => {
     expect(ws.getCell("B9").value).toBe(1);
-    expect(ws.getCell("F9").value).toBe(3);
-    expect(ws.getCell("L9").value).toBe(9);
-    expect(ws.getCell("N9").value).toBe(11);
-    expect(ws.getCell("T9").value).toBe(17);
+    expect(ws.getCell("D9").value).toBe(2);
+    expect(ws.getCell("H9").value).toBe(3);
+    expect(ws.getCell("N9").value).toBe(9);
+    expect(ws.getCell("P9").value).toBe(11);
+    expect(ws.getCell("V9").value).toBe(17);
   });
 
-  it("tidak memberi nomor pada kolom sisipan", () => {
-    // Nomor baris 9 dirujuk teks catatan ("Kolom 9-15"). Memberi nomor pada
-    // sisipan akan menggeser rujukan itu dan membuat catatannya salah.
-    expect(ws.getCell("M9").value).toBeNull();
+  it("tidak memberi nomor pada ketiga kolom sisipan", () => {
+    // Nomor baris 9 dirujuk teks catatan ("Kolom 2-3", "Kolom 9-15"). Memberi
+    // nomor pada sisipan akan menggeser rujukan itu dan membuat catatannya salah.
+    expect(ws.getCell("C9").value).toBeNull();
+    expect(ws.getCell("F9").value).toBeNull();
+    expect(ws.getCell("O9").value).toBeNull();
   });
 });
 
 describe("baris data", () => {
+  it("menulis nomor urut di No. dan nomor D.I. di No. DI", () => {
+    expect(ws.getCell("B10").value).toBe(1);
+    expect(ws.getCell("C10").value).toBe(1);
+    expect(ws.getCell("C12").value).toBe(3);
+    expect(ws.getCell("C10").numFmt).toBe("0");
+  });
+
   it("memisahkan awalan D.I. dari nama, seperti template", () => {
-    expect(ws.getCell("C10").value).toBe("D.I.");
-    expect(ws.getCell("D10").value).toBe("Aji Bangkong");
-    expect(ws.getCell("D12").value).toBe("Aji Bulu");
+    expect(ws.getCell("D10").value).toBe("D.I.");
+    expect(ws.getCell("E10").value).toBe("Aji Bangkong");
+    expect(ws.getCell("E12").value).toBe("Aji Bulu");
+  });
+
+  it("menulis UPT Regional tiap D.I. lengkap dengan namanya", () => {
+    expect(ws.getCell("F10").value).toBe("Regional III - Ngadirejo");
+    expect(ws.getCell("F12").value).toBe("Regional III - Ngadirejo");
+    expect(ws.getCell("F10").alignment?.horizontal).toBe("left");
   });
 
   it("menulis areal terdampak dan skor komponen pada kolom yang benar", () => {
-    expect(ws.getCell("F10").value).toBe(65);
-    expect(ws.getCell("G10").value).toBe(39.65);
-    expect(ws.getCell("L10").value).toBe(13);
-    expect(ws.getCell("N10").value).toBe(18.55);
-    expect(ws.getCell("S10").value).toBe(8.5);
+    expect(ws.getCell("H10").value).toBe(65);
+    expect(ws.getCell("I10").value).toBe(39.65);
+    expect(ws.getCell("N10").value).toBe(13);
+    expect(ws.getCell("P10").value).toBe(18.55);
+    expect(ws.getCell("U10").value).toBe(8.5);
   });
 
   it("menghitung Kondisi Prasarana Fisik dari kolom Total, sebagai formula", () => {
     // Formula, bukan angka mati, supaya ikut berubah bila Total diedit tangan
     // di Excel dan supaya jelas ini angka turunan.
-    expect(ws.getCell("M10").value).toMatchObject({
-      formula: 'IF(N10="","",N10/45*100)',
+    expect(ws.getCell("O10").value).toMatchObject({
+      formula: 'IF(P10="","",P10/45*100)',
     });
     // 18,55 dari maksimum 45 setara 41,2%.
     expect((18.55 / 45) * 100).toBeCloseTo(41.222, 3);
   });
 
   it("menulis Jumlah sebagai formula, dan TIDAK menghitung kolom sisipan", () => {
-    // Rentangnya mulai N, bukan M: kolom Kondisi hanya tampilan.
-    expect(ws.getCell("T10").value).toMatchObject({ formula: "SUM(N10:S10)" });
-    expect(ws.getCell("T11").value).toMatchObject({ formula: "SUM(N11:S11)" });
+    // Rentangnya mulai P, bukan O: kolom Kondisi hanya tampilan.
+    expect(ws.getCell("V10").value).toMatchObject({ formula: "SUM(P10:U10)" });
+    expect(ws.getCell("V11").value).toMatchObject({ formula: "SUM(P11:U11)" });
   });
 
   it("membiarkan sel kosong untuk D.I. yang belum dinilai", () => {
-    expect(ws.getCell("N12").value).toBeNull();
-    expect(ws.getCell("G12").value).toBeNull();
+    expect(ws.getCell("P12").value).toBeNull();
+    expect(ws.getCell("I12").value).toBeNull();
     // Kolom turunan ikut kosong, bukan menampilkan 0%.
-    expect(ws.getCell("M12").value).toBeNull();
+    expect(ws.getCell("O12").value).toBeNull();
   });
 
   it("memakai format akuntansi pada kolom areal & skor", () => {
-    expect(ws.getCell("G10").numFmt).toBe('_-* #,##0.00_-;-* #,##0.00_-;_-* "-"_-;_-@_-');
-    expect(ws.getCell("F10").numFmt).toBe("0.00");
+    expect(ws.getCell("I10").numFmt).toBe('_-* #,##0.00_-;-* #,##0.00_-;_-* "-"_-;_-@_-');
+    expect(ws.getCell("H10").numFmt).toBe("0.00");
+  });
+});
+
+describe("ekspor per UPT", () => {
+  it("menyimpan nomor D.I. aslinya walau nomor urutnya mulai dari 1", async () => {
+    // D.I. Sigorok bernomor 191 dan sejak berkas GIS terbaru masuk Regional II.
+    // Di ekspor Regional II ia baris pertama, tetapi No. DI-nya tetap 191.
+    const sigorok = {
+      ...barisContoh(1, "D.I. Sigorok", true),
+      nomorDi: 191,
+      kode: "33230191",
+      uptNama: "Regional II - Parakan",
+    };
+    const buffer = await bangunRekapExcel(
+      { ...REKAP, baris: [sigorok], jumlahDinilai: 1 },
+      { labelUpt: "Regional II - Parakan" },
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as ArrayBuffer);
+    const per = wb.getWorksheet(NAMA_SHEET)!;
+    expect(per.getCell("B5").value).toBe("UPT             : Regional II - Parakan");
+    expect(per.getCell("B10").value).toBe(1);
+    expect(per.getCell("C10").value).toBe(191);
+    expect(per.getCell("E10").value).toBe("Sigorok");
+    expect(per.getCell("F10").value).toBe("Regional II - Parakan");
   });
 });
 
@@ -235,31 +302,35 @@ describe("baris total", () => {
   const BARIS = 13; // 10 + 3 baris data
 
   it("menjumlahkan luas dan areal", () => {
-    expect(ws.getCell(`F${BARIS}`).value).toMatchObject({ formula: "SUM(F10:F12)" });
-    expect(ws.getCell(`G${BARIS}`).value).toMatchObject({ formula: "SUM(G10:G12)" });
+    expect(ws.getCell(`H${BARIS}`).value).toMatchObject({ formula: "SUM(H10:H12)" });
+    expect(ws.getCell(`I${BARIS}`).value).toMatchObject({ formula: "SUM(I10:I12)" });
   });
 
   it("MERATA-RATAKAN skor komponen, bukan menjumlahkan", () => {
-    // Ini pembeda penting dari kolom luas — template memakai AVERAGE di N..S
-    // (dulu M..R, bergeser oleh kolom sisipan).
-    expect(ws.getCell(`N${BARIS}`).value).toMatchObject({
-      formula: "IF(COUNT(N10:N12)=0,0,AVERAGE(N10:N12))",
+    // Ini pembeda penting dari kolom luas — template memakai AVERAGE di M..R
+    // template, yang di sini jadi P..U karena tiga kolom sisipan.
+    expect(ws.getCell(`P${BARIS}`).value).toMatchObject({
+      formula: "IF(COUNT(P10:P12)=0,0,AVERAGE(P10:P12))",
     });
-    expect(ws.getCell(`S${BARIS}`).value).toMatchObject({
-      formula: "IF(COUNT(S10:S12)=0,0,AVERAGE(S10:S12))",
+    expect(ws.getCell(`U${BARIS}`).value).toMatchObject({
+      formula: "IF(COUNT(U10:U12)=0,0,AVERAGE(U10:U12))",
     });
   });
 
   it("merata-ratakan kolom sisipan juga, bukan menjumlahkannya", () => {
-    expect(ws.getCell(`M${BARIS}`).value).toMatchObject({
-      formula: "IF(COUNT(M10:M12)=0,0,AVERAGE(M10:M12))",
+    expect(ws.getCell(`O${BARIS}`).value).toMatchObject({
+      formula: "IF(COUNT(O10:O12)=0,0,AVERAGE(O10:O12))",
     });
   });
 
   it("menjumlahkan rata-rata komponen untuk kolom Jumlah", () => {
-    expect(ws.getCell(`T${BARIS}`).value).toMatchObject({
-      formula: `SUM(N${BARIS}:S${BARIS})`,
+    expect(ws.getCell(`V${BARIS}`).value).toMatchObject({
+      formula: `SUM(P${BARIS}:U${BARIS})`,
     });
+  });
+
+  it("menggabungkan label Total sampai kolom UPT Regional", () => {
+    expect(ws.getCell(`F${BARIS}`).master.address).toBe(`B${BARIS}`);
   });
 
   it("diberi label Total", () => {
@@ -348,13 +419,14 @@ describe.runIf(existsSync(TEMPLATE))("paritas dengan IKSI 2026 FINAL.xlsx", () =
     }
 
     const judulKita = new Set<string>();
-    for (const k of ["G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"]) {
+    for (const k of ["I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V"]) {
       const v = ws.getCell(`${k}7`).value;
       if (typeof v === "string" && v.trim()) judulKita.add(v.trim());
     }
 
     for (const j of judulTemplate) expect(judulKita, j).toContain(j);
-    // Persis satu kolom tambahan, bukan lebih.
+    // Di rentang komponen hanya satu kolom tambahan (Kondisi Prasarana
+    // Fisik); kolom No. DI dan UPT Regional berada di luar rentang ini.
     expect(judulKita.size).toBe(judulTemplate.length + 1);
   });
 });

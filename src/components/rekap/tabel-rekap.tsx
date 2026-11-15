@@ -1,16 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
-
-import { Input, Lencana, Pilihan, Tombol } from "@/components/ui";
+import { KotakCari, Lencana, Paginasi, Pilihan } from "@/components/ui";
 import type { BarisRekap } from "@/lib/data/rekap";
 import { INFO_KATEGORI_IKSI } from "@/lib/iksi/scoring";
+import { PER_HALAMAN_BAKU, halamanUntukBaris } from "@/lib/paginasi";
 import { BOBOT_PRASARANA_FISIK, nadaKategori, setaraPersen } from "@/lib/tampilan";
+import { cocokSemua, pecahKata, seragam } from "@/lib/teks";
 import { cn, formatAngka } from "@/lib/utils";
 
-const PER_HALAMAN = 50;
+/**
+ * Urutan tampilan. Bawaannya urutan template (kode D.I.), sama dengan berkas
+ * ekspor. Urutan lain hanya mengubah layar, tidak pernah berkas Excel-nya:
+ * ekspor selalu mengikuti template (lihat gotcha 9 di PROGRESS.md).
+ */
+const URUTAN = {
+  kode: "Urutan kode D.I.",
+  nama: "Nama D.I. (A–Z)",
+  tertinggi: "Nilai IKSI tertinggi",
+  terendah: "Nilai IKSI terendah",
+} as const;
+
+type KunciUrutan = keyof typeof URUTAN;
 
 /** Angka bergaya template: kosong ditampilkan sebagai "-". */
 function sel(v: number | null | undefined, desimal = 2): string {
@@ -20,7 +32,6 @@ function sel(v: number | null | undefined, desimal = 2): string {
 export function TabelRekap({
   baris,
   total,
-  tampilUpt = false,
   ringkas = false,
 }: {
   baris: BarisRekap[];
@@ -30,52 +41,69 @@ export function TabelRekap({
     skor: BarisRekap["skor"];
     total: number;
   };
-  tampilUpt?: boolean;
   /** Mode pratinjau: tanpa pencarian, hanya sebagian baris. */
   ringkas?: boolean;
 }) {
   const [cari, setCari] = useState("");
   const [saring, setSaring] = useState<"semua" | "dinilai" | "belum">("semua");
-  const [halaman, setHalaman] = useState(0);
+  const [urut, setUrut] = useState<KunciUrutan>("kode");
+  const [halaman, setHalaman] = useState(1);
+  const [perHalaman, setPerHalaman] = useState(PER_HALAMAN_BAKU);
+  const jangkar = useRef<HTMLDivElement>(null);
+
+  const berindeks = useMemo(
+    () => baris.map((b) => ({ b, teks: seragam(`${b.nama} ${b.kode} ${b.kecamatan ?? ""}`) })),
+    [baris],
+  );
 
   const tersaring = useMemo(() => {
-    const q = cari.trim().toLowerCase();
-    return baris.filter((b) => {
-      if (saring === "dinilai" && b.total === null) return false;
-      if (saring === "belum" && b.total !== null) return false;
-      if (!q) return true;
-      return b.nama.toLowerCase().includes(q) || b.kode.includes(q);
-    });
-  }, [baris, cari, saring]);
+    const kata = pecahKata(cari);
+    const hasil = berindeks
+      .filter(({ b, teks }) => {
+        if (saring === "dinilai" && b.total === null) return false;
+        if (saring === "belum" && b.total !== null) return false;
+        return cocokSemua(teks, kata);
+      })
+      .map(({ b }) => b);
 
-  const tampil = ringkas ? tersaring.slice(0, 25) : tersaring.slice(halaman * PER_HALAMAN, (halaman + 1) * PER_HALAMAN);
-  const jmlHalaman = Math.max(1, Math.ceil(tersaring.length / PER_HALAMAN));
+    // Data dari server sudah berurutan kode, jadi urutan template tidak perlu disusun ulang.
+    if (urut === "nama") return hasil.sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+    if (urut === "tertinggi" || urut === "terendah") {
+      const arah = urut === "tertinggi" ? -1 : 1;
+      // D.I. yang belum dinilai selalu di bawah, ke mana pun arah urutannya.
+      return hasil.sort((a, b) =>
+        a.total === null ? (b.total === null ? 0 : 1) : b.total === null ? -1 : arah * (a.total - b.total),
+      );
+    }
+    return hasil;
+  }, [berindeks, cari, saring, urut]);
+
+  const jmlHalaman = Math.max(1, Math.ceil(tersaring.length / perHalaman));
+  const halamanAman = Math.min(halaman, jmlHalaman);
+  const tampil = ringkas
+    ? tersaring.slice(0, 25)
+    : tersaring.slice((halamanAman - 1) * perHalaman, halamanAman * perHalaman);
 
   return (
     <div>
       {!ringkas ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[13rem] flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden
-            />
-            <Input
-              value={cari}
-              onChange={(e) => {
-                setCari(e.target.value);
-                setHalaman(0);
-              }}
-              placeholder="Cari nama atau kode D.I.…"
-              className="h-9 pl-9 text-xs"
-              aria-label="Cari daerah irigasi"
-            />
-          </div>
+        <div ref={jangkar} className="mb-3 flex flex-wrap items-center gap-2">
+          <KotakCari
+            value={cari}
+            onUbah={(v) => {
+              setCari(v);
+              setHalaman(1);
+            }}
+            pintasan
+            placeholder="Cari nama, kode, atau kecamatan…"
+            aria-label="Cari daerah irigasi"
+            className="min-w-52 flex-1"
+          />
           <Pilihan
             value={saring}
             onChange={(e) => {
               setSaring(e.target.value as typeof saring);
-              setHalaman(0);
+              setHalaman(1);
             }}
             className="h-9 w-40 text-xs"
             aria-label="Saring status penilaian"
@@ -83,6 +111,21 @@ export function TabelRekap({
             <option value="semua">Semua D.I.</option>
             <option value="dinilai">Sudah dinilai</option>
             <option value="belum">Belum dinilai</option>
+          </Pilihan>
+          <Pilihan
+            value={urut}
+            onChange={(e) => {
+              setUrut(e.target.value as KunciUrutan);
+              setHalaman(1);
+            }}
+            className="h-9 w-48 text-xs"
+            aria-label="Urutkan baris"
+          >
+            {(Object.keys(URUTAN) as KunciUrutan[]).map((k) => (
+              <option key={k} value={k}>
+                {URUTAN[k]}
+              </option>
+            ))}
           </Pilihan>
           <span className="text-xs text-slate-500">
             {tersaring.length} dari {baris.length} D.I.
@@ -97,17 +140,25 @@ export function TabelRekap({
               <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 No.
               </th>
+              {/* Nomor D.I. (sama dengan "Nomor DI" berkas GIS), sejajar dengan
+                  kolom No. DI di berkas ekspor. Saat disaring per UPT, No.
+                  mulai dari 1 lagi dan hanya kolom inilah penunjuk D.I.-nya. */}
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+                No. DI
+              </th>
               <th
                 rowSpan={2}
                 className="min-w-[13rem] border border-slate-200 px-3 py-2 text-left font-semibold text-slate-600"
               >
                 Nomenklatur / Nama Daerah Irigasi
               </th>
-              {tampilUpt ? (
-                <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
-                  UPT
-                </th>
-              ) : null}
+              {/* Selalu tampil, juga bagi akun UPT dan saat disaring per UPT:
+                  tabel ini sama dengan berkas ekspor, dan siapa pun yang
+                  membacanya harus bisa tahu UPT Regional tiap D.I. tanpa
+                  menebak dari judul berkas. */}
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+                UPT Regional
+              </th>
               <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 Luas
                 <span className="block font-normal text-slate-400">(Ha)</span>
@@ -175,15 +226,16 @@ export function TabelRekap({
                 <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums">
                   {b.no}
                 </td>
+                <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums">
+                  {b.nomorDi}
+                </td>
                 <td className="border border-slate-200 px-3 py-1.5">
                   <span className="font-medium text-slate-800">{b.nama}</span>
                   <span className="ml-1.5 font-mono text-[10px] text-slate-400">{b.kode}</span>
                 </td>
-                {tampilUpt ? (
-                  <td className="border border-slate-200 px-2 py-1.5 text-[10px] whitespace-nowrap">
-                    {b.uptNama.replace("Regional ", "R")}
-                  </td>
-                ) : null}
+                <td className="border border-slate-200 px-2 py-1.5 text-[11px] whitespace-nowrap">
+                  {b.uptNama}
+                </td>
                 <td className="border border-slate-200 px-2 py-1.5 text-right tabular-nums">
                   {sel(b.luasBaku)}
                 </td>
@@ -233,12 +285,24 @@ export function TabelRekap({
                 </td>
               </tr>
             ))}
+            {tampil.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={20}
+                  className="border border-slate-200 px-3 py-8 text-center text-slate-500"
+                >
+                  {baris.length === 0
+                    ? "Belum ada daerah irigasi pada lingkup ini."
+                    : "Tidak ada D.I. yang cocok dengan pencarian atau saringan."}
+                </td>
+              </tr>
+            ) : null}
           </tbody>
 
           <tfoot className="sticky bottom-0 bg-slate-100 font-semibold text-slate-800">
             <tr>
               <td
-                colSpan={tampilUpt ? 3 : 2}
+                colSpan={4}
                 className="border border-slate-300 px-3 py-2 text-center"
               >
                 Total
@@ -301,30 +365,21 @@ export function TabelRekap({
             Menampilkan 25 dari {tersaring.length} baris. Seluruh baris akan ikut terekspor.
           </p>
         ) : null
-      ) : jmlHalaman > 1 ? (
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-slate-500">
-            Halaman {halaman + 1} dari {jmlHalaman}
-          </span>
-          <div className="flex gap-1.5">
-            <Tombol
-              varian="garis"
-              ukuran="sm"
-              onClick={() => setHalaman((h) => Math.max(0, h - 1))}
-              disabled={halaman === 0}
-            >
-              <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
-            </Tombol>
-            <Tombol
-              varian="garis"
-              ukuran="sm"
-              onClick={() => setHalaman((h) => Math.min(jmlHalaman - 1, h + 1))}
-              disabled={halaman >= jmlHalaman - 1}
-            >
-              Berikutnya <ChevronRight className="h-3.5 w-3.5" />
-            </Tombol>
-          </div>
-        </div>
+      ) : tersaring.length > 0 ? (
+        <Paginasi
+          className="mt-3"
+          halaman={halamanAman}
+          jumlahHalaman={jmlHalaman}
+          total={tersaring.length}
+          perHalaman={perHalaman}
+          satuan="D.I."
+          jangkar={jangkar}
+          onGanti={setHalaman}
+          onGantiPerHalaman={(n) => {
+            setHalaman(halamanUntukBaris((halamanAman - 1) * perHalaman + 1, n));
+            setPerHalaman(n);
+          }}
+        />
       ) : null}
     </div>
   );

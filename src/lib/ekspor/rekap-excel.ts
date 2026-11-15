@@ -29,22 +29,34 @@ const FMT_NO = "0";
 /**
  * Lebar kolom.
  *
- * Diambil dari template, lalu digeser satu kolom mulai dari M karena kolom
- * "Prasarana Fisik setara 100%" disisipkan di situ. Lihat catatan tentang
- * penyisipan kolom di bawah.
+ * Diambil dari template, dengan tiga sisipan di luar template:
+ *   - C "No. DI": nomor D.I. (191 untuk D.I. Sigorok), sama dengan kolom
+ *     "Nomor DI" berkas GIS Dinas. Kolom "No." di B tetap nomor urut baris.
+ *     Pada rekap seluruh kabupaten keduanya kebetulan sama; pada rekap per UPT
+ *     tanpa kolom ini tidak ada lagi yang menunjuk D.I. mana di baris itu.
+ *   - F "UPT Regional": UPT pengelola tiap D.I., supaya pembaca berkas tidak
+ *     perlu menebak dari judul atau nama berkasnya.
+ *   - O "Kondisi Prasarana Fisik": Prasarana Fisik pada skalanya sendiri.
+ * Akibatnya kolom template C..D bergeser satu huruf (D..E), E..L dua huruf
+ * (G..N), dan M..S tiga huruf (P..V). Lihat `geser()` di rekap-excel.test.ts.
  */
 const LEBAR: Record<string, number> = {
-  A: 2.89, B: 4.55, C: 4.44, D: 25.11, E: 14.66, F: 17, G: 13.33,
-  H: 11.89, I: 12.33, J: 12.33, K: 12.33, L: 12.33,
-  M: 13.5, // sisipan: Prasarana Fisik setara 100%
-  N: 18.44, O: 14.89, P: 12.33, Q: 13, R: 14.89, S: 17.66, T: 12.55, U: 4.33,
+  A: 2.89, B: 4.55,
+  C: 6.5, // sisipan: No. DI
+  D: 4.44, E: 25.11,
+  F: 22, // sisipan: UPT Regional
+  G: 14.66, H: 17, I: 13.33,
+  J: 11.89, K: 12.33, L: 12.33, M: 12.33, N: 12.33,
+  O: 13.5, // sisipan: Prasarana Fisik setara 100%
+  P: 18.44, Q: 14.89, R: 12.33, S: 13, T: 14.89, U: 17.66, V: 12.55, W: 4.33,
 };
 
 /**
- * Kolom terakhir yang dipakai tabel. Dulu 19 (S), kini 20 (T) setelah sisipan.
- * Dipakai seluruh perulangan pembingkaian supaya tidak ada yang terlewat.
+ * Kolom terakhir yang dipakai tabel. Template berakhir di 19 (S); tiga sisipan
+ * menjadikannya 22 (V). Dipakai seluruh perulangan pembingkaian supaya tidak
+ * ada yang terlewat.
  */
-const KOLOM_AKHIR = 20;
+const KOLOM_AKHIR = 22;
 
 const GARIS_TIPIS: Partial<ExcelJS.Borders> = {
   top: { style: "thin" },
@@ -86,11 +98,13 @@ export async function bangunRekapExcel(
   opsi: OpsiEkspor = {},
 ): Promise<ExcelJS.Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SIKSI — Dinas PUPR Kabupaten Temanggung";
+  wb.creator = "SIKSI, Dinas PUPR Kabupaten Temanggung";
   wb.created = new Date();
 
   const ws = wb.addWorksheet(NAMA_SHEET, {
-    views: [{ state: "frozen", xSplit: 5, ySplit: 9 }],
+    // Membeku sampai kolom "Tahun" seperti template, yang kini di G karena
+    // sisipan No. DI dan UPT Regional.
+    views: [{ state: "frozen", xSplit: 7, ySplit: 9 }],
     pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
 
@@ -116,48 +130,52 @@ export async function bangunRekapExcel(
   /* ----------------------------------------------------------- header */
 
   ws.mergeCells("B6:B8");
-  ws.mergeCells("C6:D8");
+  ws.mergeCells("C6:C8");
+  ws.mergeCells("D6:E8");
   ws.mergeCells("F6:F8");
-  // Sisipan kolom M ikut masuk kelompok "Prasarana Fisik", jadi merge-nya
+  ws.mergeCells("H6:H8");
+  // Sisipan kolom O ikut masuk kelompok "Prasarana Fisik", jadi merge-nya
   // melebar satu kolom; kelompok kanan bergeser penuh satu kolom.
-  ws.mergeCells("G6:N6");
-  ws.mergeCells("O6:T6");
-  for (const k of ["G", "H", "I", "J", "K", "L"]) ws.mergeCells(`${k}7:${k}8`);
+  ws.mergeCells("I6:P6");
+  ws.mergeCells("Q6:V6");
+  for (const k of ["I", "J", "K", "L", "M", "N"]) ws.mergeCells(`${k}7:${k}8`);
 
   ws.getCell("B6").value = "No.";
-  ws.getCell("C6").value = "Nomeklatur/\nNama Daerah Irigasi";
-  ws.getCell("E7").value = "Tahun";
-  ws.getCell("F6").value = "Luas Daerah Irigasi Sesuai Permen 14/2015 (Ha)";
-  ws.getCell("G6").value = "Prasarana Fisik";
-  ws.getCell("O6").value = "Indeks Kondisi Sistem Irigasi (%)";
+  ws.getCell("C6").value = "No. DI";
+  ws.getCell("D6").value = "Nomeklatur/\nNama Daerah Irigasi";
+  ws.getCell("F6").value = "UPT Regional";
+  ws.getCell("G7").value = "Tahun";
+  ws.getCell("H6").value = "Luas Daerah Irigasi Sesuai Permen 14/2015 (Ha)";
+  ws.getCell("I6").value = "Prasarana Fisik";
+  ws.getCell("Q6").value = "Indeks Kondisi Sistem Irigasi (%)";
 
   const SUB: [string, string][] = [
-    ["G7", "Bangunan Utama"],
-    ["H7", "Saluran Pembawa"],
-    ["I7", "Bangunan pada Saluran Pembawa"],
-    ["J7", "Saluran Pembuang dan Bangunannya"],
-    ["K7", "Jalan Masuk/Inspeksi"],
-    ["L7", "Kantor Perumahan dan Gudang"],
-    ["M7", "Kondisi Prasarana Fisik"],
-    ["N7", "Total Prasarana Fisik"],
-    ["O7", "Produktivitas"],
-    ["P7", "Sarana Penujang"],
-    ["Q7", "Organisasi Personalia"],
-    ["R7", "Dokumentasi"],
-    ["S7", "P3A/GP3A/IP3A"],
-    ["T7", "Jumlah"],
+    ["I7", "Bangunan Utama"],
+    ["J7", "Saluran Pembawa"],
+    ["K7", "Bangunan pada Saluran Pembawa"],
+    ["L7", "Saluran Pembuang dan Bangunannya"],
+    ["M7", "Jalan Masuk/Inspeksi"],
+    ["N7", "Kantor Perumahan dan Gudang"],
+    ["O7", "Kondisi Prasarana Fisik"],
+    ["P7", "Total Prasarana Fisik"],
+    ["Q7", "Produktivitas"],
+    ["R7", "Sarana Penujang"],
+    ["S7", "Organisasi Personalia"],
+    ["T7", "Dokumentasi"],
+    ["U7", "P3A/GP3A/IP3A"],
+    ["V7", "Jumlah"],
   ];
   for (const [sel, teks] of SUB) ws.getCell(sel).value = teks;
 
   const MAKS: [string, string][] = [
-    ["M8", "Skala 100% (informasi)"],
-    ["N8", "Nilai Maks 45%"],
-    ["O8", "Nilai Maks 15%"],
-    ["P8", "Nilai Maks 10%"],
+    ["O8", "Skala 100% (informasi)"],
+    ["P8", "Nilai Maks 45%"],
     ["Q8", "Nilai Maks 15%"],
-    ["R8", "Nilai Maks 5%"],
-    ["S8", "Nilai Maks 10%"],
-    ["T8", "Nilai Maks 100%"],
+    ["R8", "Nilai Maks 10%"],
+    ["S8", "Nilai Maks 15%"],
+    ["T8", "Nilai Maks 5%"],
+    ["U8", "Nilai Maks 10%"],
+    ["V8", "Nilai Maks 100%"],
   ];
   for (const [sel, teks] of MAKS) ws.getCell(sel).value = teks;
 
@@ -178,15 +196,16 @@ export async function bangunRekapExcel(
 
   // Penomoran mengikuti template apa adanya — kolom 10 memang dilewati di sumber.
   //
-  // Kolom sisipan (13 = M) sengaja TIDAK diberi nomor: nomor-nomor ini dirujuk
-  // teks catatan di bawah tabel ("Kolom 9-15", "Kolom 4-8"). Memberi nomor pada
-  // sisipan akan menggeser seluruh rujukan itu dan membuat catatannya salah.
-  // Sel-nya tetap dibingkai supaya tabelnya tidak bolong.
+  // Ketiga kolom sisipan (3 = C "No. DI", 6 = F "UPT Regional", 15 = O
+  // "Kondisi") sengaja TIDAK diberi nomor: nomor-nomor ini dirujuk teks
+  // catatan di bawah tabel ("Kolom 2-3", "Kolom 4-8", "Kolom 9-15"). Memberi
+  // nomor pada sisipan akan menggeser seluruh rujukan itu dan membuat
+  // catatannya salah. Sel-nya tetap dibingkai supaya tabelnya tidak bolong.
   const NOMOR: [number, number][] = [
-    [2, 1], [3, 2], [6, 3], [7, 4], [8, 5], [9, 6], [10, 7], [11, 8],
-    [12, 9], [14, 11], [15, 12], [16, 13], [17, 14], [18, 15], [19, 16], [20, 17],
+    [2, 1], [4, 2], [8, 3], [9, 4], [10, 5], [11, 6], [12, 7], [13, 8],
+    [14, 9], [16, 11], [17, 12], [18, 13], [19, 14], [20, 15], [21, 16], [22, 17],
   ];
-  ws.mergeCells("C9:D9");
+  ws.mergeCells("D9:E9");
   for (const [kol, nomor] of NOMOR) {
     const sel = ws.getRow(9).getCell(kol);
     sel.value = nomor;
@@ -195,7 +214,7 @@ export async function bangunRekapExcel(
     sel.numFmt = FMT_NO;
     sel.border = GARIS_TIPIS;
   }
-  for (const kol of [4, 5, 13]) {
+  for (const kol of [3, 5, 6, 7, 15]) {
     ws.getRow(9).getCell(kol).border = GARIS_TIPIS;
   }
   ws.getRow(9).height = 15;
@@ -209,51 +228,53 @@ export async function bangunRekapExcel(
     r.height = 18.75;
 
     r.getCell(2).value = b.no;
-    r.getCell(3).value = "D.I.";
-    // Template memisahkan awalan "D.I." (kolom C) dari nama (kolom D).
-    r.getCell(4).value = b.nama.replace(/^D\.I\.\s*/i, "");
-    r.getCell(6).value = b.luasBaku;
+    r.getCell(3).value = b.nomorDi;
+    r.getCell(4).value = "D.I.";
+    // Template memisahkan awalan "D.I." dari nama, kini di kolom D dan E.
+    r.getCell(5).value = b.nama.replace(/^D\.I\.\s*/i, "");
+    r.getCell(6).value = b.uptNama;
+    r.getCell(8).value = b.luasBaku;
 
-    r.getCell(7).value = b.areal.bangunanUtama;
-    r.getCell(8).value = b.areal.saluranPembawa;
-    r.getCell(9).value = b.areal.bangunanSaluranPembawa;
-    r.getCell(10).value = b.areal.saluranPembuang;
-    r.getCell(11).value = b.areal.jalanInspeksi;
-    r.getCell(12).value = b.areal.kantorPerumahanGudang;
+    r.getCell(9).value = b.areal.bangunanUtama;
+    r.getCell(10).value = b.areal.saluranPembawa;
+    r.getCell(11).value = b.areal.bangunanSaluranPembawa;
+    r.getCell(12).value = b.areal.saluranPembuang;
+    r.getCell(13).value = b.areal.jalanInspeksi;
+    r.getCell(14).value = b.areal.kantorPerumahanGudang;
 
     const nomorBaris = BARIS_AWAL + i;
 
     // Kolom sisipan: Prasarana Fisik pada skalanya sendiri (0..100), bukan
     // sumbangannya ke total. Ditulis sebagai formula supaya tetap ikut berubah
-    // bila kolom N diedit tangan, dan supaya terlihat jelas bahwa ini angka
+    // bila kolom P diedit tangan, dan supaya terlihat jelas bahwa ini angka
     // turunan, bukan data baru.
-    r.getCell(13).value =
+    r.getCell(15).value =
       b.skor.prasaranaFisik === null
         ? null
-        : { formula: `IF(N${nomorBaris}="","",N${nomorBaris}/${BOBOT_PRASARANA_FISIK}*100)` };
+        : { formula: `IF(P${nomorBaris}="","",P${nomorBaris}/${BOBOT_PRASARANA_FISIK}*100)` };
 
-    r.getCell(14).value = b.skor.prasaranaFisik;
-    r.getCell(15).value = b.skor.produktivitas;
-    r.getCell(16).value = b.skor.saranaPenunjang;
-    r.getCell(17).value = b.skor.organisasi;
-    r.getCell(18).value = b.skor.dokumentasi;
-    r.getCell(19).value = b.skor.p3a;
+    r.getCell(16).value = b.skor.prasaranaFisik;
+    r.getCell(17).value = b.skor.produktivitas;
+    r.getCell(18).value = b.skor.saranaPenunjang;
+    r.getCell(19).value = b.skor.organisasi;
+    r.getCell(20).value = b.skor.dokumentasi;
+    r.getCell(21).value = b.skor.p3a;
 
     // Jumlah ditulis sebagai formula agar berkas tetap "hidup" saat diedit.
-    // Kolom M sengaja DI LUAR rentang: angkanya cuma tampilan, tidak dijumlahkan.
-    r.getCell(20).value = { formula: `SUM(N${nomorBaris}:S${nomorBaris})` };
+    // Kolom O sengaja DI LUAR rentang: angkanya cuma tampilan, tidak dijumlahkan.
+    r.getCell(22).value = { formula: `SUM(P${nomorBaris}:U${nomorBaris})` };
 
     for (let c = 2; c <= KOLOM_AKHIR; c++) {
       const sel = r.getCell(c);
       sel.border = GARIS_DATA;
       sel.font = { size: 11 };
       sel.alignment =
-        c === 3 || c === 4
+        c >= 4 && c <= 6
           ? { horizontal: "left", vertical: "middle" }
           : { horizontal: "center", vertical: "middle" };
-      if (c === 2) sel.numFmt = FMT_NO;
-      else if (c === 6) sel.numFmt = FMT_LUAS;
-      else if (c >= 7) sel.numFmt = FMT_AKUNTANSI;
+      if (c === 2 || c === 3) sel.numFmt = FMT_NO;
+      else if (c === 8) sel.numFmt = FMT_LUAS;
+      else if (c >= 9) sel.numFmt = FMT_AKUNTANSI;
     }
   });
 
@@ -263,23 +284,23 @@ export async function bangunRekapExcel(
   const akhirData = barisTotal - 1;
   const rT = ws.getRow(barisTotal);
 
-  ws.mergeCells(`B${barisTotal}:D${barisTotal}`);
+  ws.mergeCells(`B${barisTotal}:F${barisTotal}`);
   rT.getCell(2).value = "Total";
 
   if (rekap.baris.length > 0) {
     // Luas & areal dijumlahkan; skor komponen dirata-ratakan — sesuai template.
-    for (const kol of ["F", "G", "H", "I", "J", "K", "L"]) {
+    for (const kol of ["H", "I", "J", "K", "L", "M", "N"]) {
       ws.getCell(`${kol}${barisTotal}`).value = {
         formula: `SUM(${kol}${BARIS_AWAL}:${kol}${akhirData})`,
       };
     }
-    for (const kol of ["M", "N", "O", "P", "Q", "R", "S"]) {
+    for (const kol of ["O", "P", "Q", "R", "S", "T", "U"]) {
       ws.getCell(`${kol}${barisTotal}`).value = {
         formula: `IF(COUNT(${kol}${BARIS_AWAL}:${kol}${akhirData})=0,0,AVERAGE(${kol}${BARIS_AWAL}:${kol}${akhirData}))`,
       };
     }
-    ws.getCell(`T${barisTotal}`).value = {
-      formula: `SUM(N${barisTotal}:S${barisTotal})`,
+    ws.getCell(`V${barisTotal}`).value = {
+      formula: `SUM(P${barisTotal}:U${barisTotal})`,
     };
   }
 
@@ -288,8 +309,8 @@ export async function bangunRekapExcel(
     sel.font = { bold: true, size: 11 };
     sel.alignment = { horizontal: "center", vertical: "middle" };
     sel.border = GARIS_TIPIS;
-    if (c === 6) sel.numFmt = FMT_LUAS;
-    else if (c >= 7) sel.numFmt = FMT_AKUNTANSI;
+    if (c === 8) sel.numFmt = FMT_LUAS;
+    else if (c >= 9) sel.numFmt = FMT_AKUNTANSI;
   }
 
   /* ---------------------------------------------------------- catatan */
@@ -351,9 +372,9 @@ export async function bangunRekapExcel(
 
   barisTtd.forEach((teks, i) => {
     const nomorBaris = awalTtd + i;
-    ws.mergeCells(`R${nomorBaris}:T${nomorBaris}`);
+    ws.mergeCells(`T${nomorBaris}:V${nomorBaris}`);
     if (teks === null) return;
-    const sel = ws.getCell(`R${nomorBaris}`);
+    const sel = ws.getCell(`T${nomorBaris}`);
     sel.value = teks;
     sel.alignment = { horizontal: "center", vertical: "middle" };
     // Nama penanda tangan digarisbawahi seperti pada template.

@@ -6,7 +6,14 @@ import { kategoriIksi } from "@/lib/iksi/scoring";
 
 /** Satu baris tabel "Areal Terdampak dan IKSI". */
 export interface BarisRekap {
+  /** Nomor urut baris di tabel ini, 1, 2, 3, dan seterusnya. */
   no: number;
+  /**
+   * Nomor D.I., yaitu 4 digit terakhir kode (33230191 -> 191). Sama dengan
+   * kolom "Nomor DI" di berkas GIS Dinas. Pada rekap seluruh kabupaten sama
+   * dengan `no`; pada rekap per UPT, inilah satu-satunya penunjuk D.I.-nya.
+   */
+  nomorDi: number;
   diId: number;
   kode: string;
   nama: string;
@@ -137,11 +144,12 @@ export async function ambilRekap(opsi: OpsiRekap): Promise<RekapPeriode> {
 
     return {
       no: i + 1,
+      nomorDi: Number(String(d.kode).slice(-4)),
       diId: d.id,
       kode: d.kode,
       nama: d.nama,
       kecamatan: d.kecamatan,
-      uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? "—") : "—",
+      uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? "–") : "–",
       luasBaku: d.luas_baku,
       areal: ar
         ? {

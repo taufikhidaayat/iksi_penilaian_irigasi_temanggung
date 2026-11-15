@@ -3,9 +3,10 @@ import { cookies } from "next/headers";
 import { FilterPeriode } from "@/components/layout/filter-periode";
 import { KepalaHalaman } from "@/components/layout/kepala-halaman";
 import { PapanPenilaian } from "@/components/penilaian/papan-penilaian";
+import { ResetPeriode } from "@/components/penilaian/reset-periode";
 import { SalinPeriode } from "@/components/penilaian/salin-periode";
 import { ambilSesi } from "@/lib/auth";
-import { ambilPapanPenilaian } from "@/lib/data/penilaian";
+import { ambilPapanPenilaian, ambilPeriodeTerisi } from "@/lib/data/penilaian";
 import { bacaPeriode } from "@/lib/periode";
 import { createClient } from "@/lib/supabase/server";
 import { KUKI_TAMPILAN, bacaTampilan } from "@/lib/tampilan";
@@ -29,8 +30,9 @@ export default async function HalamanDaftarPenilaian({ searchParams }: PageProps
     : sesi.profil.upt_id;
 
   const supabase = await createClient();
-  const [daftar, { data: daftarUpt }, kuki] = await Promise.all([
+  const [daftar, periodeTerisi, { data: daftarUpt }, kuki] = await Promise.all([
     ambilPapanPenilaian({ tahun, triwulan, uptId }),
+    ambilPeriodeTerisi(uptId),
     sesi.isAdmin
       ? supabase.from("upt").select("id, nama").order("urutan")
       : Promise.resolve({ data: null }),
@@ -38,6 +40,9 @@ export default async function HalamanDaftarPenilaian({ searchParams }: PageProps
   ]);
 
   const belumDinilai = daftar.filter((k) => k.penilaianId === null).length;
+  const penilaianPeriode = daftar.flatMap((k) =>
+    k.penilaianId && k.status ? [{ id: k.penilaianId, status: k.status }] : [],
+  );
   const lingkup = sesi.isAdmin
     ? (daftarUpt?.find((u) => String(u.id) === uptTerpilih)?.nama ?? "Seluruh UPT")
     : (sesi.upt?.nama ?? "UPT Anda");
@@ -49,12 +54,21 @@ export default async function HalamanDaftarPenilaian({ searchParams }: PageProps
         deskripsi={`${triwulan} ${tahun}`}
         aksi={
           <>
+            <ResetPeriode
+              tahun={tahun}
+              triwulan={triwulan}
+              uptId={uptTerpilih}
+              lingkup={lingkup}
+              isAdmin={sesi.isAdmin}
+              penilaian={penilaianPeriode}
+            />
             <SalinPeriode
               tahun={tahun}
               triwulan={triwulan}
               uptId={uptTerpilih}
               lingkup={lingkup}
               belumDinilai={belumDinilai}
+              periodeTerisi={periodeTerisi}
             />
             <FilterPeriode tahun={tahun} triwulan={triwulan} />
           </>

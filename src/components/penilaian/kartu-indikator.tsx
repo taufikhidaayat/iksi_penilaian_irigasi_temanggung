@@ -144,7 +144,7 @@ export const KartuIndikator = memo(function KartuIndikator({
                 </span>
                 <span className="ml-auto font-mono text-[10px] text-slate-400">{info.rentang}</span>
               </span>
-              <span className="mt-1 block text-xs leading-snug text-slate-600">{teks ?? "—"}</span>
+              <span className="mt-1 block text-xs leading-snug text-slate-600">{teks ?? "–"}</span>
             </button>
           );
         })}

@@ -18,8 +18,8 @@ export function tahunBerjalan(d = new Date()): number {
 
 /**
  * Tahun SIKSI mulai dipakai (lihat `IKSI 2026 FINAL.xlsx`). Tidak ada
- * penilaian sebelum ini, jadi daftar tahun tidak pernah mundur lebih jauh —
- * ubah angka ini saja kalau suatu saat sistemnya "dimulai ulang".
+ * penilaian sebelum ini, jadi daftar tahun tidak pernah mundur lebih jauh.
+ * Ubah angka ini saja kalau suatu saat sistemnya "dimulai ulang".
  */
 const TAHUN_MULAI = 2026;
 
@@ -45,12 +45,13 @@ export interface Periode {
   triwulan: PeriodeTriwulan;
 }
 
-/** Triwulan tepat sebelum periode ini; Triwulan I mundur ke Triwulan IV tahun lalu. */
-export function periodeSebelumnya({ tahun, triwulan }: Periode): Periode {
-  const i = TRIWULAN.indexOf(triwulan);
-  return i > 0
-    ? { tahun, triwulan: TRIWULAN[i - 1] }
-    : { tahun: tahun - 1, triwulan: TRIWULAN[TRIWULAN.length - 1] };
+/**
+ * Nomor urut periode, naik satu tiap triwulan dan bersambung melewati
+ * pergantian tahun: Triwulan IV 2026 dan Triwulan I 2027 berselisih tepat 1.
+ * Dipakai untuk mengurutkan periode dan mengukur jarak antarperiode.
+ */
+export function urutanPeriode({ tahun, triwulan }: Periode): number {
+  return tahun * TRIWULAN.length + TRIWULAN.indexOf(triwulan);
 }
 
 /** Baca periode dari query string, jatuh ke periode berjalan bila tidak valid. */

@@ -126,6 +126,19 @@ const petaDi = new Map(daftarDi.map((d) => [d.id, d]));
 
 const asetLama = await semua("aset", "*", (q) => q.eq("jenis", "bendung"));
 
+// Sejak `ganti-aset-gis` (November 2026), bendung di register bersumber dari
+// berkas GIS terbaru, bukan dari draf .dbf lama yang dibaca skrip ini.
+// Menjalankannya lagi akan menimpa D.I., nama, dan nomor aset bendung dengan
+// versi yang lebih tua.
+if (asetLama.some((a) => a.nama_bang) && !process.argv.includes("--paksa")) {
+  console.error(
+    "Bendung di register sudah bersumber dari berkas GIS terbaru (npm run ganti-aset-gis).\n" +
+      "Skrip ini membaca draf .dbf yang lebih tua dan akan menimpanya. Kalau memang perlu,\n" +
+      "jalankan dengan --paksa, lalu ulangi `npm run ganti-aset-gis`.",
+  );
+  process.exit(1);
+}
+
 const draf = [];
 for (let dari = 0; ; dari += 1000) {
   const { data, error } = await sb

@@ -103,6 +103,20 @@ html.transisi-tema * {
     appearance: textfield;
   }
 
+  /*
+   * Microsoft Edge memasang tombol mata bawaannya sendiri di kolom kata sandi,
+   * persis di sebelah tombol mata buatan aplikasi. Munculnya hanya selagi
+   * sandi diketik (tidak saat diisi otomatis, dan hilang lagi setelah kolomnya
+   * ditinggal), itulah kenapa matanya "kadang" dua. Yang dipertahankan tombol
+   * buatan aplikasi karena ada di semua browser. `::-ms-clear` ikut
+   * disembunyikan: tombol silang bawaan itu bisa muncul saat sandi ditampilkan
+   * sebagai teks dan bertumpuk dengan tombol mata yang sama.
+   */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
   /* Fokus keyboard yang konsisten di seluruh aplikasi. */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
@@ -122,6 +136,13 @@ html.transisi-tema * {
 
 /* Bilah sisa waktu pada toast. Memakai transform agar animasinya berjalan di
    compositor — tidak memicu layout, dan tetap mulus meski halaman sibuk. */
+/* Satu putaran penuh `.garis-jalan` (pathLength 100). */
+@keyframes garis-jalan {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @keyframes toast-susut {
   from {
     transform: scaleX(1);
@@ -191,6 +212,32 @@ html.transisi-tema * {
     background-color: var(--permukaan);
     border: 1px solid var(--garis);
     border-radius: var(--radius-card);
+  }
+
+  /*
+   * Garis cahaya yang berjalan mengelilingi kartu: penanda ada kejadian baru
+   * yang belum dilihat (panel antrean Dashboard). Dipasang pada <rect> SVG
+   * seukuran kartu dengan pathLength 100, jadi lajunya rata di sepanjang tepi.
+   * conic-gradient yang diputar sengaja tidak dipakai: pada kartu yang sangat
+   * lebar cahayanya melesat di tengah sisi panjang lalu tertahan di ujungnya.
+   * Separuh luar goresannya terpotong tepi kartu, jadi yang tampak 2 px di
+   * sisi dalam bingkai.
+   */
+  .garis-jalan {
+    fill: none;
+    stroke: var(--color-amber-400, #fbbf24);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 8 42;
+    animation: garis-jalan 7s linear infinite;
+  }
+
+  /* Tanpa gerak bagi yang mematikan animasi di sistemnya: bingkai kuning diam. */
+  @media (prefers-reduced-motion: reduce) {
+    .garis-jalan {
+      animation: none;
+      stroke-dasharray: none;
+    }
   }
 
   /* Slider nilai indikator.

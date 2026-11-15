@@ -54,7 +54,7 @@ export function GrafikUpt({ baris }: { baris: BarisRingkasanUpt[] }) {
             cursor={{ fill: "#f1f5f9" }}
             formatter={(v) => {
               const nilai = Number(v ?? 0);
-              return [`${nilai}% — ${INFO_KATEGORI_IKSI[kategoriIksi(nilai)].label}`, "Rata-rata IKSI"];
+              return [`${nilai}% (${INFO_KATEGORI_IKSI[kategoriIksi(nilai)].label})`, "Rata-rata IKSI"];
             }}
             labelFormatter={(_l, p) => p?.[0]?.payload?.lengkap ?? ""}
             contentStyle={{

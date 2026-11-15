@@ -68,13 +68,19 @@ export async function ambilDaftarAset(f: FilterAset): Promise<HasilAset> {
     // Kata kuncinya DIKUTIP lewat `cabangKolom`. Tanpa itu, kurung dan koma
     // dibaca sebagai sintaks filter: mencari "(MA)" mengembalikan 0 baris
     // padahal ada 345, tanpa galat apa pun, sehingga asetnya seolah tidak ada.
+    //
+    // Nama Bang dari berkas GIS (mis. "Sd.Abk.01") ikut dicari: sejak register
+    // diisi dari berkas itu, inilah kode yang dipegang petugas di lapangan.
     q = q.or(
-      ["nomenklatur", "nama", "kode", "kode_buku", "nama_di_buku", "desa", "kecamatan"]
+      ["nama_bang", "nomenklatur", "nama", "kode", "kode_buku", "nama_di_buku", "desa", "kecamatan"]
         .map((k) => cabangKolom(k, cari))
         .join(","),
     );
   }
 
+  // Urutan baris berkas GIS (`no_gis`) didahulukan, supaya daftarnya sejajar
+  // dengan berkas Excel Dinas yang dipegang petugas. Aset yang tidak bersumber
+  // dari berkas itu (bangunan pengaman, aset tanah) menyusul lewat nomenklatur.
   const dari = (f.halaman - 1) * f.perHalaman;
   const {
     data,
@@ -82,6 +88,7 @@ export async function ambilDaftarAset(f: FilterAset): Promise<HasilAset> {
     error,
   } = await q
     .order("jenis")
+    .order("no_gis", { nullsFirst: false })
     .order("nomenklatur", { nullsFirst: false })
     .order("id")
     .range(dari, dari + f.perHalaman - 1);
@@ -220,6 +227,8 @@ type AsetRingkas = Pick<
   | "panjang"
   | "nama_di_buku"
   | "perlu_tinjau"
+  | "nama_bang"
+  | "atribut"
 >;
 
 /**
@@ -248,11 +257,13 @@ export async function ambilAsetPerDi(
       // teks select ini, dan hasil penyambungan string ter-infer jadi `string`
       // biasa sehingga seluruh baris jatuh ke tipe galat.
       .select(
-        "id, jenis, nomenklatur, nama, kode, desa, kecamatan, bangunan_hulu, bangunan_hilir, panjang, nama_di_buku, perlu_tinjau",
+        "id, jenis, nomenklatur, nama, kode, desa, kecamatan, bangunan_hulu, bangunan_hilir, panjang, nama_di_buku, perlu_tinjau, nama_bang, atribut",
         hitung ? { count: "exact" } : undefined,
       )
       .eq("di_id", diId)
       .order("jenis")
+      // Urutan baris berkas GIS: sama dengan berkas Excel yang dipegang petugas.
+      .order("no_gis", { nullsFirst: false })
       .order("nomenklatur", { nullsFirst: false })
       .order("id")
       .range(dari, sampai),
@@ -273,6 +284,8 @@ export async function ambilAsetPerDi(
       panjang: a.panjang,
       nama_di_buku: a.nama_di_buku,
       perlu_tinjau: a.perlu_tinjau,
+      nama_bang: a.nama_bang,
+      atribut: a.atribut,
     };
     if (arr) arr.push(item);
     else peta.set(a.jenis, [item]);

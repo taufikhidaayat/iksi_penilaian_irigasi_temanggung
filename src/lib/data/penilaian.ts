@@ -13,7 +13,7 @@ import type {
 
 import { INDIKATOR_PER_UNIT, type BarisNilaiAset } from "@/lib/iksi/per-bangunan";
 import type { NilaiInput } from "@/lib/iksi/types";
-import { TRIWULAN } from "@/lib/periode";
+import { TRIWULAN, type Periode } from "@/lib/periode";
 
 import { tarikSemua } from "./tarik-semua";
 
@@ -177,10 +177,10 @@ export async function ambilDaftarPenilaian(opsi: {
       const di = diMap.get(p.di_id);
       return {
         id: p.id,
-        diNama: di?.nama ?? "—",
-        diKode: di?.kode ?? "—",
+        diNama: di?.nama ?? "–",
+        diKode: di?.kode ?? "–",
         kecamatan: di?.kecamatan ?? null,
-        uptNama: uptMap.get(p.upt_id) ?? "—",
+        uptNama: uptMap.get(p.upt_id) ?? "–",
         status: p.status,
         total: p.total,
         jmlTerisi: p.jml_terisi,
@@ -350,4 +350,28 @@ export async function ambilPapanPenilaian(opsi: {
       diperbarui: p?.updated_at ?? null,
     };
   });
+}
+
+export interface PeriodeTerisi extends Periode {
+  /** Jumlah D.I. yang penilaiannya sudah berisi pada periode ini. */
+  jumlah: number;
+}
+
+/**
+ * Periode yang sudah punya penilaian berisi dalam lingkup UPT ini, terbaru
+ * dulu, sebagai pilihan sumber "Salin dari periode lain". Periode sesudah
+ * periode yang sedang dibuka ikut ditawarkan, untuk pengisian susulan.
+ *
+ * Jumlahnya dihitung fungsi SQL `periode_terisi` (migrasi 0024) karena
+ * PostgREST tidak bisa GROUP BY. Menarik baris mentahnya berarti sampai 577
+ * baris per periode setiap kali papan dibuka, hanya untuk dihitung di sini.
+ *
+ * Pulang dengan null bila gagal, misalnya migrasinya belum dijalankan. Daftar
+ * kosong berarti "belum ada yang diisi", sedangkan null berarti "tidak tahu",
+ * dan tombol salin perlu menyebut alasan yang benar.
+ */
+export async function ambilPeriodeTerisi(uptId: number | null): Promise<PeriodeTerisi[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("periode_terisi", { p_upt_id: uptId });
+  return error ? null : (data ?? []);
 }

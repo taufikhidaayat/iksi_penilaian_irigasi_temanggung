@@ -469,14 +469,18 @@ export async function ubahStatus(id: string, tujuan: StatusPenilaian): Promise<H
     }
   }
 
+  // Mengembalikan untuk revisi juga keputusan verifikasi, jadi waktunya ikut
+  // dicatat. Pemberitahuan petugas UPT ("dikembalikan 2 jam lalu") dan
+  // penanda pengajuan ulang di lonceng Administrator membaca kolom ini.
+  const keputusan = tujuan === "disetujui" || tujuan === "revisi";
   const sekarang = new Date().toISOString();
   const { error } = await supabase
     .from("penilaian")
     .update({
       status: tujuan,
       diajukan_pada: tujuan === "diajukan" ? sekarang : undefined,
-      diverifikasi_oleh: tujuan === "disetujui" ? sesi.id : undefined,
-      diverifikasi_pada: tujuan === "disetujui" ? sekarang : undefined,
+      diverifikasi_oleh: keputusan ? sesi.id : undefined,
+      diverifikasi_pada: keputusan ? sekarang : undefined,
     })
     .eq("id", id);
 
@@ -619,6 +623,87 @@ export async function salinPeriode(
     sudahAda: hasil?.sudah_ada ?? 0,
     tanpaSumber: hasil?.tanpa_sumber ?? 0,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Reset seluruh periode                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Penilaian per perintah hapus. Nilai indikator, nilai per bangunan, dan
+ * areal terdampak ikut terhapus lewat `on delete cascade`, dan satu D.I. bisa
+ * membawa ribuan nilai per bangunan (yang terberat 5.197). Menghapus seluruh
+ * kabupaten dalam satu perintah bisa melewati batas waktu Supabase.
+ */
+const PER_HAPUS = 25;
+
+const SkemaResetPeriode = z.object({
+  tahun: z.coerce.number().int().min(2000).max(2100),
+  triwulan: z.enum(["Triwulan I", "Triwulan II", "Triwulan III", "Triwulan IV"]),
+  /** Diabaikan untuk petugas UPT: lingkupnya selalu dipaksa ke UPT-nya sendiri. */
+  uptId: z.coerce.number().int().positive().nullish(),
+  /** Penilaian yang tampil di dialog saat pengguna mengonfirmasi. */
+  ids: z.array(z.string().uuid()).min(1).max(1000),
+});
+
+export interface HasilResetPeriode extends HasilAksi {
+  dihapus?: number;
+}
+
+/**
+ * Menghapus penilaian satu periode sekaligus, tombol "Reset periode" di papan.
+ *
+ * Yang dihapus hanya penilaian yang tampil saat pengguna mengonfirmasi
+ * (`ids`), bukan seluruh isi periode saat perintahnya tiba. Satu UPT bisa
+ * diisi beberapa petugas bersamaan, dan draf yang dibuat orang lain sesudah
+ * dialog dibuka tidak boleh ikut hilang tanpa pernah terlihat.
+ *
+ * Aturan siapa boleh menghapus apa sama dengan hapus satu per satu (kebijakan
+ * RLS "hapus penilaian"): admin bebas, UPT hanya draf di wilayahnya. Saringan
+ * di sini mengulang aturan itu supaya hitungannya jujur, dan RLS tetap menjadi
+ * penjaga terakhirnya.
+ *
+ * Kalau gagal di tengah jalan, yang sudah terhapus dilaporkan apa adanya.
+ * Mengulanginya aman, karena yang sudah hilang tidak bisa terhapus dua kali.
+ */
+export async function resetPeriode(
+  muatan: z.input<typeof SkemaResetPeriode>,
+): Promise<HasilResetPeriode> {
+  const parsed = SkemaResetPeriode.safeParse(muatan);
+  if (!parsed.success) return { ok: false, pesan: "Data reset tidak valid." };
+
+  const { tahun, triwulan, uptId, ids } = parsed.data;
+  const sesi = await ambilSesi();
+  const supabase = await createClient();
+  const lingkupUpt = sesi.isAdmin ? (uptId ?? null) : sesi.profil.upt_id;
+
+  let dihapus = 0;
+  for (let i = 0; i < ids.length; i += PER_HAPUS) {
+    let q = supabase
+      .from("penilaian")
+      .delete({ count: "exact" })
+      .in("id", ids.slice(i, i + PER_HAPUS))
+      .eq("tahun", tahun)
+      .eq("triwulan", triwulan);
+    if (lingkupUpt !== null) q = q.eq("upt_id", lingkupUpt);
+    if (!sesi.isAdmin) q = q.eq("status", "draft");
+
+    const { count, error } = await q;
+    if (error) {
+      if (dihapus) revalidatePath("/penilaian");
+      return {
+        ok: false,
+        dihapus,
+        pesan: dihapus
+          ? `${dihapus} penilaian sudah terhapus, sisanya gagal. Coba tekan Hapus lagi.`
+          : "Gagal menghapus penilaian.",
+      };
+    }
+    dihapus += count ?? 0;
+  }
+
+  revalidatePath("/penilaian");
+  return { ok: true, dihapus };
 }
 
 /* ------------------------------------------------------------------ */

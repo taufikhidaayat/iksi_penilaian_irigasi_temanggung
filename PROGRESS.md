@@ -47,6 +47,10 @@ npm run db:verifikasi   # periksa RLS, trigger, dan integritas katalog
 | `supabase/migrations/0020_panjang_saluran.sql` | Kolom `aset.panjang` (meter) dari berkas GIS |
 | `supabase/migrations/0021_salin_penilaian_periode.sql` | Fungsi `salin_penilaian_periode()` untuk menyalin satu periode sekaligus |
 | `supabase/migrations/0022_edit_aset_draf.sql` | Kolom `diedit_manual`, `diubah_oleh`, `diubah_pada` pada `aset_draf` |
+| `supabase/migrations/0023_urutan_aset_draf.sql` | Kolom `nomor_di` (angka dari `data->>'Nomor DI'`), `urutan`, `dari_berkas_baru`; urutan tampil draf per D.I. |
+| `supabase/migrations/0024_periode_terisi.sql` | Fungsi `periode_terisi()`: periode yang sudah berisi beserta jumlah D.I.-nya, bahan pilihan sumber salin periode |
+| `supabase/migrations/0025_aset_gis.sql` | Kolom `aset.nama_bang`, `no_gis`, `atribut` untuk register dari berkas GIS terbaru; view `ringkasan_aset` ikut menghitung keduanya |
+| `supabase/migrations/0026_aset_hanya_admin.sql` | Tambah & ubah aset khusus Administrator; petugas UPT hanya membaca register |
 
 > Runner mencatat migrasi yang sudah dijalankan di tabel `_migrasi`, jadi
 > `npm run db:migrasi` aman diulang — hanya berkas baru yang dieksekusi, dan
@@ -89,15 +93,18 @@ Selanjutnya akun UPT dibuat lewat menu **Pengguna** di aplikasi.
 ### Perintah lain
 
 ```bash
-npm test            # 137 test — paritas hitungan & ekspor terhadap Excel, identitas aset
+npm test            # 148 test — paritas hitungan & ekspor terhadap Excel, identitas aset
 npm run build       # build produksi
 npm run lint        # eslint
 npx next typegen    # regenerasi tipe route (WAJIB setelah menambah halaman)
 
 npm run e2e             # uji browser sungguhan (Playwright): login, toast, konfirmasi
-npm run db:uji          # uji end-to-end auth + isolasi RLS antar UPT
+npm run db:uji          # uji end-to-end auth + isolasi RLS antar UPT + aset baca-saja bagi UPT
 npm run uji-halaman     # render tiap halaman sebagai admin & UPT (butuh dev jalan)
 npm run contoh-ekspor   # hasilkan .xlsx dari data live untuk diperiksa manual
+npm run contoh-pengajuan -- --periksa  # rencana contoh pengajuan lengkap (status Diajukan), tanpa menulis
+npm run contoh-pengajuan               # buat 2 contoh di periode berjalan, untuk melihat tampilan verifikasi admin
+npm run contoh-pengajuan -- --hapus    # hapus seluruh contoh (dikenali dari penanda di kolom catatan)
 npm run buat-akun-upt   # buat 1 akun per UPT Regional
 npm run impor-aset      # impor 11.045 aset dari BUKU ASET IRIGASI WORD 2026.docx (bendung dilewati)
 npm run impor-aset -- --periksa   # hanya ringkasan, tanpa menulis
@@ -105,8 +112,16 @@ npm run impor-aset-draf  # impor 10.107 baris draf dari data/aset-draf/*.xlsx
 npm run impor-aset-draf -- --periksa
 npm run impor-bendung-baru  # impor 584 baris dari data/aset-draf/SDY bendung Kab.dbf
 npm run impor-bendung-baru -- --periksa
-npm run ganti-aset-bendung -- --periksa  # rencana penggantian aset Bendung, tanpa menulis
-npm run ganti-aset-bendung            # jalankan penggantian
+# ⚠️ dua impor draf di atas kini menolak jalan tanpa --paksa: draf sudah dipadukan
+npm run padukan-draf-baru -- --periksa  # rencana memadukan berkas GIS terbaru (data/aset-draf-baru/)
+npm run padukan-draf-baru               # jalankan: + Nomor DI, Nama DI, UPT, Nama Bang, + 240 baris
+npm run ganti-aset-gis -- --periksa   # rencana register dari berkas GIS terbaru, tanpa menulis
+npm run ganti-aset-gis                # jalankan (aman diulang); --hapus-sisa menghapus aset yang tak ada di GIS
+# ⚠️ ganti-aset-bendung kini menolak jalan tanpa --paksa: bendung sudah dari ganti-aset-gis
+npm run ganti-aset-bendung -- --periksa  # (lama) rencana penggantian aset Bendung dari .dbf
+npm run ganti-aset-bendung            # (lama) jalankan penggantian
+npm run hapus-tautan-foto -- --periksa  # kolom tautan foto/sketsa di Aset Draf yang akan dihapus
+npm run hapus-tautan-foto               # hapus (dengan cadangan); aman diulang
 npm run tandai-aset-kembar -- --periksa  # daftar aset yang identik, tanpa menulis
 npm run tandai-aset-kembar            # tandai perlu_tinjau
 ```
@@ -226,7 +241,7 @@ prov kab  golongan  |   |   tipe &  tahun
 UPT-nya tidak diketahui, 13 nomornya tidak baku (segmen ke-4 dan ke-5 tertulis
 menyatu di buku), sisanya kode D.I.-nya tidak dikenal master. Semuanya sudah
 bertanda `perlu_tinjau`. Menebak UPT-nya justru menyembunyikan pekerjaan
-perapian yang memang harus dilakukan petugas.
+perapian yang memang harus dilakukan (sejak migrasi 0026 oleh Administrator).
 
 | Kolom | Isi | Ditampilkan? |
 |---|---|---|
@@ -271,21 +286,151 @@ beserta alasannya, jadi daftar kerja di halaman Aset:
 
 Sumber kedua, terpisah dari Buku Aset: hasil pendataan lapangan berbasis GIS,
 8 berkas di `data/aset-draf/` berisi **10.691 baris**: 7 .xlsx dan 1 .dbf.
+Sejak November 2026 dipadukan dengan berkas GIS terbaru (lihat subbagian
+"Dipadukan dengan berkas GIS terbaru" di bawah), jadi **10.931 baris**.
 Sengaja tidak bertahun dan belum terverifikasi, jadi dipakai sebagai bahan
-pembanding terhadap menu Aset Irigasi, bukan sumber resmi. Karena itu **hanya admin**
+pembanding terhadap menu Aset Irigasi, bukan sumber resmi. (Sejak 6 November
+2026 isi berkas GIS terbarunya juga menjadi sumber register untuk tujuh jenis
+bangunan; lihat "Register dari berkas GIS terbaru" di bawah. Menu draf ini
+sendiri tidak berubah.) Karena itu **hanya admin**
 yang bisa membukanya, ditegakkan di tiga lapis: RLS, `ambilSesiAdmin()` di
 halaman, dan pemeriksaan peran di route handler.
 
-| Jenis | Baris | Kolom | Berkas |
-|---|---:|---:|---|
-| Saluran | 4.669 | 29 | `02.SALURAN FIX.xlsx` |
-| Sadap | 3.116 | 35 | `03.SADAP FIX.xlsx` |
-| Saluran Pelimpah | 527 | 28 | `04.PELIMPAH FIX.xlsx` |
-| Terjunan | 514 | 26 | `05.TERJUNAN FIX.xlsx` |
-| Talang | 50 | 26 | `06.TALANG FIX.xlsx` |
-| Gorong-gorong | 556 | 28 | `07.GORONG GORONG FIX.xlsx` |
-| Tanah Saluran | 675 | 12 | `12,TANAH SALURAN FIXXXX.xlsx` |
-| Bendung Baru | 584 | 63 | `SDY bendung Kab.dbf` |
+| Jenis | Baris | Kolom | Berkas asal | Berkas terbaru |
+|---|---:|---:|---|---|
+| Saluran | 4.741 | 31 | `02.SALURAN FIX.xlsx` | `2.Sdy_Saluran_Irigasi_Kab_fix.xlsx` |
+| Sadap | 3.262 | 36 | `03.SADAP FIX.xlsx` | `3.bangunan_irigasi_sadapabagi_UTM_fix.xlsx` |
+| Saluran Pelimpah | 532 | 29 | `04.PELIMPAH FIX.xlsx` | `4._bangunan_pelimpah_buang_UTM_fix.xlsx` |
+| Terjunan | 521 | 27 | `05.TERJUNAN FIX.xlsx` | `5.bangunan_terjunan_UTM_fix.xlsx` |
+| Talang | 58 | 27 | `06.TALANG FIX.xlsx` | `6.bangunan_talang_UTM_fix.xlsx` |
+| Gorong-gorong | 556 | 29 | `07.GORONG GORONG FIX.xlsx` | `7.bangunan_gorong_fix.xlsx` |
+| Tanah Saluran | 675 | 15 | `12,TANAH SALURAN FIXXXX.xlsx` | tidak ada |
+| Bendung Baru | 586 | 60 | `SDY bendung Kab.dbf` | `1.SDY_bendung_Kab_fix.xlsx` |
+
+**Kolom tautan foto dan sketsa sudah dihapus** (12 November 2026, atas
+permintaan user, `npm run hapus-tautan-foto`). Berkas draf lama membawa 23
+kolom `Link_foto1/2/3`, `Link_skets`, `Link_sket1/2`, `link_fotoe`, dan
+`Lnk_skt_s1/2`, berisi 27.974 sel alamat berkas di komputer pembuat data GIS
+dulu (`C:\Database_irigasi_Temanggung\Foto\...\IMG_xxx.jpg`) yang tidak bisa
+dibuka dari mana pun. Kolomnya dihapus dari `aset_draf.data` DAN dari
+`aset_draf_berkas.kolom`, jadi hilang dari tabel maupun Ekspor Excel;
+`teks_cari` disusun ulang tanpa alamat itu. Jumlah kolom di tabel atas sudah
+angka sesudahnya. Yang tidak disentuh: berkas Excel asli di `data/aset-draf/`
+dan folder Dinas, register Aset Irigasi (memang tidak punya kolom tautan), dan
+penanda `diedit_manual`. Seluruh isi yang dihapus beserta susunan kolom
+lamanya dicadangkan di
+`data/cadangan/hapus-tautan-foto-2026-11-12T12-24-04-211Z.json`; untuk
+mengembalikan, gabungkan `tautan` ke `data` per id dan pulihkan `kolom` per
+jenis. ⚠️ Impor ulang draf dengan `--paksa` akan membawa kolom ini kembali;
+jalankan `hapus-tautan-foto` lagi sesudahnya (aman diulang).
+
+#### Dipadukan dengan berkas GIS terbaru (November 2026)
+
+Dinas mengirim versi baru tujuh berkas draf (folder "DATA Aset Draf IKSI 2026
+baru fix", disalin ke `data/aset-draf-baru/`). Titiknya sama dengan draf lama,
+tetapi kolomnya tinggal 10-11, judulnya dua baris dengan sel gabungan
+("Koordinat" di atas X/Y), dan D.I.-nya sudah dibetulkan: ada kolom nomor
+D.I. sendiri, tidak lagi dibaca dari nomor aset. Koordinatnya derajat desimal
+walau nama berkasnya memuat "UTM". Tanah Saluran tidak ikut dikirim.
+
+**Atas permintaan Dinas, isi draf lama TIDAK diganti.** `npm run
+padukan-draf-baru` memasangkan tiap baris lama dengan barisnya di berkas
+terbaru, lalu menambah empat kolom paling depan: **Nomor DI, Nama DI, UPT
+("Regional 1".."Regional 6"), Nama Bang** (penamaan baru, mis. `Sd.Smg.07`).
+Baris yang hanya ada di berkas terbaru ikut ditambahkan. Kolom yang tidak
+punya isi tampil **"-"**, di layar maupun di Ekspor Excel.
+
+| Jenis | Baris lama | Berpasangan | Hanya di lama | Ditambahkan | Sesudahnya |
+|---|---:|---:|---:|---:|---:|
+| Bendung Baru | 584 | 583 | 1 | 2 | 586 |
+| Saluran | 4.669 | 4.540 | 129 | 72 | 4.741 |
+| Sadap | 3.116 | 3.027 | 89 | 146 | 3.262 |
+| Saluran Pelimpah | 527 | 512 | 15 | 5 | 532 |
+| Terjunan | 514 | 509 | 5 | 7 | 521 |
+| Talang | 50 | 49 | 1 | 8 | 58 |
+| Gorong-gorong | 556 | 546 | 10 | 0 | 556 |
+| Tanah Saluran | 675 | tidak ada berkas terbaru | | | 675 |
+
+Jumlah baris ber-Nomor DI di tiap jenis sama persis dengan jumlah baris
+bernomor di berkas terbaru (mis. sadap 3.117, saluran 4.578), jadi tiap baris
+berkas terbaru terwakili tepat sekali.
+
+Cara memasangkan:
+- **Bangunan titik: koordinat X/Y 6 desimal.** Setiap titik berkoordinat di
+  berkas terbaru ketemu pasangannya, tanpa sisa.
+- **Saluran: panjang ruas 6 desimal.** Berkas terbarunya tidak berkoordinat,
+  tetapi panjangnya hasil hitungan GIS bersepuluh desimal, jadi praktis unik.
+- **Bendung tanpa koordinat**: nama yang sama persis (15), lalu satu-satunya
+  sisa di D.I. yang sama (10, bendung yang namanya diubah, mis. "PMA GEMPOL
+  (MA)" menjadi "PMA GEMPOL").
+- Kunci kembar dipilih menurut kemiripan isi kolom lain, lalu urutan baris.
+- Baris jumlah di bawah tabel berkas terbaru (`SUM` panjang saluran, jumlah
+  pintu sadap) dibuang.
+
+Kolom berkas terbaru yang namanya beda tapi isinya sama dipetakan ke kolom
+lama (dicek pada pasangan, nyaris 100% sama): Bahan Konstruksi bendung =
+`mtrial_B`, Awal/Akhir Saluran = `R_sal_bng`/`R_sal_bng2`, `bhn bngnan`
+gorong = `bhn_bngnan`, Nama Bang bendung = `Keterangan`. Bahan Konstruksi
+saluran tidak punya padanan (paling dekat `tipe_prof`, cuma 2.380 dari 4.522
+sama), jadi ditambahkan sebagai kolom baru setelah `Lebar rata`.
+
+Yang ikut berubah, dan alasannya:
+- **Bendung Baru**: `Nomer DI` dan `UPT` lama diganti Nomor DI dan UPT hasil
+  koreksi. UPT lama berbeda dari master di 387 baris; berkas terbaru tinggal
+  11 D.I. D.I. 161 dan 252 sekarang punya bendung, tinggal D.I. 241 (memang
+  berbagi dengan 240). Satu bendung lama tidak ada di berkas terbaru: BD DUNG
+  JAMBU (D.I. 316, desa Getas, tanpa koordinat). Barisnya dipertahankan dan
+  tetap memakai `Nomer DI` lamanya.
+- **Tanah Saluran**: `Nomer DI` dipindah ke Nomor DI, lalu Nama DI dan UPT
+  dicocokkan dari nomor itu menurut berkas terbaru. Empat nomornya di luar
+  master (9000, 9239, 9244, 9249) dibiarkan apa adanya.
+- **Tautan `di_id` mengikuti Nomor DI** hasil koreksi, jadi kartu jumlah D.I.
+  ikut terkoreksi. Baris yang Nomor DI-nya "-" (tidak ada di berkas terbaru,
+  atau di sana bernomor D.I. 0) tidak lagi tertaut.
+- **Nomor aset menyesuaikan segmen wilayahnya** (2 digit UPT + 3 digit
+  nomor D.I.) dengan kolom UPT dan Nomor DI barisnya, seperti
+  `ganti-aset-bendung` dulu: 2.931 nomor berubah. `kode_draf` (nomor asli
+  berkas) tidak disentuh dan tetap bisa dicari. Baris editan manual hanya
+  disesuaikan digit UPT-nya bila D.I. di nomornya sudah sama dengan Nomor DI;
+  kelima editan bendung Sidodadi dulu ternyata sama persis dengan berkas
+  terbaru.
+- **750 sel `****` di 25 bendung dikosongkan.** Itu penanda luapan angka
+  dBase (angka tidak muat di lebar kolomnya), bukan nilai; berkas terbaru pun
+  mengosongkan sel yang sama.
+
+**Urutan tampil tabel dan ekspor** kini: Nomor DI dari kecil ke besar (baris
+"-" paling bawah), lalu urutan baris berkas terbaru, lalu `baris_ke`. Postgres
+yang mengurutkan lewat kolom `nomor_di` (migrasi 0023), angka yang dihitung
+sendiri dari `data->>'Nomor DI'`; sebagai teks, D.I. 10 akan jatuh sebelum
+D.I. 2. Menyunting sel Nomor DI langsung menggeser letak barisnya dan ikut
+memperbarui `di_id`. Kotak cari ikut menyasar Nama Bang dan Nama DI, dan kode
+D.I. 1-4 digit dicocokkan persis ke Nomor DI di semua jenis.
+
+⚠️ **`impor-aset-draf` dan `impor-bendung-baru` kini menolak jalan tanpa
+`--paksa`** bila draf sudah dipadukan. Impor ulang mengosongkan jenisnya, jadi
+empat kolom baru dan 240 baris tambahan ikut hilang. Bila memang perlu,
+jalankan `padukan-draf-baru` lagi sesudahnya; skrip itu aman diulang
+(sisipannya dikenali lewat `dari_berkas_baru` + `urutan`, dan baris editan
+manual tidak ditimpa). Cadangan sebelum pemaduan:
+`data/cadangan/aset-draf-2026-11-05T12-38-53-605Z.json`.
+
+> `ganti-aset-bendung` membaca draf ini. Bila dijalankan ulang, ia memakai
+> D.I. hasil koreksi dan menyisipkan 2 bendung baru (CEKDAM 2, BD Tingal) ke
+> register. Itu keputusan terpisah untuk menu Aset Irigasi, belum dijalankan.
+
+Temuan di berkas terbaru yang belum dibereskan, bahan pertanyaan ke Dinas:
+
+| Temuan | Jumlah |
+|---|---:|
+| Singkatan D.I. di Nama Bang dipakai >1 D.I. (mis. "Blk" oleh 7 D.I.), jadi Nama Bang hanya unik bersama Nomor DI | saluran 103, sadap 90, pelimpah 42, gorong 38, terjunan 19 singkatan |
+| Nama Bang kembar di D.I. yang sama, isi barisnya beda | saluran 134, sadap 34, gorong 18, terjunan 6, pelimpah 4 baris |
+| Salah ketik Nama Bang: koma/titik koma ganti titik (`Sd,PG2`), awalan tak seragam (Sl/SL/sl/Sll) | - |
+| `Sl.Crb.01` sampai `05` muncul juga di berkas sadap | 5 |
+| Titik tanpa koordinat | sadap 146, bendung 26, talang 8, terjunan 7, pelimpah 5 |
+| Bangunan ber-Nomor DI 0 di bawah tabel | saluran 34, sadap 56, gorong 16, pelimpah 8, talang 1 |
+| UPT beda dari master, konsisten di semua berkas (mis. 393 Sabrang R3 jadi R6, 254 Sirawu R6 jadi R1) | 11 D.I. |
+| Bendung D.I. 316 dinamai "TL Dung Jambu" di titik yang dulu BD PRINGAPUS (Ngadisepi); BD DUNG JAMBU lama (Getas) tidak ada lagi | 1 |
+| Ukuran gorong janggal (lebar sampai 50, tinggi sampai 90) | - |
 
 **Admin bisa mengedit langsung di tabel** (migrasi 0022): klik dua kali sebuah
 sel untuk mengubahnya, tombol "Tambah baris" untuk menambah baris kosong, ikon
@@ -396,6 +541,12 @@ menyimpan nomor draf apa adanya.
 
 #### Bendung Baru (berkas .dbf)
 
+> **November 2026:** Nomor DI dan UPT bendung ini sudah diganti hasil koreksi
+> berkas GIS terbaru. D.I. 161 dan 252 sekarang punya bendung, jadi temuan
+> "nomor D.I. yang tidak muncul" di bawah tinggal D.I. 241, dan `KOREKSI_DI`
+> untuk PMA Sirancah tidak diperlukan lagi oleh berkas terbaru. Lihat
+> "Dipadukan dengan berkas GIS terbaru" di atas.
+
 Kartu kesembilan, dari `SDY bendung Kab.dbf` hasil GIS. Isinya bendung juga,
 tetapi **bukan versi lain** dari `01.BENDUNG.xlsx` (kini sudah dihapus): 584
 baris lawan 594, dan
@@ -464,9 +615,11 @@ Dua di antara nomor dobel itu jelas keliru, bukan sekadar suplesi: `Nomer DI`
 258 dipakai PMA Sirancah (Kaloran) sekaligus BD Sitalang Kedu (Wonoboyo), dan
 `Nomer DI` 11 dipakai BD Aji Nongko sekaligus BDspl Kalinongko Wanutengah.
 
-Segmen UPT pada nomor asetnya memakai `daerah_irigasi.upt_id` dari master,
-sama seperti seluruh jenis draf lain, bukan kolom `UPT` berkas ini. Kolom itu
-tetap tersimpan utuh di `aset_draf.data` dan tetap ikut dicari.
+> **Diperbarui November 2026.** Catatan lama di sini menyebut segmen UPT nomor
+> aset draf memakai `daerah_irigasi.upt_id`, padahal `impor-bendung-baru`
+> sejak awal memakai kolom `UPT` berkas GIS. Sekarang semua jenis draf sama:
+> segmen wilayah mengikuti kolom UPT dan Nomor DI barisnya, hasil koreksi
+> berkas GIS terbaru. Lihat "Dipadukan dengan berkas GIS terbaru".
 
 #### Bendung diganti dari berkas GIS (`npm run ganti-aset-bendung`)
 
@@ -528,6 +681,93 @@ Sebelum apa pun berubah, seluruh baris bendung disalin ke `data/cadangan/`.
 > Draf Bendung Baru sendiri TIDAK ikut berubah: tetap 584 baris, 63 kolom.
 > Menu Aset Draf adalah bahan pembanding, dan tetap begitu setelah penggantian.
 
+#### Register dari berkas GIS terbaru (`npm run ganti-aset-gis`, 6 November 2026)
+
+Atas permintaan Dinas, berkas GIS terbaru (folder "DATA Aset Draf IKSI 2026
+baru fix", salinannya di `data/aset-draf-baru/`) **dipakai sungguhan**, bukan
+cuma dipadukan ke menu Aset Draf. Tujuh jenis yang dinilai per bangunan kini
+berisi persis baris-baris berkas itu, jadi daftar bangunan di form penilaian
+sama dengan Excel yang dipegang petugas. Bangunan Pengaman dan seluruh aset
+tanah tetap dari Buku Aset (tidak ada di berkas GIS).
+
+| Jenis | Baris berkas | Diperbarui di tempat | Disisipkan | Dihapus (tak ada di berkas) | Pindah D.I. |
+|---|---:|---:|---:|---:|---:|
+| Bendung | 585 | 583 | 2 | 9 | 8 |
+| Saluran | 4.578 | 4.504 | 74 | 138 | 1.690 |
+| Sadap | 3.117 | 2.971 | 146 | 144 | 754 |
+| Saluran Pelimpah | 509 | 504 | 5 | 22 | 107 |
+| Terjunan | 516 | 509 | 7 | 4 | 100 |
+| Talang | 56 | 48 | 8 | 2 | 14 |
+| Gorong-gorong | 530 | 530 | 0 | 26 | 213 |
+
+**Rantai pemasangannya**: baris berkas terbaru → baris draf lewat kolom "No."
+(= `aset_draf.urutan`, dibuat `padukan-draf-baru`) → aset register lewat
+nomenklatur lama di baris draf. Kolom nomenklaturnya beda per jenis:
+`NUM` (saluran, terjunan, gorong, bendung), `nomenk` (sadap, pelimpah),
+`noment` (talang); dibakukan tanpa spasi dan tanpa nol di depan angka. 25
+bendung yang dulu disisipkan `ganti-aset-bendung` dikenali lewat namanya di
+`catatan`. Pasangan **diperbarui di tempat** supaya `aset.id`, dan nilai
+penilaian per bangunan yang menunjuknya, tidak hilang.
+
+Kolom yang diisi dari berkas (migrasi 0025):
+
+| Kolom | Isi |
+|---|---|
+| `nama_bang` | kolom "Nama Bang" Dinas, mis. `Sd.Abk.01`; bendung: nama bendung. **Pengenal utama di form** |
+| `no_gis` | kolom "No." berkas; jalan ulang skrip mengenali aset lewat ini |
+| `atribut` | seluruh kolom ukuran, bahan, dan koordinat berkas apa adanya (kunci = judul kolom) |
+| `di_id` | dari "Nomor DI" berkas, bukan lagi ditebak dari kode nomor aset buku |
+| `panjang`, `bangunan_hulu/hilir` | saluran: `panjang`, "Awal Saluran", "Akhir Saluran" |
+
+Nomenklatur, nomor aset buku, desa, dan kecamatan dipertahankan.
+
+**Sistem tidak membuat kode sendiri.** Bangunan yang cuma ada di berkas GIS
+disisipkan tanpa nomor aset dan dikenali lewat Nama Bang-nya. Nomor 25 bendung
+yang dulu dibentuk sistem (segmen ke-5 buatan skrip) dikosongkan. Nomor aset
+buku yang D.I.-nya kini berbeda juga **tidak** disesuaikan segmen wilayahnya;
+nomornya dibiarkan apa adanya.
+
+**345 aset yang tidak ada di berkas terbaru dihapus** (`--hapus-sisa`, atas
+keputusan Dinas), termasuk 1 saluran dengan 5 nilai uji coba. Cadangan lengkap
+seluruh baris tujuh jenis sebelum diubah:
+`data/cadangan/ganti-aset-gis-2026-11-06T02-12-59-939Z.json`.
+
+**11 D.I. pindah UPT Regional** mengikuti kolom UPT berkas (seragam di semua
+berkas), beserta `penilaian.upt_id`-nya: 191 Sigorok R3→R2, 240 Sipelus
+Kaloran R4→R5, 254 Sirawu R6→R1, 316 Dung Jambu R5→R4, 324 Gelaran II R1→R2,
+334 Janggor (MA) R6→R5, 373 Makamdowo R5→R4, 393 Sabrang R3→R6, 526 Sinongko
+Gejagan R3→R2, 539 Sirawu (MA) R6→R1, 573 Wangan Aji R2→R1.
+
+**Tanda `perlu_tinjau` dihitung ulang**: alasan soal tautan D.I. dari buku
+gugur karena D.I. kini dari Nomor DI berkas. Tujuh jenis ini turun dari ±840
+jadi 145, sisanya nomor aset buku yang memang kosong (78 sadap, 56 pelimpah)
+dan format nomor tidak baku. Nama D.I. di berkas yang berbeda ejaan dari master
+("SEWUNI TEPUSEN" lawan "Sewuni Tepusan", "PUCUNG 1" lawan "Pucung I")
+**hanya dilaporkan skrip**, tidak ditandai: seluruhnya terbukti beda ejaan,
+bukan salah tautan.
+
+**Di form penilaian** (`rincianAset()`, `ukuranRingkas()`, `rincianGis()` di
+`src/lib/aset.ts`): lencana daftar memakai Nama Bang, baris kedua memuat ukuran
+ringkas ("1 pintu · 1 × 1 m", "0,8 × 1 × 3 m") seperti panjang saluran, dan
+kartu bangunan terpilih memuat ukuran & bahan per jenis (label terbaca, nama
+kolom asli muncul saat kursor diarahkan) serta koordinat dengan tautan Google
+Maps. Peringatan "di buku tertulis D.I. lain" tidak lagi muncul untuk bangunan
+dari GIS. Menu Aset Irigasi ikut: kolom Aset memuat Nama Bang + nomenklatur
+buku, dialog Ubah Aset punya blok baca-saja "Dari berkas GIS Dinas", dan
+pencarian menjangkau Nama Bang.
+
+Pengaman supaya tidak tertimpa lagi: `impor-aset` melewati ketujuh jenis ini
+(`JENIS_BUKAN_DARI_BUKU`), `ganti-aset-bendung` menolak jalan tanpa `--paksa`,
+dan `tandai-aset-kembar` ikut menghitung Nama Bang + nomor baris GIS.
+
+Temuan di berkas Dinas yang dibiarkan apa adanya (bahan pertanyaan):
+
+| Temuan | Contoh |
+|---|---|
+| Nama Bang menyiratkan D.I. lain dari Nomor DI-nya | `Gr.Abk.01`, `Gr.Abk.02` (singkatan Aji Bangkong, koordinat di Aji Bangkong) tertulis D.I. 2 Aji Barang |
+| X dan Y sama-sama lintang | sebagian pelimpah, mis. `Pp.Abr.01` (X = Y = -7,2346); di form koordinatnya ditandai "di luar kabupaten" tanpa tautan peta |
+| Nama Bang kembar di D.I. yang sama | ditandai "kode kembar" di form, dibedakan lewat ukuran/koordinat |
+
 #### Jumlah aset, bukan jumlah baris
 
 Kartu **Rincian per Jenis** dulu menampilkan `count(*)`, yaitu jumlah baris.
@@ -551,8 +791,9 @@ pun yang memeriksanya di lapangan. Barisnya **tidak dihapus**: menghapus salah
 satu berarti menebak mana yang palsu, padahal bisa jadi memang ada dua
 bangunan berdampingan yang datanya belum dibedakan. Semuanya ditandai
 `perlu_tinjau` lewat `npm run tandai-aset-kembar`, sehingga muncul di daftar
-kerja perapian dan keputusannya diserahkan kepada petugas UPT yang mengenal
-lapangannya. Skrip itu aman diulang dan melepas tandanya sendiri bila
+kerja perapian. Keputusannya diambil Administrator dari laporan petugas UPT
+yang mengenal lapangannya (sejak migrasi 0026 UPT tidak lagi mengubah register
+sendiri). Skrip itu aman diulang dan melepas tandanya sendiri bila
 barisnya kelak tidak kembar lagi.
 
 Kartunya juga menyebut **berapa D.I.** yang diwakili tiap jenis. Petugas yang
@@ -619,6 +860,9 @@ Karena itu form sekarang membawa dan menampilkan keping identitas yang lengkap:
 | **Ruas** | `bangunan_hulu` → `bangunan_hilir` | pembeda antar-ruas saluran |
 | **Letak** | `desa`, `kecamatan` | memastikan lokasi |
 | **Nomor aset** | `aset.kode` (asli buku) | dicocokkan dengan berkas cetak |
+| **Nama Bang** (sejak Nov 2026) | `aset.nama_bang` (berkas GIS Dinas) | pengenal utama, sama dengan Excel petugas |
+| **Ukuran & bahan** (sejak Nov 2026) | `aset.atribut` | pembeda antar-bangunan sejenis, mis. "1 pintu · 1 × 1 m" |
+| **Koordinat** (sejak Nov 2026) | `aset.atribut` X/Y | tautan Google Maps; titik di luar kabupaten ditandai |
 
 Hasilnya: **0 bangunan yang tidak terbedakan** dari 9.996, dari sebelumnya
 puluhan. `penandaKembar()` tetap ada sebagai jaring pengaman dan menandai
@@ -677,11 +921,14 @@ berbeda kesimpulan.
 
 ### Master data
 - **577 D.I.** (kode 33230001–33230577), semuanya punya UPT.
-- **6 UPT**: I-Temanggung(47) · II-Parakan(104) · III-Ngadirejo(175) · IV-Kranggan(75) · V-Kandangan(113) · VI-Tembarak(63)
+- **6 UPT**: I-Temanggung(49) · II-Parakan(106) · III-Ngadirejo(172) · IV-Kranggan(76) · V-Kandangan(113) · VI-Tembarak(61)
+  (sejak 6 November 2026, setelah 11 D.I. pindah mengikuti berkas GIS terbaru;
+  sebelumnya 47 · 104 · 175 · 75 · 113 · 63)
 
 ### Kolom tambahan "Kondisi Prasarana Fisik" (bukan bagian template)
 
-Kolom **M** disisipkan atas permintaan Dinas: nilai Prasarana Fisik pada
+Kolom **M** disisipkan atas permintaan Dinas (sejak kolom No. DI dan UPT
+Regional ikut disisipkan, letaknya di **O**): nilai Prasarana Fisik pada
 skalanya sendiri (0–100), bukan sumbangannya ke total yang maksimumnya 45.
 Alasannya angka seperti 36 sulit dibaca sebagai "seberapa baik prasarananya",
 padahal itu setara 80%.
@@ -694,10 +941,30 @@ padahal itu setara 80%.
 - Pembaginya diambil dari katalog lewat `BOBOT_PRASARANA_FISIK`, bukan angka 45
   yang ditulis tangan.
 
-⚠️ **Seluruh kolom template dari M ke kanan bergeser satu huruf** (Total
-Prasarana Fisik M→N, … Jumlah S→T). Blok tanda tangan ikut bergeser Q:S → R:T.
-Karena itu test paritas membandingkan lewat fungsi `geser()`, bukan pada alamat
-sel yang sama — membandingkan alamat yang sama akan lolos secara palsu.
+### Kolom tambahan "No. DI" dan "UPT Regional" (bukan bagian template, 6 November 2026)
+
+Dua kolom disisipkan atas permintaan Dinas, di semua ekspor supaya bentuk
+berkasnya satu:
+
+- **C "No. DI"**: nomor D.I. (191 untuk D.I. Sigorok), sama dengan kolom
+  "Nomor DI" berkas GIS. Kolom "No." di B tetap nomor urut. Pada ekspor
+  seluruh kabupaten keduanya kebetulan sama, tetapi pada ekspor per UPT "No."
+  mulai dari 1 lagi dan tanpa kolom ini tidak ada yang menunjuk D.I. mana di
+  baris itu. Sumbernya `BarisRekap.nomorDi` (4 digit terakhir kode D.I.).
+- **F "UPT Regional"**, tepat setelah nama D.I.: nama UPT lengkap
+  ("Regional II - Parakan"), supaya siapa pun yang membaca berkasnya tidak
+  perlu menebak dari judul atau nama berkas.
+
+Keduanya tidak diberi nomor di baris 9 (alasan yang sama dengan kolom
+Kondisi). Tabel Rekapitulasi dan pratinjau Ekspor ikut punya kedua kolom, dan
+kolom UPT Regional di sana kini selalu tampil, juga bagi akun UPT (dulu hanya
+untuk admin yang melihat seluruh kabupaten).
+
+⚠️ **Akibat tiga sisipan: kolom template C..D bergeser satu huruf (D..E),
+E..L dua huruf (G..N), dan M..S tiga huruf** (Total Prasarana Fisik M→P, …
+Jumlah S→V). Luas di H, bekuan panel sesudah G ("Tahun"), blok tanda tangan
+T:V. Karena itu test paritas membandingkan lewat fungsi `geser()`, bukan pada
+alamat sel yang sama. Membandingkan alamat yang sama akan lolos secara palsu.
 
 ### Template rekap (`IKSI 2026 FINAL.xlsx`)
 - Baris 10–586 data · baris 587 Total (luas `SUM`, skor **`AVERAGE`**) · catatan 589–599 · tanda tangan 602–611 (kolom Q, merge Q:S).
@@ -712,7 +979,7 @@ sel yang sama — membandingkan alamat yang sama akan lolos secara palsu.
 ## Verifikasi (WAJIB tetap hijau)
 
 ```
-npm test     →  137 passed
+npm test     →  181 passed
 ```
 
 **Mesin skoring** (`scoring.test.ts`, 32 test)
@@ -750,7 +1017,7 @@ npm test     →  137 passed
       asal suntingan tetap tercatat di database (lihat `diedit_manual`)
 - [x] **Rekapitulasi** — tabel gaya template, filter UPT, paginasi, baris Total
 - [x] **Ekspor Excel** — pratinjau + unduh, blok tanda tangan bisa diatur
-- [x] **Daerah Irigasi** — master data, pencarian
+- [x] **Daerah Irigasi** — master data, pencarian, urut per kolom, paginasi
 - [x] **Pengguna** — buat akun, aktif/nonaktif, atur ulang sandi (admin)
 - [x] Skrip `npm run buat-admin`
 - [x] Login memakai **username**, bukan email
@@ -760,8 +1027,17 @@ npm test     →  137 passed
 - [x] Uji browser Playwright — 15 skenario
 - [x] **Modul Aset Irigasi** — 11.637 aset (11.045 dari buku + 592 bendung dari
       berkas GIS), daftar + cari + filter + paginasi,
-      tambah/ubah/hapus, penanda "perlu ditinjau"
+      tambah/ubah/hapus (khusus Administrator, UPT hanya melihat), penanda "perlu ditinjau"
 - [x] Konteks aset di form penilaian (menjawab "bendung yang mana yang dinilai?")
+- [x] **Paginasi bernomor** di semua tabel (`1 … 4 [5] 6 … 24`), kolom "Ke
+      halaman", dan pilihan 25/50/100 baris per halaman
+- [x] **Dropdown dengan kotak cari** otomatis bila pilihannya lebih dari 10
+      (mis. 577 D.I. di dialog Aset), dan tidak lagi terpotong di dalam dialog
+- [x] **Pemberitahuan** (11 November 2026): lonceng di sidebar dan header layar
+      sempit, angka di menu Penilaian dan judul tab, toast saat pengajuan masuk
+      atau penilaian dikembalikan/disetujui, panel antrean verifikasi di
+      Dashboard, kartu "Menunggu Verifikasi", bilah Status Penilaian, dan kolom
+      "Menunggu" di tabel per UPT. Lihat "Pemberitahuan" di Keputusan desain
 
 - [x] Migrasi dijalankan ke Supabase (proyek `zegnkphfhvcjydjuhbrq`)
 - [x] Uji end-to-end auth + isolasi RLS antar UPT (`npm run db:uji`)
@@ -771,25 +1047,73 @@ npm test     →  137 passed
 ## Yang BELUM
 
 - [ ] Ganti kata sandi admin & UPT bawaan
-- [ ] Jalankan migrasi 0021 dan 0022 ke Supabase (`npm run db:migrasi`).
-      Tombol "Salin dari periode lain" dan edit di Data Aset Draf tidak akan
-      jalan sebelum kolom/fungsinya ada di database
 - [ ] Penanda asal salinan (`disalin_dari` + lencana), supaya verifikator bisa
       membedakan penilaian salinan dari hasil survei baru
 - [ ] Buat akun UPT sungguhan lewat menu Pengguna
-- [ ] Uji alur lengkap lewat UI: isi penilaian → ajukan → admin setujui → ekspor
+- [ ] Uji alur lengkap lewat UI: isi penilaian → ajukan → admin setujui → ekspor.
+      Separuh pertama lulus 11 November 2026 lewat browser sungguhan (Playwright):
+      `upt.ngadirejo` mengisi D.I. Kembang Tening 157/157 (9 bangunan, 78 isian per
+      bangunan), Ajukan baru aktif setelah lengkap, status jadi `diajukan`, muncul di
+      "Menunggu verifikasi" admin, dan skor tersimpan (80,791) sama dengan hitung
+      ulang mesin skoring. Tinggal setujui → rekap → ekspor
+- [ ] **Admin membuka penilaian berstatus Diajukan: form tidak terkunci.**
+      `bisaEdit` di `penilaian/[id]/page.tsx` selalu true untuk admin, jadi tombol
+      Simpan Draft dan Ajukan Penilaian ikut tampil di atas Setujui/Kembalikan.
+      Ajukan pasti gagal ("Perubahan status tidak diizinkan", tidak ada transisi
+      diajukan → diajukan), dan klik deskriptor tidak sengaja tersimpan oleh
+      autosave tanpa jejak siapa yang mengubah. Putuskan: kunci form untuk admin
+      selama Diajukan/Disetujui, atau cukup sembunyikan tombol Ajukan
+- [ ] **Putuskan indikator per bangunan yang bangunannya tidak ada di register
+      D.I.** (per 6 November 2026: 386 dari 577 D.I., mis. Aji Kawah berhenti di
+      149/153). Kelompoknya tetap wajib tetapi form tidak menyediakan tempat
+      mengisi, jadi tombol Ajukan tidak pernah aktif. Pilihan: (A) kembali jadi
+      kartu isian biasa seperti Excel, bobot tetap; (B) tidak berlaku, bobotnya
+      hilang dan D.I. itu tidak bisa mencapai 100
+- [x] ~~Notifikasi untuk Administrator saat ada pengajuan~~: selesai, lihat
+      "Pemberitahuan" di Keputusan desain
+- [ ] Dialog "Kembalikan untuk revisi" belum punya isian alasan, jadi
+      pemberitahuan petugas UPT hanya menyebut penilaiannya dikembalikan, tanpa
+      apa yang harus diperbaiki. Butuh kolom baru (mis. `catatan_revisi`, migrasi)
+- [ ] Hapus contoh pengajuan (D.I. Kenton, Gemblong, dan Kembang Tening, Triwulan
+      IV 2026, dibuat 11 November 2026) setelah selesai dilihat:
+      `npm run contoh-pengajuan -- --hapus`. Kembang Tening diisi lewat UI lalu diberi
+      penanda yang sama di kolom `catatan`, jadi ikut terhapus. Selama masih ada,
+      angka Triwulan IV di dasbor ikut menghitungnya. Gemblong sempat dikembalikan
+      lalu diajukan ulang saat menguji pemberitahuan, jadi berlabel "Diajukan ulang"
+- [ ] **`npm run uji-halaman` gagal 4 pemeriksaan, tetapi bukan kebocoran** (dicek
+      11 November 2026). Halaman khusus admin yang dibuka akun UPT (`/pengguna`,
+      `/aset-draf`, `/aset-draf/[jenis]`) kini HTTP 200 berisi pengalihan di browser
+      (`meta refresh` + `NEXT_REDIRECT;replace;/;307`), dan form penilaian UPT lain
+      HTTP 200 berisi halaman tidak ditemukan (`NEXT_HTTP_ERROR_FALLBACK;404`), tanpa
+      data penilaiannya. Penyebabnya `loading.tsx`: halaman mengalir lebih dulu
+      sehingga `redirect()`/`notFound()` tidak sempat mengubah kode status. Hasilnya
+      sama walau layout tidak memuat pemberitahuan. Skrip ujinya yang perlu
+      disesuaikan (terima 200 + penanda tersebut), atau pengalihannya dipindah ke
+      `proxy.ts` bila kode status 307/404 memang diinginkan
 - [ ] Buka `IKSI_2026_TWIII.xlsx` di Excel, bandingkan visual dengan template
-- [ ] Rapikan 1.373 aset bertanda "perlu ditinjau" lewat halaman Aset
-      (347 temuan lama + 1.026 nama D.I. berbeda dari migrasi 0013)
-- [ ] **Putuskan 1.026 aset yang nama D.I.-nya berbeda** — mulai dari 176 aset
-      "DI SILUMUT KARANGTEJO" yang tertaut ke D.I. Aji Bangkong. Ini yang
-      paling berisiko membuat penilaian masuk ke D.I. yang salah.
+- [ ] Administrator merapikan 503 aset bertanda "perlu ditinjau" lewat halaman Aset (per 6
+      November 2026; dulu 1.373). 145 di tujuh jenis dari berkas GIS, sisanya
+      bangunan pengaman dan aset tanah dari Buku Aset
+- [ ] Bila perapian terlalu berat untuk admin sendiri: alur usulan perbaikan
+      aset (petugas UPT mengajukan, Administrator menyetujui). Sekarang
+      laporannya lewat luar aplikasi
+- [x] ~~Putuskan 1.026 aset yang nama D.I.-nya berbeda~~ untuk tujuh jenis
+      bangunan: D.I.-nya kini dari Nomor DI berkas GIS terbaru. Sisa 332 di
+      aset tanah dan bangunan pengaman, yang masih ditautkan lewat kode buku
 - [ ] Putuskan nasib kode D.I. `9000` dan `0831` (tambah ke master, atau petakan ulang)
-- [ ] Lengkapi letak 556 gorong-gorong + 28 bangunan pengaman (tidak ada di
-      berkas draf GIS, harus dari data lapangan)
-- [ ] Lengkapi nomor aset 79 sadap + 65 saluran pelimpah
-- [ ] Tautkan 316 bangunan yatim ke D.I.-nya — selama tidak tertaut, bangunan
-      itu tidak akan pernah bisa dinilai
+- [ ] Lengkapi letak (desa/kecamatan) bangunan dari berkas GIS: berkasnya tidak
+      punya kolom desa. Sementara form memakai koordinat + tautan peta. 28
+      bangunan pengaman juga belum berletak
+- [ ] Nomor aset 78 sadap + 56 saluran pelimpah dari buku memang kosong, ditambah
+      242 bangunan yang cuma ada di berkas GIS. Sistem sengaja tidak membuatkan
+      nomor; menunggu nomor resmi dari Dinas
+- [x] ~~Tautkan 316 bangunan yatim~~: seluruh bangunan yang dinilai per unit
+      kini tertaut lewat Nomor DI berkas GIS (0 tanpa D.I.)
+- [ ] Tanyakan ke Dinas temuan berkas GIS terbaru: `Gr.Abk.01/02` tertulis D.I.
+      Aji Barang, koordinat sebagian pelimpah X = Y (lihat "Register dari berkas
+      GIS terbaru")
+- [ ] Jalankan `npm run uji-halaman` dengan dev server hidup: `nama_bang` dan
+      `atribut` aset kini menyeberang server → klien di form penilaian
 - [ ] Deploy (Vercel) + set environment variable produksi
 - [ ] Rotate kata sandi database (sempat dibagikan saat setup)
 
@@ -797,12 +1121,109 @@ npm test     →  137 passed
 
 ## Keputusan desain
 
+**Pemberitahuan diturunkan dari status penilaian, bukan tabel sendiri** (11
+November 2026). Satu angka "menunggu tindakan Anda" tampil di empat tempat:
+lonceng, menu Penilaian, judul tab peramban (`(3) Penilaian IKSI ...`), dan
+panel teratas Dashboard. Administrator: penilaian berstatus `diajukan`. Petugas
+UPT: berstatus `revisi`, ditambah kabar yang baru disetujui (14 hari).
+
+| Berkas | Isi |
+|---|---|
+| `src/lib/pemberitahuan.ts` | tipe, `ringkasUntuk()` per peran, `kejadianBaru()` bahan toast, `waktuRelatif()` (murni, aman untuk klien) |
+| `src/lib/data/pemberitahuan.ts` | `ambilPemberitahuan()`: 4 query bersamaan, disaring RLS |
+| `src/app/api/pemberitahuan/route.ts` | GET JSON untuk tarikan berkala browser |
+| `src/components/layout/pemberitahuan.tsx` | `PenyediaPemberitahuan`, `TombolPemberitahuan`, `segarkanPemberitahuan()` |
+| `src/components/dasbor/panel-tindakan.tsx` | panel antrean verifikasi (admin) / perlu direvisi (UPT) |
+| `src/components/dasbor/bilah-status.tsx` | sebaran status per periode di Dashboard |
+
+- **Tidak ada pemberitahuan basi.** Begitu pengajuan diperiksa, ia hilang dari
+  daftar sendiri. Tidak ada status "sudah dibaca" yang perlu dirawat; penanda
+  "Baru" cukup membandingkan waktu kejadian dengan kapan lonceng terakhir
+  dibuka (`localStorage`, per akun, memakai jam server).
+- **Hitungannya semua periode**, karena pengajuan triwulan lalu tetap harus
+  diperiksa walau Dashboard sedang menampilkan triwulan ini. Rinciannya
+  ditampilkan sebagai tautan per periode ke papan Penilaian. Kartu "Menunggu
+  Verifikasi" dan bilah Status Penilaian sebaliknya mengikuti periode terpilih.
+- **Kapan diperbarui:** layout mengirim data bersama halaman (bersamaan dengan
+  `ambilSesi()`, jadi tidak menambah waktu tunggu dan tidak berkedip), lalu
+  browser menarik `/api/pemberitahuan` tiap menit, saat tab kembali dibuka,
+  saat pindah halaman (paling sering tiap 5 detik), dan seketika setelah
+  ajukan/setujui/kembalikan di form. Route Handler, bukan Server Action, supaya
+  tarikan berkala tidak merender ulang halaman (gotcha 29).
+- **Angka harus sama di mana pun.** Kartu dan bilah status dirender server, jadi
+  begitu tarikan membawa angka baru, Dashboard dan papan Penilaian memanggil
+  `router.refresh()`. Form penilaian sengaja tidak, karena menyegarkannya
+  menarik ulang ribuan baris nilai. Penyegaran itu tidak berulang: datanya
+  membawa angka yang sama dengan tarikan yang memicunya.
+- **Toast hanya untuk kejadian pihak lain**: admin diberi tahu pengajuan masuk
+  ("Pengajuan baru masuk", atau "Pengajuan ulang masuk" setelah revisi), UPT
+  diberi tahu penilaiannya dikembalikan atau disetujui. Toast kini bisa memuat
+  tautan (`tautan` di `OpsiToast`).
+- **`ubahStatus` kini juga mencatat `diverifikasi_oleh/_pada` saat
+  mengembalikan untuk revisi**, bukan hanya saat menyetujui. Itu yang membuat
+  "Dikembalikan 2 jam lalu" dan label "Diajukan ulang" bisa ditampilkan.
+- **Panel Dashboard bawaannya terlipat jadi satu baris** (12 November 2026,
+  atas permintaan user): ringkasan + chip periode + tombol "Lihat daftar".
+  Seluruh baris bisa diklik lewat lapisan `after:` tombolnya (chip diangkat
+  `z-10` supaya tetap tautan). Dibuka dengan transisi `grid-template-rows`,
+  isi yang terlipat `inert`. Pilihan buka/tutup diingat cookie `KUKI_ANTREAN`
+  supaya tidak berkedip. Saat terbuka tampil 5 yang paling lama menunggu;
+  "Tampilkan semua" membuka sampai 20 (`BATAS_ANTREAN`) di area bergulir, dan
+  selebihnya diarahkan ke papan Penilaian. Chip periode dibatasi 3, sisanya
+  "+N periode". Di layar sempit chip turun ke baris kedua dan tombolnya
+  tinggal panah.
+- **Penanda "ada yang baru" di panel itu** (12 November 2026): bila ada
+  pengajuan (UPT: pengembalian) yang terjadi sesudah pengguna terakhir
+  melihat, bingkai panel diberi garis cahaya berjalan (`.garis-jalan`, SVG
+  `<rect pathLength=100>` dengan `stroke-dashoffset` beranimasi, supaya
+  lajunya rata di kartu yang sangat lebar), label "N baru" dengan titik
+  berdenyut, dan kalimat keduanya menyebut yang terbaru. Hilang begitu ada
+  aksi: panel dibuka/ditutup, pengajuan atau chip periode diklik, atau lonceng
+  dibuka. Patokannya SAMA dengan penanda "Baru" di lonceng (`dilihatPada`,
+  `localStorage` per akun), jadi melihat di salah satu memadamkan keduanya.
+  Saat panel dibuka, yang baru diletakkan paling atas berlabel "Baru" sampai
+  panel ditutup. Dengan `prefers-reduced-motion` bingkainya kuning diam.
+- Bila suatu saat butuh riwayat (siapa memeriksa apa, kapan), itu tabel log
+  terpisah. Pemberitahuan ini sengaja tidak menyimpan apa pun.
+
+Diuji 11 November 2026 lewat browser sungguhan dengan dua akun bersamaan
+(admin + `upt.parakan`): kembalikan Gemblong → toast dan angka di sisi UPT,
+ajukan ulang → toast di sisi admin, dan angka lonceng, menu, panel, kartu,
+serta bilah status sama di tiap langkah.
+
 **Login satu pintu.** UPT ditentukan dari **akun**, bukan dropdown saat login.
 Lebih aman (tidak bisa salah/iseng pilih UPT lain) dan RLS jadi satu-satunya
 sumber kebenaran.
 
 **Skor dihitung ulang di server** saat simpan — angka kiriman browser tidak
 dipercaya, supaya rekap & ekspor tidak bisa dimanipulasi dari klien.
+
+**Register aset hanya diubah Administrator** (migrasi 0026, 6 November 2026).
+Dulu petugas UPT boleh menambah dan mengubah aset di wilayahnya; kini mereka
+hanya melihat. Di tabel Aset, ikon pensil jadi ikon mata, tombol Tambah
+hilang, dan dialognya "Detail Aset" tanpa form, berisi `rincianAset()` yang
+sama dengan kartu bangunan di form penilaian. Alasannya:
+
+- Mengubah D.I. atau jenis sebuah aset ikut membuang nilai per bangunan aset
+  itu begitu penilaian D.I. lamanya disimpan lagi, karena `simpanPenilaian`
+  menyaring nilai terhadap register D.I.-nya. Petugas yang berniat merapikan
+  bisa mengubah skor tanpa sadar.
+- Tujuh jenis bangunan bersumber berkas GIS Dinas. D.I. dan ruas saluran
+  yang disunting tangan kembali ke isi berkas tiap `npm run ganti-aset-gis`
+  dijalankan.
+- Tabel `aset` tidak mencatat siapa yang mengubah (beda dengan `aset_draf`).
+
+Ditegakkan di tiga lapis: RLS (kuncinya, karena akun UPT bisa memanggil API
+Supabase langsung), `tolakBukanAdmin()` di server action, dan tampilan.
+⚠️ Pemeriksaan di server action bukan sekadar pesan yang lebih ramah: UPDATE
+yang ditolak RLS tidak bergalat, hanya 0 baris yang kena, jadi tanpanya aksi
+melapor "Aset diperbarui" padahal tidak ada yang tersimpan.
+
+Konsekuensinya, daftar "Perlu Ditinjau" kini pekerjaan Administrator, dan
+petugas UPT melaporkan temuannya di luar aplikasi. Bila bebannya terlalu
+berat, jalan berikutnya alur usulan perbaikan (UPT mengajukan, admin
+menyetujui), bukan membuka lagi izin ubah. Penilaian per bangunan tidak
+terpengaruh: itu tabel `penilaian_aset_nilai`, bukan `aset`.
 
 **Menyalin penilaian triwulan sebelumnya.** Kondisi jaringan jarang berubah
 banyak antar triwulan, sedangkan satu UPT memegang sampai 175 D.I. berisi 158
@@ -826,6 +1247,16 @@ loop PostgREST dari server action: satu UPT bisa berarti puluhan ribu baris
 berarti ratusan permintaan berurutan dan hampir pasti kehabisan waktu di tengah
 jalan.
 
+**Pilihan sumber di dialog salin sekaligus diambil dari data**, lewat fungsi SQL
+`periode_terisi` (migrasi 0024): hanya periode yang punya penilaian berisi dalam
+lingkup UPT itu, masing-masing dengan jumlah D.I.-nya. Syarat "berisi"-nya sama
+dengan fungsi salinnya (`jml_terisi > 0`), jadi periode yang tampil pasti punya
+bahan. Periode SESUDAH periode tujuan ikut ditawarkan untuk pengisian susulan.
+Saat dialog dibuka, yang terpilih adalah periode terdekat, dan triwulan
+sebelumnya menang bila jaraknya sama. Dulu daftarnya dihitung mundur delapan
+triwulan tanpa melihat data, sehingga yang ditawarkan sering periode kosong,
+bahkan 2024 dan 2025 yang sebelum SIKSI dipakai.
+
 ⚠️ **Fungsi SQL itu TIDAK menghitung skor.** `total`, `skor_komponen`,
 `jml_terisi`, dan `jml_indikator` disalin apa adanya bersama seluruh nilai yang
 melahirkannya, jadi angkanya identik tanpa perlu meniru mesin skoring ke dalam
@@ -841,12 +1272,24 @@ sekali klik tanpa ke lapangan, dan Administrator yang memverifikasi tidak punya
 cara membedakannya dari hasil survei sungguhan. Penanda `massal` pada nilai per
 bangunan ada persis karena alasan yang sama.
 
-**Hijau Excel hanya untuk tombol yang menghasilkan berkas.** Varian tombol
-`excel` (`--color-excel-600` = #107C41) dan `<IkonExcel>` dipakai berdua saja:
-Unduh Excel di halaman Ekspor, dan Ekspor Excel di Data Aset Draf. Tombol
-"Ekspor" di Rekapitulasi dan item sidebar "Ekspor Excel" sengaja tetap biru
-karena keduanya cuma berpindah halaman. Dengan begitu warnanya
-berfungsi sebagai janji "klik ini, berkas .xlsx turun", bukan hiasan. Lambang
+**Reset periode** (tombol merah di sebelah "Salin dari periode lain") menghapus
+penilaian satu periode dalam lingkup UPT yang sedang tampil, beserta seluruh
+data turunannya lewat `on delete cascade`. Aturannya sama dengan hapus satu per
+satu: admin bisa menghapus status apa pun, akun UPT hanya draf. Yang dihapus
+hanya penilaian yang tampil saat dialog dikonfirmasi, jadi draf yang baru
+dibuat petugas lain tidak ikut hilang. Tombol hapusnya baru aktif setelah kata
+"hapus" diketik, karena letaknya bersebelahan dengan
+aksi yang dipakai tiap triwulan dan satu salah klik bisa menghapus pekerjaan
+ratusan D.I. Penghapusan dikirim per 25 penilaian supaya tidak kena batas waktu
+Supabase.
+
+**Hijau Excel untuk tombol yang berujung ke berkas Excel.** Varian tombol
+`excel` (`--color-excel-600` = #107C41) dan `<IkonExcel>` dipakai tiga tombol:
+Unduh Excel di halaman Ekspor, Ekspor Excel di Data Aset Draf, dan (sejak 6
+November 2026, atas permintaan Dinas) **Ekspor Excel di Rekapitulasi**. Yang
+terakhir sebenarnya cuma pindah ke halaman Ekspor, tetapi petugas memandangnya
+sebagai tombol ekspor Excel, dan jalan ke berkas .xlsx memang berawal di situ.
+Item sidebar "Ekspor Excel" tetap ikut gaya menu biasa. Lambang
 Excel dibungkus `<IkonExcel>` di `components/ui` — logo Microsoft Excel asli
 tidak ada di Simple Icons (ikon merek Microsoft dicabut karena lisensi), jadi
 yang dipakai lambang berkas Excel Font Awesome, dan kalau suatu saat diganti
@@ -902,6 +1345,49 @@ login/keluar (mengubah cookie) mengosongkan cache itu. F5 selalu segar.
 > **Uji kecepatan pakai `npm run build && npm run start`, bukan `npm run dev`.**
 > Mode dev mengompilasi tiap halaman saat pertama dibuka dan mematikan
 > prefetch, jadi selalu jauh lebih lambat dari yang akan dirasakan petugas.
+
+### Paginasi, dropdown, dan pencarian (2 Oktober 2026)
+
+Semua tabel dulu hanya punya tombol Sebelumnya/Berikutnya dan tulisan
+`1 / 24`. Halaman 120 dari 233 (tabel Aset) berarti 119 kali klik. Komponen
+yang dipakai sekarang, semuanya di `src/components/ui/` dan diekspor ulang
+lewat `@/components/ui`:
+
+| Komponen | Isi |
+|---|---|
+| `Paginasi` (`paginasi.tsx`) | `‹ Sebelumnya 1 … 4 [5] 6 … 24 Berikutnya ›`, kolom "Ke halaman" (muncul bila lebih dari 7 halaman), pilihan 25/50/100 baris, keterangan "Menampilkan 51–100 dari 11.637 aset" |
+| `Pilihan` (`pilihan.tsx`) | dropdown kustom; kotak cari muncul sendiri bila opsinya lebih dari 10 (`AMBANG_CARI`), bisa dipaksa lewat prop `cari` |
+| `KotakCari` (`kotak-cari.tsx`) | kotak cari seragam: tombol kosongkan, Esc, pemutar selagi server mencari, pintasan "/" |
+
+Logika deret nomornya (`deretHalaman()` di `src/lib/paginasi.ts`) diuji
+tersendiri di `paginasi.test.ts`. Dua aturannya disengaja: panjang deret
+SELALU tetap (7 keping di layar lebar, 5 di ponsel) supaya tombol Berikutnya
+tidak bergeser di bawah kursor setelah diklik, dan "…" tidak pernah dipakai
+untuk menyembunyikan satu nomor saja.
+
+| Tabel | Jenis paginasi | Catatan |
+|---|---|---|
+| Aset Irigasi | server (`?hal=&per=`) | kartu "Rincian per Jenis" kini bisa diklik untuk menyaring |
+| Aset Draf | server (`?hal=&per=`) | penggulir tabelnya kembali ke atas tiap ganti halaman |
+| Daerah Irigasi | server (`?hal=&per=&urut=`) | **dulu dipotong 500 baris** dari 577; judul kolom kini bisa diklik untuk mengurutkan |
+| Rekapitulasi | browser | tambahan pilihan urutan (kode, nama, IKSI tertinggi/terendah) yang hanya mengubah layar, bukan berkas ekspor |
+| Per Bangunan | browser | versi `ringkas` tanpa tulisan, karena kata Sebelumnya/Berikutnya sudah dipakai tombol pindah bangunan |
+
+Papan Penilaian tidak dipaginasi (bentuknya kelompok kartu, bukan tabel),
+tetapi tiap grup kini menampilkan 24 kartu dulu dengan tombol "Tampilkan 24
+lagi" dan "Tampilkan semua". Hasil pencarian selalu tampil seluruhnya.
+
+**Pindah halaman tidak lagi melempar ke puncak halaman.** Penyaring tabel
+server diurus `useSaringanUrl()` (`src/lib/saringan-url.ts`) yang memanggil
+`router.push(url, { scroll: false })`; letak gulirnya diatur `Paginasi`
+lewat prop `jangkar`, yaitu ke awal tabel, dan hanya bila awal tabel itu
+memang sudah tidak terlihat. Lihat gotcha 32.
+
+**Halaman di luar jangkauan** (mis. alamat lama `?hal=40` setelah datanya
+berkurang) tidak lagi menampilkan "Tidak ada aset" yang menyesatkan, tetapi
+"Halaman 40 sudah tidak berisi aset" dengan tombol kembali ke halaman 1.
+Menghapus satu-satunya baris di halaman terakhir Aset Draf otomatis mundur
+satu halaman.
 
 ---
 
@@ -1022,10 +1508,14 @@ login/keluar (mengubah cookie) mengosongkan cache itu. F5 selalu segar.
     leluhur yang bisa digulir, jadi begitu dropdown dibuka, dialognya ikut
     tumbuh: scrollbar muncul di kanan dan ujung panelnya terpotong di tepi
     dialog. Makin panjang daftarnya makin parah, dan `daftarTahun()` yang
-    berisi 7 tahun sudah cukup untuk memicunya. Untuk memilih sesuatu di dalam
-    dialog, pakai daftar tombol yang mengalir biasa dengan `overflow-y-auto`
-    sendiri (pola `DialogBuat` dan `SalinPeriode`), bukan `Pilihan`. Di halaman
-    biasa `Pilihan` tetap aman karena tidak ada leluhur yang menggulir.
+    berisi 7 tahun sudah cukup untuk memicunya.
+    **Sudah dibetulkan (2 Oktober 2026):** panelnya kini `position: fixed`
+    yang letaknya dihitung dari tombolnya, dan dititipkan lewat portal ke
+    `<dialog>` terdekat (atau `<body>` di luar dialog). Panel fixed tidak
+    dihitung sebagai luapan leluhur mana pun, jadi `Pilihan` aman dipakai di
+    dalam dialog. JANGAN dititipkan ke `<body>` saat berada di dalam dialog
+    modal: seluruh isi di luar dialog modal tidak bisa diklik maupun difokus.
+    Panel juga membuka ke atas sendiri bila ruang di bawah tombol tidak cukup.
 29. **`revalidatePath` APA PUN di server action merender ulang halaman yang
     sedang dibuka**, bukan hanya path yang disebut. Kode Next 16 sendiri
     menandainya `// TODO: only revalidate if the path matches`
@@ -1046,3 +1536,35 @@ login/keluar (mengubah cookie) mengosongkan cache itu. F5 selalu segar.
     tidak pernah jalan. `kirim()` kini membandingkan penghitung perubahan
     (`nomorUbah`) sebelum dan sesudah menyimpan, dan hanya menghapus tandanya
     bila tidak ada yang berubah.
+32. **`router.push` ke URL yang hanya beda query string tetap menggulir ke
+    puncak halaman.** Segmen halaman dianggap berganti (kuncinya memuat search
+    params), dan Next menggulir ke elemen pertama halaman bila elemen itu tidak
+    terlihat (`ScrollAndMaybeFocusHandler` di `layout-router.js`). Di halaman
+    Aset, mengklik Berikutnya di kaki tabel melempar petugas ke judul dan
+    kartu angka, lalu ia harus menggulir turun lagi. Tabel yang menyimpan
+    penyaringnya di URL wajib memakai `{ scroll: false }` dan mengatur gulirnya
+    sendiri. Sebaliknya, `loading.tsx` TIDAK muncul saat hanya query string
+    yang berubah (kunci batas Suspense-nya mengabaikan search params), jadi
+    tanda tunggunya harus dari `useTransition` pemanggil: tabelnya diredupkan.
+33. **Pencarian tertunda (debounce) jangan memakai `useSearchParams()` hasil
+    tangkapan render.** Pencariannya berjalan lewat `setTimeout`, dan nilai
+    tangkapan itu bisa sudah basi: penyaring yang diganti selama jeda akan
+    terbatalkan diam-diam, termasuk tombol "Hapus semua penyaring" yang
+    langsung dibatalkan pencarian yang menyusul 350 ms kemudian.
+    `useSaringanUrl()` karena itu membaca `window.location.search` saat
+    benar-benar menerapkan, dan mengenali kata kunci yang ia minta sendiri
+    supaya ketikan yang masih berjalan tidak tertimpa hasil yang baru tiba.
+34. **`className` pada `Pilihan` dulu tidak mengecilkan tombolnya.** Kelas
+    seperti `h-9 text-xs` jatuh ke pembungkus, sedangkan tombolnya terpatok
+    `h-10 text-sm`, sehingga di bilah penyaring dropdown tampil 4 px lebih
+    tinggi dan berhuruf lebih besar daripada kotak cari di sebelahnya. Tombol
+    kini `h-full` dan mewarisi ukuran huruf pembungkusnya; bawaannya tetap
+    `h-10 text-sm` bila `className` tidak menyebut ukuran.
+35. **Microsoft Edge memasang tombol mata sendiri di kolom kata sandi**
+    (`::-ms-reveal`), di samping tombol mata buatan aplikasi. Munculnya hanya
+    selagi sandi diketik manual (tidak saat diisi otomatis, dan hilang setelah
+    kolomnya ditinggal), jadi mata terlihat dua "kadang-kadang" saja. Chromium
+    biasa dan Chrome tidak punya tombol itu, sehingga Playwright bawaan tidak
+    bisa memperlihatkannya; pakai `chromium.launch({ channel: "msedge" })`.
+    Disembunyikan di `globals.css` (`input::-ms-reveal, input::-ms-clear`),
+    berlaku untuk halaman Masuk dan dialog Atur Ulang Kata Sandi sekaligus.

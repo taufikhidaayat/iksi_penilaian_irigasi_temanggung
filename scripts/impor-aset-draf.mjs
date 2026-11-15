@@ -13,6 +13,8 @@
  * Pemakaian:
  *   node scripts/impor-aset-draf.mjs            # impor (menimpa isi lama)
  *   node scripts/impor-aset-draf.mjs --periksa  # ringkasan saja, tanpa menulis
+ *   node scripts/impor-aset-draf.mjs --paksa    # impor walau sudah dipadukan;
+ *                                                 sesudahnya jalankan padukan-draf-baru
  */
 
 import { readFileSync } from "node:fs";
@@ -216,6 +218,26 @@ console.log(`\nTotal ${total} baris dari ${ringkas.length} berkas.`);
 if (HANYA_PERIKSA) {
   console.log("\n(--periksa: tidak ada yang ditulis ke database)\n");
   process.exit(0);
+}
+
+// Sejak November 2026 draf ini sudah dipadukan dengan berkas GIS terbaru
+// (`npm run padukan-draf-baru`). Impor ulang dari berkas lama mengosongkan
+// jenisnya, jadi kolom Nomor DI/Nama DI/UPT/Nama Bang dan baris yang hanya ada
+// di berkas terbaru ikut hilang tanpa ada yang tahu. Persis kejadian
+// `impor-aset` yang dulu menimpa bendung versi GIS.
+const { data: berkasTerpadu } = await sb
+  .from("aset_draf_berkas")
+  .select("jenis, kolom")
+  .in("jenis", BERKAS.map((b) => b.jenis));
+const terpadu = (berkasTerpadu ?? []).filter((b) => (b.kolom ?? []).includes("Nomor DI"));
+if (terpadu.length && !process.argv.includes("--paksa")) {
+  console.error(
+    `\nDraf ${terpadu.map((b) => b.jenis).join(", ")} sudah dipadukan dengan berkas GIS terbaru.\n` +
+      "Impor ulang akan menghapus kolom Nomor DI, Nama DI, UPT, Nama Bang, dan baris yang\n" +
+      "hanya ada di berkas terbaru. Kalau memang perlu, jalankan dengan --paksa, lalu ulangi\n" +
+      "`npm run padukan-draf-baru` sesudahnya.\n",
+  );
+  process.exit(1);
 }
 
 console.log("\nMenulis ke database…");

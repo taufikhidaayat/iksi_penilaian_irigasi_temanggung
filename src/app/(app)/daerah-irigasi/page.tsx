@@ -1,9 +1,11 @@
+import { TabelDaerahIrigasi } from "@/components/daerah-irigasi/tabel-di";
 import { KepalaHalaman } from "@/components/layout/kepala-halaman";
-import { FilterDaftar } from "@/components/penilaian/filter-daftar";
-import { Kartu, KartuIsi, KosongData, Lencana } from "@/components/ui";
 import { ambilSesi } from "@/lib/auth";
+import { cabangKolom } from "@/lib/cari";
+import { type BarisDi, KOLOM_URUT_DI, URUTAN_BAKU_DI } from "@/lib/daerah-irigasi";
+import { bacaPerHalaman } from "@/lib/paginasi";
 import { createClient } from "@/lib/supabase/server";
-import { formatAngka } from "@/lib/utils";
+import { bacaUrutan } from "@/lib/urutan";
 
 function satu(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
@@ -16,6 +18,9 @@ export default async function HalamanDaerahIrigasi({
   const sp = await searchParams;
   const cari = satu(sp.cari).trim();
   const uptParam = satu(sp.upt);
+  const halaman = Math.max(1, Math.trunc(Number(satu(sp.hal))) || 1);
+  const perHalaman = bacaPerHalaman(satu(sp.per));
+  const urutan = bacaUrutan(satu(sp.urut), KOLOM_URUT_DI, URUTAN_BAKU_DI);
 
   const uptId = sesi.isAdmin ? (uptParam ? Number(uptParam) : null) : sesi.profil.upt_id;
 
@@ -23,20 +28,41 @@ export default async function HalamanDaerahIrigasi({
 
   let q = supabase
     .from("daerah_irigasi")
-    .select("id, kode, nama, kecamatan, desa, luas_baku, luas_potensial, luas_fungsional, upt_id")
-    .eq("aktif", true)
-    .order("nama")
-    .limit(500);
+    .select("id, kode, nama, kecamatan, desa, luas_baku, luas_potensial, luas_fungsional, upt_id", {
+      count: "exact",
+    })
+    .eq("aktif", true);
   if (uptId !== null) q = q.eq("upt_id", uptId);
-  if (cari) q = q.or(`nama.ilike.%${cari}%,kode.ilike.%${cari}%`);
+  if (cari) {
+    // Dikutip lewat `cabangKolom`, sama seperti menu Aset: tanpa kutip, kurung
+    // pada kata kunci seperti "Sirancah (MA)" dibaca sebagai sintaks filter
+    // dan hasilnya kosong tanpa galat apa pun.
+    q = q.or(["nama", "kode", "kecamatan", "desa"].map((k) => cabangKolom(k, cari)).join(","));
+  }
 
-  const [{ data: daftar }, { data: daftarUpt }] = await Promise.all([
-    q,
+  const dari = (halaman - 1) * perHalaman;
+  const [{ data: daftar, count }, { data: daftarUpt }] = await Promise.all([
+    q
+      .order(urutan.kolom, { ascending: urutan.naik, nullsFirst: false })
+      // Pengurut kedua supaya urutan baris yang nilainya sama tetap sama di
+      // setiap halaman; tanpa itu satu D.I. bisa muncul di dua halaman.
+      .order("kode")
+      .range(dari, dari + perHalaman - 1),
     supabase.from("upt").select("id, nama").order("urutan"),
   ]);
 
   const uptMap = new Map((daftarUpt ?? []).map((u) => [u.id, u.nama]));
-  const baris = daftar ?? [];
+  const baris: BarisDi[] = (daftar ?? []).map((d) => ({
+    id: d.id,
+    kode: d.kode,
+    nama: d.nama,
+    kecamatan: d.kecamatan,
+    desa: d.desa,
+    luasBaku: d.luas_baku,
+    luasPotensial: d.luas_potensial,
+    luasFungsional: d.luas_fungsional,
+    uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? null) : null,
+  }));
 
   return (
     <>
@@ -49,74 +75,16 @@ export default async function HalamanDaerahIrigasi({
         }
       />
 
-      <div className="mb-4">
-        <FilterDaftar
-          cari={cari}
-          uptId={uptParam}
-          daftarUpt={sesi.isAdmin ? (daftarUpt ?? undefined) : undefined}
-        />
-      </div>
-
-      <Kartu>
-        {baris.length === 0 ? (
-          <KosongData
-            judul="Tidak ada daerah irigasi"
-            pesan="Coba ubah kata kunci pencarian atau filter UPT."
-          />
-        ) : (
-          <>
-            <KartuIsi className="border-b border-slate-100 py-3">
-              <p className="text-xs text-slate-500">
-                Menampilkan <strong className="text-slate-700">{baris.length}</strong> daerah
-                irigasi
-                {baris.length >= 500 ? " (dibatasi 500 baris — persempit pencarian)" : ""}.
-              </p>
-            </KartuIsi>
-            <div className="scroll-halus overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="px-5 py-3 font-medium">Kode</th>
-                    <th className="px-5 py-3 font-medium">Nama Daerah Irigasi</th>
-                    <th className="px-5 py-3 font-medium">Kecamatan</th>
-                    <th className="px-5 py-3 font-medium">Desa/Kelurahan</th>
-                    <th className="px-5 py-3 text-right font-medium">Luas Baku</th>
-                    <th className="px-5 py-3 text-right font-medium">Potensial</th>
-                    <th className="px-5 py-3 text-right font-medium">Fungsional</th>
-                    {sesi.isAdmin ? <th className="px-5 py-3 font-medium">UPT</th> : null}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {baris.map((d) => (
-                    <tr key={d.id} className="hover:bg-slate-50/60">
-                      <td className="px-5 py-2.5 font-mono text-xs text-slate-500">{d.kode}</td>
-                      <td className="px-5 py-2.5 font-medium text-slate-800">{d.nama}</td>
-                      <td className="px-5 py-2.5 text-slate-600">{d.kecamatan ?? "–"}</td>
-                      <td className="px-5 py-2.5 text-slate-600">{d.desa ?? "–"}</td>
-                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-700">
-                        {formatAngka(d.luas_baku, 2)}
-                      </td>
-                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatAngka(d.luas_potensial, 2)}
-                      </td>
-                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatAngka(d.luas_fungsional, 2)}
-                      </td>
-                      {sesi.isAdmin ? (
-                        <td className="px-5 py-2.5">
-                          <Lencana nada="biru">
-                            {d.upt_id ? (uptMap.get(d.upt_id) ?? "–") : "–"}
-                          </Lencana>
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </Kartu>
+      <TabelDaerahIrigasi
+        baris={baris}
+        total={count ?? 0}
+        halaman={halaman}
+        perHalaman={perHalaman}
+        cari={cari}
+        uptId={uptParam}
+        urutan={urutan}
+        daftarUpt={sesi.isAdmin ? (daftarUpt ?? undefined) : undefined}
+      />
     </>
   );
 }

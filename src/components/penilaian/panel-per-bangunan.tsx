@@ -8,9 +8,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   Info,
   MapPin,
-  Search,
 } from "lucide-react";
 
 import {
@@ -19,7 +19,9 @@ import {
   KartuIsi,
   KartuJudul,
   KartuKepala,
+  KotakCari,
   Lencana,
+  Paginasi,
   Tombol,
 } from "@/components/ui";
 import {
@@ -28,9 +30,11 @@ import {
   letakAset,
   namaDiBerbeda,
   penandaKembar,
+  pengenalAset,
   rincianAset,
   ruasAset,
   sebutanAset,
+  ukuranRingkas,
 } from "@/lib/aset";
 import { dinilaiPerUnit, kelompokUntukAset } from "@/lib/iksi/per-bangunan";
 import { bobotEfektif } from "@/lib/iksi/scoring";
@@ -131,6 +135,9 @@ export function PanelPerBangunan({
    * terasa seperti tidak terjadi apa-apa.
    */
   const awalForm = useRef<HTMLDivElement>(null);
+
+  /** Daftar bangunan punya penggulirnya sendiri; dikembalikan ke atas tiap ganti halaman. */
+  const daftarRef = useRef<HTMLUListElement>(null);
 
   const pilihBangunan = useCallback((id: number | null) => {
     setDipilih(id);
@@ -239,9 +246,11 @@ export function PanelPerBangunan({
         if (status === "belum" && n > 0) return false;
       }
       if (!q) return true;
-      // Pencarian menjangkau seluruh keping identitas, termasuk nomor aset asli:
-      // petugas yang memegang buku cetak mencari lewat nomor itu, bukan nama.
+      // Pencarian menjangkau seluruh keping identitas, termasuk Nama Bang dari
+      // berkas GIS dan nomor aset asli: petugas yang memegang berkas Excel
+      // atau buku cetak mencari lewat kode itu, bukan nama.
       return [
+        a.nama_bang,
         a.nomenklatur,
         a.nama,
         a.kode,
@@ -333,8 +342,9 @@ export function PanelPerBangunan({
             <Info className="mt-px h-4 w-4 shrink-0 text-slate-400" aria-hidden />
             <span>
               D.I. ini belum punya aset bangunan yang terdaftar, jadi tidak ada yang bisa
-              dinilai per bangunan. Lengkapi registernya lewat menu <strong>Aset Irigasi</strong>,
-              atau isi indikator Prasarana Fisik secara agregat seperti biasa.
+              dinilai per bangunan. Registernya dilengkapi Administrator lewat menu{" "}
+              <strong>Aset Irigasi</strong>. Sementara itu, isi indikator Prasarana Fisik secara
+              agregat seperti biasa.
             </span>
           </div>
         </KartuIsi>
@@ -450,7 +460,10 @@ export function PanelPerBangunan({
                     <button
                       key={s.kunci}
                       type="button"
-                      onClick={() => ubahSaring({ status: s.kunci })}
+                      onClick={() => {
+                        ubahSaring({ status: s.kunci });
+                        daftarRef.current?.scrollTo({ top: 0 });
+                      }}
                       className={cn(
                         "rounded-md border px-2 py-1 text-[11px] transition-colors",
                         status === s.kunci
@@ -473,33 +486,37 @@ export function PanelPerBangunan({
               </div>
 
               {daftarJenis.length > 8 ? (
-                <label className="relative min-w-0 flex-1 sm:min-w-56">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                    aria-hidden
-                  />
-                  <input
-                    type="search"
-                    value={cari}
-                    onChange={(e) => ubahSaring({ cari: e.target.value })}
-                    placeholder="Cari nomenklatur, nomor aset, atau desa…"
-                    className="h-9 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
-                    aria-label="Cari bangunan"
-                  />
-                </label>
+                <KotakCari
+                  value={cari}
+                  onUbah={(v) => {
+                    ubahSaring({ cari: v });
+                    daftarRef.current?.scrollTo({ top: 0 });
+                  }}
+                  placeholder="Cari kode bangunan, nomenklatur, atau nomor aset…"
+                  aria-label="Cari bangunan"
+                  className="flex-1 sm:min-w-56"
+                />
               ) : null}
             </div>
 
             {/* ------------------------------------------- daftar bangunan */}
-            <ul className="scroll-halus max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+            <ul
+              ref={daftarRef}
+              className="scroll-halus max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200"
+            >
               {terlihat.map((a) => {
                 const n = terisiUntuk(a.id);
                 const tuntas = perluPerBangunan > 0 && n >= perluPerBangunan;
                 const aktif = a.id === dipilih;
                 const ruas = ruasAset(a);
                 const letak = letakAset(a);
+                const pengenal = pengenalAset(a);
+                const ukuran = jenis ? ukuranRingkas(a, jenis) : null;
                 const tandaKembar = kembar.get(a.id);
-                const salahTaut = namaDiBerbeda(a.nama_di_buku, namaDi);
+                // Bangunan dari berkas GIS ditautkan lewat Nomor DI berkasnya,
+                // bukan ditebak dari kode nomor aset buku, jadi nama D.I. di
+                // buku tidak lagi jadi dasar curiga salah tautan.
+                const salahTaut = !a.nama_bang && namaDiBerbeda(a.nama_di_buku, namaDi);
 
                 return (
                   <li key={a.id}>
@@ -515,9 +532,9 @@ export function PanelPerBangunan({
                     >
                       {/* Baris 1: sebutan bangunan + status pengisian. */}
                       <span className="flex w-full items-center gap-2">
-                        {a.nomenklatur ? (
+                        {pengenal ? (
                           <code className="shrink-0 rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-brand-700">
-                            {a.nomenklatur}
+                            {pengenal}
                           </code>
                         ) : null}
                         <span className="min-w-0 flex-1 truncate font-medium text-slate-700">
@@ -560,6 +577,11 @@ export function PanelPerBangunan({
                             {formatPanjang(a.panjang)}
                           </span>
                         ) : null}
+                        {/* Ukuran dari berkas GIS untuk bangunan titik, dengan
+                            alasan yang sama seperti panjang saluran. */}
+                        {ukuran ? (
+                          <span className="shrink-0 font-medium tabular-nums text-slate-600">{ukuran}</span>
+                        ) : null}
                       </span>
 
                       {/* Baris 3: nomor aset asli dan peringatan. Nomor aset
@@ -570,6 +592,12 @@ export function PanelPerBangunan({
                           <span className="font-mono text-[11px] tracking-tight text-slate-500">
                             {a.kode}
                           </span>
+                        ) : a.nama_bang ? (
+                          // Bangunan yang hanya ada di berkas GIS memang belum
+                          // punya nomor aset, dan sistem sengaja tidak membuatkan
+                          // nomor sendiri. Ia sudah dikenali lewat Nama Bang-nya,
+                          // jadi ketiadaan nomor bukan peringatan.
+                          <span className="text-[11px] text-slate-400">nomor aset belum ada</span>
                         ) : (
                           <span className="text-[11px] text-amber-700 italic">
                             nomor aset belum ada
@@ -581,10 +609,10 @@ export function PanelPerBangunan({
                             title={
                               tandaKembar.takTerbedakan
                                 ? "Seluruh datanya sama persis dengan bangunan lain di D.I. ini, nomor asetnya pun. Tidak ada yang bisa membedakannya."
-                                : "Nomenklatur ini dipakai beberapa bangunan di D.I. ini. Bedakan lewat nomor asetnya."
+                                : "Kode ini dipakai beberapa bangunan di D.I. ini. Bedakan lewat ukuran, koordinat, atau nomor asetnya."
                             }
                           >
-                            {tandaKembar.takTerbedakan ? "tak terbedakan" : "nomenklatur kembar"} ·{" "}
+                            {tandaKembar.takTerbedakan ? "tak terbedakan" : "kode kembar"} ·{" "}
                             {tandaKembar.urutan}/{tandaKembar.total}
                           </span>
                         ) : null}
@@ -615,36 +643,21 @@ export function PanelPerBangunan({
             </ul>
 
             {jmlHalaman > 1 ? (
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>
-                  {halamanAman * PER_HALAMAN + 1}–
-                  {Math.min((halamanAman + 1) * PER_HALAMAN, tersaring.length)} dari{" "}
-                  {tersaring.length}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Tombol
-                    varian="garis"
-                    ukuran="sm"
-                    disabled={halamanAman === 0}
-                    onClick={() => setSaring({ jenis, cari, status, halaman: halamanAman - 1 })}
-                    aria-label="Halaman sebelumnya"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-                  </Tombol>
-                  <span className="font-mono tabular-nums">
-                    {halamanAman + 1}/{jmlHalaman}
-                  </span>
-                  <Tombol
-                    varian="garis"
-                    ukuran="sm"
-                    disabled={halamanAman >= jmlHalaman - 1}
-                    onClick={() => setSaring({ jenis, cari, status, halaman: halamanAman + 1 })}
-                    aria-label="Halaman berikutnya"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                  </Tombol>
-                </span>
-              </div>
+              // Versi ringkas, tanpa tulisan Sebelumnya/Berikutnya: kedua kata
+              // itu sudah dipakai tombol pindah bangunan di kartu isian, dan
+              // keduanya tidak boleh tertukar.
+              <Paginasi
+                ringkas
+                halaman={halamanAman + 1}
+                jumlahHalaman={jmlHalaman}
+                total={tersaring.length}
+                perHalaman={PER_HALAMAN}
+                satuan="bangunan"
+                onGanti={(h) => {
+                  setSaring({ jenis, cari, status, halaman: h - 1 });
+                  daftarRef.current?.scrollTo({ top: 0 });
+                }}
+              />
             ) : null}
           </KartuIsi>
         ) : null}
@@ -723,11 +736,25 @@ export function PanelPerBangunan({
                     className={cn(
                       "truncate text-xs",
                       r.kosong ? "text-amber-700 italic" : "text-slate-700",
-                      r.label === "Nomor aset" && !r.kosong ? "font-mono" : "",
+                      (r.label === "Nomor aset" || r.label === "Kode bangunan") && !r.kosong
+                        ? "font-mono"
+                        : "",
                     )}
-                    title={r.nilai}
+                    title={r.judul ? `${r.nilai}\n${r.judul}` : r.nilai}
                   >
-                    {r.nilai}
+                    {r.tautan ? (
+                      <a
+                        href={r.tautan}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex max-w-full items-center gap-1 text-brand-700 underline-offset-2 hover:underline"
+                      >
+                        <span className="truncate tabular-nums">{r.nilai}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+                      </a>
+                    ) : (
+                      r.nilai
+                    )}
                   </dd>
                 </div>
               ))}
@@ -738,19 +765,19 @@ export function PanelPerBangunan({
                     <span>
                       Ada {kembarDipilih.total} bangunan di D.I. ini yang seluruh datanya sama
                       persis, nomor asetnya pun, dan ini yang ke-{kembarDipilih.urutan}. Tidak ada
-                      yang bisa membedakannya. Lengkapi dulu pembedanya lewat menu{" "}
-                      <strong>Aset Irigasi</strong> sebelum hasil penilaian ini dipakai.
+                      yang bisa membedakannya. Pembedanya perlu dilengkapi Administrator lewat
+                      menu <strong>Aset Irigasi</strong> sebelum hasil penilaian ini dipakai.
                     </span>
                   ) : (
                     <span>
-                      Nomenklatur ini dipakai {kembarDipilih.total} bangunan di D.I. ini, dan ini
-                      yang ke-{kembarDipilih.urutan}. Pastikan nomor asetnya cocok dengan yang Anda
-                      periksa di lapangan.
+                      Kode {pengenalAset(asetDipilih)} dipakai {kembarDipilih.total} bangunan di D.I.
+                      ini, dan ini yang ke-{kembarDipilih.urutan}. Pastikan ukuran, koordinat, atau
+                      nomor asetnya cocok dengan yang Anda periksa di lapangan.
                     </span>
                   )}
                 </div>
               ) : null}
-              {namaDiBerbeda(asetDipilih.nama_di_buku, namaDi) ? (
+              {!asetDipilih.nama_bang && namaDiBerbeda(asetDipilih.nama_di_buku, namaDi) ? (
                 <div className="col-span-full flex items-start gap-2 text-[11px] leading-relaxed text-amber-700">
                   <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span>

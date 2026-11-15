@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { adalahJenisDraf } from "@/lib/aset-draf";
+import { KOLOM_NOMOR_DI, adalahJenisDraf } from "@/lib/aset-draf";
 import { ambilSesi } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { JenisAset } from "@/lib/supabase/types";
@@ -35,11 +35,16 @@ function teksCariDari(data: Record<string, unknown>): string {
  * `TabelDraf` dan ekspor Excel membacanya (lihat migrasi 0012). Kolom
  * lainnya ditulis ke `data` seperti apa adanya.
  *
- * Sengaja TIDAK menjalankan ulang `nomorAset()` atau pencocokan D.I.: itu
- * pipeline impor yang panjang dan penuh pengecualian per jenis (lihat
- * `scripts/ganti-aset-bendung.mjs`), dan meniru sebagiannya di sini berisiko
- * salah pada kasus yang belum ketahuan. Admin yang mengetik nomor tetap bisa
- * mengetiknya persis seperti yang diinginkan.
+ * Sengaja TIDAK menjalankan ulang `nomorAset()` atau pencocokan D.I. dari
+ * nomor aset: itu pipeline impor yang panjang dan penuh pengecualian per jenis
+ * (lihat `scripts/ganti-aset-bendung.mjs`), dan meniru sebagiannya di sini
+ * berisiko salah pada kasus yang belum ketahuan. Admin yang mengetik nomor
+ * tetap bisa mengetiknya persis seperti yang diinginkan.
+ *
+ * Satu pengecualian: sel Nomor DI. Isinya langsung nomor D.I., jadi tautan
+ * `di_id` ikut dicari ulang dari nomor itu, tanpa tebakan apa pun. Tanpa itu
+ * kartu jumlah D.I. diam-diam berselisih dengan isi sel. Letak barisnya di
+ * urutan tampil sudah mengikuti sendiri lewat kolom `nomor_di` (migrasi 0023).
  */
 export async function ubahSelDraf(
   id: number,
@@ -64,7 +69,28 @@ export async function ubahSelDraf(
     .maybeSingle();
 
   const isiKolomKode = berkas?.kolom_kode === kolom;
-  const dataBaru = isiKolomKode ? baris.data : { ...baris.data, [kolom]: nilaiBaru || null };
+  const isiNomorDi = kolom === KOLOM_NOMOR_DI;
+
+  // Nomor DI disimpan sebagai angka, sama seperti hasil skrip padukan, supaya
+  // satu kolom tidak berisi campuran 229 dan "229".
+  const nomorDi = isiNomorDi && /^\s*\d{1,4}\s*$/.test(nilaiBaru) ? Number(nilaiBaru) || null : null;
+  const nilaiSimpan = nomorDi ?? (nilaiBaru || null);
+  const dataBaru = isiKolomKode ? baris.data : { ...baris.data, [kolom]: nilaiSimpan };
+
+  let tautanDi: { di_id: number | null } | null = null;
+  if (isiNomorDi) {
+    let diId: number | null = null;
+    if (nomorDi) {
+      // Kode D.I. di master = 4 digit wilayah + 4 digit nomor ("33230538").
+      const { data: di } = await supabase
+        .from("daerah_irigasi")
+        .select("id")
+        .like("kode", `%${String(nomorDi).padStart(4, "0")}`)
+        .limit(1);
+      diId = di?.[0]?.id ?? null;
+    }
+    tautanDi = { di_id: diId };
+  }
 
   const { error } = await supabase
     .from("aset_draf")
@@ -72,6 +98,7 @@ export async function ubahSelDraf(
       data: dataBaru,
       teks_cari: teksCariDari(dataBaru),
       ...(isiKolomKode ? { kode: nilaiBaru || null } : {}),
+      ...(tautanDi ?? {}),
       diedit_manual: true,
       diubah_oleh: sesi.id,
       diubah_pada: new Date().toISOString(),

@@ -299,13 +299,23 @@ console.log(`  ${barisTabel.length} baris tabel terbaca`);
 /**
  * Jenis yang TIDAK lagi bersumber dari Buku Aset.
  *
- * Bendung kini berasal dari berkas GIS `SDY bendung Kab.dbf` lewat
- * `npm run ganti-aset-bendung`, termasuk 26 bendung yang sama sekali tidak ada
- * di buku. Kalau skrip ini tetap mengimpor bendung dari buku, seluruh hasil
- * penggantian itu tertimpa diam-diam dan 26 bendung tadi hilang untuk
- * selamanya, sebab tidak ada sumbernya di dokumen ini.
+ * Sejak November 2026 tujuh jenis yang dinilai per bangunan berasal dari
+ * berkas GIS terbaru lewat `npm run ganti-aset-gis`, termasuk ratusan
+ * bangunan yang sama sekali tidak ada di buku. Kalau skrip ini tetap
+ * mengimpornya dari buku, seluruh hasil penggantian itu tertimpa diam-diam,
+ * bangunan yang hanya ada di berkas GIS hilang untuk selamanya, dan nilai
+ * penilaian per bangunan yang menunjuknya ikut terhapus lewat `on delete
+ * cascade`.
  */
-const JENIS_BUKAN_DARI_BUKU = ["bendung"];
+const JENIS_BUKAN_DARI_BUKU = [
+  "bendung",
+  "saluran",
+  "sadap",
+  "saluran_pelimpah",
+  "terjunan",
+  "talang",
+  "gorong_gorong",
+];
 
 const aset = barisTabel
   .map(olah)

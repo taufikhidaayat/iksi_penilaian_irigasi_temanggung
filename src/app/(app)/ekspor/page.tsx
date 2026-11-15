@@ -65,12 +65,7 @@ export default async function HalamanEkspor({ searchParams }: PageProps<"/ekspor
             </p>
           </KartuKepala>
           <KartuIsi>
-            <TabelRekap
-              baris={rekap.baris}
-              total={rekap.total}
-              tampilUpt={sesi.isAdmin && uptId === null}
-              ringkas
-            />
+            <TabelRekap baris={rekap.baris} total={rekap.total} ringkas />
           </KartuIsi>
         </Kartu>
 

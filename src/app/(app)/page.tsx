@@ -1,9 +1,12 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { ArrowRight, CheckCircle2, ChevronRight, ClipboardList, Gauge, MapPin } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, Gauge, Inbox, MapPin } from "lucide-react";
 
+import { BilahStatus } from "@/components/dasbor/bilah-status";
 import { GrafikKategori, GrafikUpt } from "@/components/dasbor/grafik";
 import { KartuStatistik } from "@/components/dasbor/kartu-statistik";
+import { PanelTindakan } from "@/components/dasbor/panel-tindakan";
 import { FilterPeriode } from "@/components/layout/filter-periode";
 import { KepalaHalaman } from "@/components/layout/kepala-halaman";
 import { BilahProgres, Kartu, KartuIsi, KartuJudul, KartuKepala, Lencana } from "@/components/ui";
@@ -13,7 +16,7 @@ import { ambilRingkasan } from "@/lib/data/ringkasan";
 import { INFO_KATEGORI_IKSI, kategoriIksi } from "@/lib/iksi/scoring";
 import { bacaPeriode } from "@/lib/periode";
 import { formatAngka, formatPersen } from "@/lib/utils";
-import { URUTAN_KATEGORI, nadaKategori } from "@/lib/tampilan";
+import { KUKI_ANTREAN, URUTAN_KATEGORI, nadaKategori } from "@/lib/tampilan";
 
 export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
@@ -22,13 +25,14 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
   // Sesi dan data ringkasan diambil bersamaan. Ringkasan cukup diberi JANJI
   // UPT-nya, karena query-nya sendiri tidak menunggu siapa yang masuk.
   const janjiSesi = ambilSesi();
-  const [sesi, r] = await Promise.all([
+  const [sesi, r, kuki] = await Promise.all([
     janjiSesi,
     ambilRingkasan(
       tahun,
       triwulan,
       janjiSesi.then((s) => (s.isAdmin ? null : s.profil.upt_id)),
     ),
+    cookies(),
   ]);
   const persenSelesai = r.jumlahDi > 0 ? (r.selesai / r.jumlahDi) * 100 : 0;
 
@@ -48,6 +52,11 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
         }
         aksi={<FilterPeriode tahun={tahun} triwulan={triwulan} />}
       />
+
+      {/* Yang menunggu tindakan, dari semua periode. Sumbernya sama dengan
+          lonceng pemberitahuan, jadi angkanya selalu cocok. Bawaannya
+          terlipat satu baris; pilihan buka/tutupnya diingat lewat cookie. */}
+      <PanelTindakan terbukaAwal={kuki.get(KUKI_ANTREAN)?.value === "1"} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KartuStatistik
@@ -85,12 +94,26 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
                   : "merah"
           }
         />
+        {/* Dulu "Dalam Proses" (draft + revisi dijumlah jadi satu). Rincian
+            itu kini ada di kartu Status Penilaian di bawah. */}
         <KartuStatistik
-          label="Dalam Proses"
-          nilai={formatAngka(r.jumlahPenilaian - r.selesai, 0)}
-          satuan="draft"
-          keterangan={`${formatAngka(r.jumlahPenilaian, 0)} penilaian dibuat`}
-          ikon={ClipboardList}
+          label="Menunggu Verifikasi"
+          nilai={formatAngka(r.perStatus.diajukan, 0)}
+          satuan="penilaian"
+          keterangan={
+            sesi.isAdmin ? "Diajukan UPT, belum diperiksa" : "Sedang diperiksa Administrator"
+          }
+          ikon={Inbox}
+          nada={r.perStatus.diajukan > 0 ? "kuning" : "biru"}
+        />
+      </div>
+
+      <div className="mt-4">
+        <BilahStatus
+          perStatus={r.perStatus}
+          jumlahDi={r.jumlahDi}
+          tahun={tahun}
+          triwulan={triwulan}
         />
       </div>
 
@@ -144,12 +167,16 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
           </Link>
         </KartuKepala>
         <div className="scroll-halus overflow-x-auto">
-          <table className="w-full min-w-[680px] text-sm">
+          <table className="w-full min-w-190 text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                 <th className="px-5 py-3 font-medium">UPT Regional</th>
                 <th className="px-5 py-3 text-right font-medium">D.I.</th>
-                <th className="px-5 py-3 text-right font-medium">Selesai</th>
+                {/* "Dinilai" = diajukan + disetujui, sama dengan kartu Sudah
+                    Dinilai. Dulu berjudul "Selesai", yang di papan Penilaian
+                    justru berarti disetujui saja. */}
+                <th className="px-5 py-3 text-right font-medium">Dinilai</th>
+                <th className="px-5 py-3 text-right font-medium">Menunggu</th>
                 <th className="px-5 py-3 font-medium">Progres</th>
                 <th className="px-5 py-3 text-right font-medium">Rata-rata IKSI</th>
                 <th className="px-5 py-3 font-medium">Kategori</th>
@@ -179,6 +206,18 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
                     </td>
                     <td className="px-5 py-3 text-right tabular-nums text-slate-600">
                       {u.selesai}
+                    </td>
+                    <td className="px-5 py-3 text-right tabular-nums">
+                      {u.diajukan > 0 ? (
+                        <span
+                          className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+                          title={`${u.diajukan} menunggu verifikasi`}
+                        >
+                          {u.diajukan}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">0</span>
+                      )}
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2.5">

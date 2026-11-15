@@ -1,17 +1,26 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
-import { AlertTriangle, ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
+import { AlertTriangle, ExternalLink, Eye, Pencil, Plus } from "lucide-react";
 
-import { Input, KosongData, Lencana, Pilihan, Tombol } from "@/components/ui";
-import { JENIS_ASET, URUTAN_JENIS, namaDiBerbeda, ruasAset } from "@/lib/aset";
+import { KosongData, KotakCari, Lencana, Paginasi, Pilihan, Tombol } from "@/components/ui";
+import {
+  JENIS_ASET,
+  URUTAN_JENIS,
+  koordinatAset,
+  namaDiBerbeda,
+  pengenalAset,
+  ruasAset,
+  ukuranRingkas,
+} from "@/lib/aset";
 import type { BarisAset } from "@/lib/data/aset";
+import { PER_HALAMAN_BAKU, halamanUntukBaris } from "@/lib/paginasi";
+import { useSaringanUrl } from "@/lib/saringan-url";
 import type { JenisAset } from "@/lib/supabase/types";
-import { cn } from "@/lib/utils";
+import { cn, formatPanjang } from "@/lib/utils";
 
-import { DialogAset, type PilihanDi } from "./dialog-aset";
+import { DialogAset, DialogDetailAset, type PilihanDi } from "./dialog-aset";
 
 export function TabelAset({
   baris,
@@ -21,8 +30,7 @@ export function TabelAset({
   filter,
   daftarUpt,
   daftarDi,
-  bisaHapus,
-  bisaTambah,
+  bisaUbah,
 }: {
   baris: BarisAset[];
   total: number;
@@ -31,56 +39,40 @@ export function TabelAset({
   filter: { jenis: string; upt: string; cari: string; tinjau: boolean };
   daftarUpt?: { id: number; nama: string }[];
   daftarDi: PilihanDi[];
-  bisaHapus: boolean;
-  bisaTambah: boolean;
+  /**
+   * Administrator menambah, mengubah, dan menghapus. Tanpa izin ini tabelnya
+   * hanya untuk dilihat: ikon pensil jadi ikon mata, dialognya tanpa form.
+   */
+  bisaUbah: boolean;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [, mulai] = useTransition();
+  const [menunggu, mulai] = useTransition();
+  const { terapkan, teks, setTeks, mencari } = useSaringanUrl(filter.cari, mulai);
 
-  const [teks, setTeks] = useState(filter.cari);
-  const [diubah, setDiubah] = useState<BarisAset | null>(null);
+  const [dipilih, setDipilih] = useState<BarisAset | null>(null);
   const [bukaTambah, setBukaTambah] = useState(false);
-
-  function terapkan(patch: Record<string, string>) {
-    const p = new URLSearchParams(searchParams);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) p.set(k, v);
-      else p.delete(k);
-    }
-    // Setiap perubahan penyaring mengembalikan ke halaman pertama.
-    if (!("hal" in patch)) p.delete("hal");
-    mulai(() => router.push(`${pathname}?${p}`));
-  }
-
-  useEffect(() => {
-    if (teks === filter.cari) return;
-    const t = setTimeout(() => terapkan({ cari: teks }), 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teks]);
+  const jangkar = useRef<HTMLDivElement>(null);
 
   const jmlHalaman = Math.max(1, Math.ceil(total / perHalaman));
   const awal = total === 0 ? 0 : (halaman - 1) * perHalaman + 1;
-  const akhir = Math.min(halaman * perHalaman, total);
+  const adaSaringan = Boolean(filter.cari || filter.jenis || filter.upt || filter.tinjau);
+
+  function hapusSaringan() {
+    setTeks("");
+    terapkan({ cari: "", jenis: "", upt: "", tinjau: "" });
+  }
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[15rem] flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden
-          />
-          <Input
-            value={teks}
-            onChange={(e) => setTeks(e.target.value)}
-            placeholder="Cari nomenklatur, nama aset, nomor, atau D.I.…"
-            className="h-9 pl-9 text-xs"
-            aria-label="Cari aset"
-          />
-        </div>
+      <div ref={jangkar} className="mb-3 flex flex-wrap items-center gap-2">
+        <KotakCari
+          value={teks}
+          onUbah={setTeks}
+          menunggu={mencari}
+          pintasan
+          placeholder="Cari nomenklatur, nama aset, nomor, atau D.I.…"
+          aria-label="Cari aset"
+          className="min-w-60 flex-1"
+        />
 
         <Pilihan
           value={filter.jenis}
@@ -121,7 +113,7 @@ export function TabelAset({
           Perlu Ditinjau
         </Tombol>
 
-        {bisaTambah ? (
+        {bisaUbah ? (
           <Tombol ukuran="sm" onClick={() => setBukaTambah(true)}>
             <Plus className="h-3.5 w-3.5" />
             Tambah
@@ -130,13 +122,42 @@ export function TabelAset({
       </div>
 
       {baris.length === 0 ? (
-        <KosongData
-          judul="Tidak ada aset"
-          pesan="Coba ubah kata kunci atau penyaringnya."
-        />
+        halaman > 1 ? (
+          // Halaman yang diminta melewati ujung data, mis. alamat lama yang
+          // dibuka lagi setelah asetnya berkurang.
+          <KosongData
+            judul={`Halaman ${halaman} sudah tidak berisi aset`}
+            pesan="Jumlah asetnya mungkin berkurang sejak halaman ini dibuka."
+            aksi={
+              <Tombol varian="garis" ukuran="sm" onClick={() => terapkan({ hal: "" })}>
+                Kembali ke halaman 1
+              </Tombol>
+            }
+          />
+        ) : (
+          <KosongData
+            judul="Tidak ada aset"
+            pesan="Coba ubah kata kunci atau penyaringnya."
+            aksi={
+              adaSaringan ? (
+                <Tombol varian="garis" ukuran="sm" onClick={hapusSaringan}>
+                  Hapus semua penyaring
+                </Tombol>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <>
-          <div className="scroll-halus overflow-x-auto rounded-lg border border-slate-200">
+          <div
+            aria-busy={menunggu || undefined}
+            className={cn(
+              "scroll-halus overflow-x-auto rounded-lg border border-slate-200 transition-opacity",
+              // Diredupkan selagi halaman berikutnya diambil, supaya jelas
+              // baris yang tampil belum yang baru.
+              menunggu && "opacity-60",
+            )}
+          >
             <table className="w-full min-w-[62rem] text-sm">
               <thead className="bg-slate-50">
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
@@ -149,130 +170,169 @@ export function TabelAset({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {baris.map((a) => (
-                  <tr
-                    key={a.id}
-                    className={cn("hover:bg-slate-50/70", a.perlu_tinjau && "bg-amber-50/40")}
-                  >
-                    <td className="px-4 py-2.5">
-                      <span className="flex items-center gap-2">
-                        {a.nomenklatur ? (
-                          <code className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand-700">
-                            {a.nomenklatur}
-                          </code>
-                        ) : null}
-                        {a.perlu_tinjau ? (
-                          <span title={a.alasan_tinjau ?? "Perlu ditinjau"}>
-                            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" aria-hidden />
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block font-medium text-slate-800">{a.nama}</span>
-                    </td>
-
-                    <td className="px-4 py-2.5">
-                      <Lencana nada="netral">{JENIS_ASET[a.jenis as JenisAset].singkat}</Lencana>
-                    </td>
-
-                    <td className="px-4 py-2.5">
-                      {a.diNama ? (
-                        <>
-                          <span className="block text-slate-700">{a.diNama}</span>
-                          <span className="mt-0.5 block text-[11px] text-slate-400">
-                            {a.uptNama ?? "—"}
-                          </span>
-                          {/* Penautan dibuat dari kode pada nomor aset, tanpa
-                              pernah mencocokkan nama. Nama buku yang berbeda
-                              karena itu ditampilkan, bukan disembunyikan. */}
-                          {namaDiBerbeda(a.nama_di_buku, a.diNama) ? (
-                            <span className="mt-0.5 block text-[11px] text-amber-700">
-                              di buku: {a.nama_di_buku}
+                {baris.map((a) => {
+                  const pengenal = pengenalAset(a);
+                  const ukuran =
+                    a.jenis === "saluran" && a.panjang !== null
+                      ? formatPanjang(a.panjang)
+                      : ukuranRingkas(a, a.jenis as JenisAset);
+                  const titik = koordinatAset(a);
+                  return (
+                    <tr
+                      key={a.id}
+                      className={cn("hover:bg-slate-50/70", a.perlu_tinjau && "bg-amber-50/40")}
+                    >
+                      <td className="px-4 py-2.5">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {pengenal ? (
+                            <code
+                              className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand-700"
+                              title={a.nama_bang ? 'Kolom "Nama Bang" di berkas GIS Dinas' : "Nomenklatur Buku Aset"}
+                            >
+                              {pengenal}
+                            </code>
+                          ) : null}
+                          {/* Nomenklatur buku tetap ditampilkan di samping Nama Bang,
+                              supaya baris ini masih bisa dicocokkan dengan Buku Aset. */}
+                          {a.nama_bang && a.nomenklatur ? (
+                            <code
+                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500"
+                              title="Nomenklatur Buku Aset"
+                            >
+                              {a.nomenklatur}
+                            </code>
+                          ) : null}
+                          {a.perlu_tinjau ? (
+                            <span title={a.alasan_tinjau ?? "Perlu ditinjau"}>
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" aria-hidden />
                             </span>
                           ) : null}
-                        </>
-                      ) : (
-                        <span className="text-xs text-amber-700">
-                          {a.nama_di_buku ?? "belum ditautkan"}
                         </span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-2.5 text-xs text-slate-600">
-                      {a.desa || a.kecamatan ? (
-                        <>
-                          {a.desa ?? "–"}
-                          {a.kecamatan ? (
-                            <span className="block text-slate-400">{a.kecamatan}</span>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-amber-700 italic">belum dicatat</span>
-                      )}
-                      {ruasAset(a) ? (
-                        <span className="mt-0.5 block text-[11px] text-slate-400">
-                          {ruasAset(a)}
-                        </span>
-                      ) : null}
-                    </td>
-
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">
-                      {a.kode ?? <span className="text-amber-600">belum ada</span>}
-                    </td>
-
-                    <td className="pr-3">
-                      <button
-                        type="button"
-                        onClick={() => setDiubah(a)}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
-                        aria-label={`Ubah ${a.nomenklatur ?? a.nama}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                        <span className="mt-0.5 block font-medium text-slate-800">{a.nama}</span>
+                      </td>
+  
+                      <td className="px-4 py-2.5">
+                        <Lencana nada="netral">{JENIS_ASET[a.jenis as JenisAset].singkat}</Lencana>
+                      </td>
+  
+                      <td className="px-4 py-2.5">
+                        {a.diNama ? (
+                          <>
+                            <span className="block text-slate-700">{a.diNama}</span>
+                            <span className="mt-0.5 block text-[11px] text-slate-400">
+                              {a.uptNama ?? "–"}
+                            </span>
+                            {/* Penautan aset buku dibuat dari kode pada nomor aset,
+                                tanpa pernah mencocokkan nama. Nama buku yang berbeda
+                                karena itu ditampilkan, bukan disembunyikan. Aset
+                                dari berkas GIS ditautkan lewat Nomor DI berkasnya,
+                                jadi nama buku tidak lagi jadi dasar curiga. */}
+                            {!a.nama_bang && namaDiBerbeda(a.nama_di_buku, a.diNama) ? (
+                              <span className="mt-0.5 block text-[11px] text-amber-700">
+                                di buku: {a.nama_di_buku}
+                              </span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span className="text-xs text-amber-700">
+                            {a.nama_di_buku ?? "belum ditautkan"}
+                          </span>
+                        )}
+                      </td>
+  
+                      <td className="px-4 py-2.5 text-xs text-slate-600">
+                        {a.desa || a.kecamatan ? (
+                          <>
+                            {a.desa ?? "–"}
+                            {a.kecamatan ? (
+                              <span className="block text-slate-400">{a.kecamatan}</span>
+                            ) : null}
+                          </>
+                        ) : titik?.wajar ? (
+                          // Berkas GIS tidak memuat desa, tetapi titiknya ada.
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${titik.lintang},${titik.bujur}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-brand-700 hover:underline"
+                          >
+                            Lihat di peta
+                            <ExternalLink className="h-3 w-3" aria-hidden />
+                          </a>
+                        ) : (
+                          <span className="text-amber-700 italic">belum dicatat</span>
+                        )}
+                        {ruasAset(a) ? (
+                          <span className="mt-0.5 block text-[11px] text-slate-400">
+                            {ruasAset(a)}
+                          </span>
+                        ) : null}
+                        {ukuran ? (
+                          <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">
+                            {ukuran}
+                          </span>
+                        ) : null}
+                      </td>
+  
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">
+                        {a.kode ?? (
+                          // Bangunan dari berkas GIS memang belum punya nomor aset;
+                          // sistem sengaja tidak membuatkannya.
+                          <span className={a.nama_bang ? "text-slate-400" : "text-amber-600"}>
+                            belum ada
+                          </span>
+                        )}
+                      </td>
+  
+                      <td className="pr-3">
+                        <button
+                          type="button"
+                          onClick={() => setDipilih(a)}
+                          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                          aria-label={`${bisaUbah ? "Ubah" : "Lihat"} ${pengenal ?? a.nama}`}
+                        >
+                          {bisaUbah ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-slate-500">
-              Menampilkan {awal}–{akhir} dari {total.toLocaleString("id-ID")} aset
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Tombol
-                varian="garis"
-                ukuran="sm"
-                disabled={halaman <= 1}
-                onClick={() => terapkan({ hal: String(halaman - 1) })}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
-              </Tombol>
-              <span className="px-2 text-xs text-slate-500">
-                {halaman} / {jmlHalaman}
-              </span>
-              <Tombol
-                varian="garis"
-                ukuran="sm"
-                disabled={halaman >= jmlHalaman}
-                onClick={() => terapkan({ hal: String(halaman + 1) })}
-              >
-                Berikutnya <ChevronRight className="h-3.5 w-3.5" />
-              </Tombol>
-            </div>
-          </div>
+          <Paginasi
+            className="mt-3"
+            halaman={halaman}
+            jumlahHalaman={jmlHalaman}
+            total={total}
+            perHalaman={perHalaman}
+            satuan="aset"
+            menunggu={menunggu}
+            jangkar={jangkar}
+            onGanti={(h) => terapkan({ hal: h > 1 ? String(h) : "" })}
+            onGantiPerHalaman={(n) => {
+              // Baris pertama yang sedang dibaca tetap ada di halaman tujuan.
+              const h = halamanUntukBaris(awal, n);
+              terapkan({ per: n === PER_HALAMAN_BAKU ? "" : String(n), hal: h > 1 ? String(h) : "" });
+            }}
+          />
         </>
       )}
 
-      {diubah ? (
+      {dipilih && bisaUbah ? (
         <DialogAset
-          key={diubah.id}
-          aset={diubah}
+          key={dipilih.id}
+          aset={dipilih}
           buka
           daftarDi={daftarDi}
-          bisaHapus={bisaHapus}
-          onTutup={() => setDiubah(null)}
+          bisaHapus
+          onTutup={() => setDipilih(null)}
         />
+      ) : null}
+
+      {dipilih && !bisaUbah ? (
+        <DialogDetailAset key={dipilih.id} aset={dipilih} buka onTutup={() => setDipilih(null)} />
       ) : null}
 
       {bukaTambah ? (

@@ -13,7 +13,10 @@ export function KepalaHalaman({
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">{judul}</h1>
         {deskripsi ? <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{deskripsi}</p> : null}
       </div>
-      {aksi ? <div className="flex shrink-0 items-center gap-2">{aksi}</div> : null}
+      {/* Boleh menyusut lalu turun baris: di layar sempit deretan aksi (mis.
+          Reset, Salin, dan dua pemilih periode di papan penilaian) lebih
+          lebar dari layar dan dulu meluber ke samping. */}
+      {aksi ? <div className="flex min-w-0 flex-wrap items-center gap-2">{aksi}</div> : null}
     </div>
   );
 }

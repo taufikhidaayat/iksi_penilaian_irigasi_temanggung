@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { ChevronDown, LayoutGrid, Rows3, Search, X } from "lucide-react";
 
 import { KartuDi } from "@/components/penilaian/kartu-di";
-import { BilahProgres, Kartu, KosongData, Lencana, Pilihan } from "@/components/ui";
+import { BilahProgres, Kartu, KosongData, Lencana, Pilihan, Tombol } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import type { KartuPenilaian } from "@/lib/data/penilaian";
 import { INFO_KATEGORI_IKSI, kategoriIksi } from "@/lib/iksi/scoring";
@@ -63,6 +63,17 @@ const URUTAN_UPT: KunciGrup[] = ["revisi", "draft", "belum", "diajukan", "disetu
 /** Grup arsip, terlipat sejak awal supaya tidak menghabiskan layar. */
 const TERLIPAT_AWAL: KunciGrup[] = ["disetujui"];
 
+/**
+ * Kartu per grup yang tampil sebelum tombol "Tampilkan lagi".
+ *
+ * Di awal periode seluruh D.I. menumpuk di grup "Belum dinilai": 577 kartu
+ * bagi Administrator, 175 bagi UPT Ngadirejo. Menggambar semuanya sekaligus
+ * membuat halaman sepanjang puluhan layar, dan grup "Selesai" di bawahnya
+ * praktis tidak pernah tercapai. 24 habis dibagi 2, 3, dan 4 kolom, jadi
+ * baris terakhir kisi tidak pernah bolong.
+ */
+const BATAS_GRUP = 24;
+
 /* ------------------------------------------------------------------ */
 /* Pencarian                                                           */
 /* ------------------------------------------------------------------ */
@@ -107,6 +118,7 @@ export function PapanPenilaian({
   const [cari, setCari] = useState("");
   const [tampilan, setTampilan] = useState<TampilanDaftar>(tampilanAwal);
   const [dilipat, setDilipat] = useState<Set<KunciGrup>>(() => new Set(TERLIPAT_AWAL));
+  const [batas, setBatas] = useState<Partial<Record<KunciGrup, number>>>({});
   const [menunggu, setMenunggu] = useState<number | null>(null);
   const [, mulai] = useTransition();
   const refCari = useRef<HTMLInputElement>(null);
@@ -328,6 +340,12 @@ export function PapanPenilaian({
             const isi = grup.get(kunci);
             if (!isi?.length) return null;
 
+            // Hasil pencarian selalu tampil seluruhnya: kata kuncinya sudah
+            // menyaring, dan hasil yang tersembunyi di balik tombol mudah
+            // disangka tidak ada.
+            const terlihat = mencari ? isi : isi.slice(0, batas[kunci] ?? BATAS_GRUP);
+            const sisa = isi.length - terlihat.length;
+
             return (
               <section key={kunci}>
                 <KepalaGrup
@@ -338,20 +356,56 @@ export function PapanPenilaian({
                   onLipat={() => lipat(kunci)}
                 />
 
-                {tertutup(kunci) ? null : tampilan === "kartu" ? (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                    {isi.map((k) => (
-                      <KartuDi
-                        key={k.diId}
-                        k={k}
-                        tampilkanUpt={isAdmin}
-                        menunggu={menunggu === k.diId}
-                        onMulai={() => mulaiDi(k)}
+                {tertutup(kunci) ? null : (
+                  <>
+                    {tampilan === "kartu" ? (
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                        {terlihat.map((k) => (
+                          <KartuDi
+                            key={k.diId}
+                            k={k}
+                            tampilkanUpt={isAdmin}
+                            menunggu={menunggu === k.diId}
+                            onMulai={() => mulaiDi(k)}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <TabelGrup
+                        isi={terlihat}
+                        isAdmin={isAdmin}
+                        menunggu={menunggu}
+                        onMulai={mulaiDi}
                       />
-                    ))}
-                  </div>
-                ) : (
-                  <TabelGrup isi={isi} isAdmin={isAdmin} menunggu={menunggu} onMulai={mulaiDi} />
+                    )}
+
+                    {sisa > 0 ? (
+                      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          {terlihat.length} dari {isi.length} tampil
+                        </span>
+                        <Tombol
+                          varian="garis"
+                          ukuran="sm"
+                          onClick={() =>
+                            setBatas((b) => ({ ...b, [kunci]: terlihat.length + BATAS_GRUP }))
+                          }
+                        >
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                          Tampilkan {Math.min(BATAS_GRUP, sisa)} lagi
+                        </Tombol>
+                        {sisa > BATAS_GRUP ? (
+                          <Tombol
+                            varian="hantu"
+                            ukuran="sm"
+                            onClick={() => setBatas((b) => ({ ...b, [kunci]: isi.length }))}
+                          >
+                            Tampilkan semua
+                          </Tombol>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </>
                 )}
               </section>
             );

@@ -51,8 +51,18 @@ export function PanelMerek() {
         <IlustrasiIrigasi />
       )}
 
-      {/* Peredup dari bawah supaya tulisan tetap terbaca di atas gambar apa pun. */}
+      {/* Peredup dari atas supaya judul tetap terbaca di atas gambar apa pun. */}
       <div className="absolute inset-0 bg-linear-to-b from-brand-950/80 via-brand-950/15 to-transparent" />
+
+      {/*
+        Peredup kedua, khusus nama di pojok kanan bawah. Bentuknya radial dari
+        pojok itu, bukan pita selebar panel, supaya saluran air di kiri bawah
+        foto tetap terang. Rumput di pojok itu belang terang-gelap: tanpa
+        peredup ini teks putih hanya 1,9:1 di titik paling terang, dengan
+        peredup ini paling rendah 5,5:1 (batas WCAG AA 4,5:1). Kalau fotonya
+        diganti, ukur ulang kontras di pojok ini.
+      */}
+      <div className="absolute inset-0 bg-radial-[at_100%_100%] from-brand-950/60 via-brand-950/50 via-25% to-transparent to-60%" />
 
       <div className="relative flex h-full flex-col p-10">
         <div className="flex items-start gap-3">
@@ -89,6 +99,17 @@ export function PanelMerek() {
             </p>
           </div>
         </div>
+
+        {/*
+          Nama berada di bingkai p-10 yang sama dengan judul, jadi pojok kiri
+          atas dan kanan bawah berjarak sama dari tepi panel. Ukurannya satu
+          tingkat di bawah subjudul (24, 16, lalu 14 px) dengan ketebalan yang
+          sama, supaya terbaca sebagai keterangan, bukan judul kedua. Tanpa
+          wadah atau garis tepi, supaya tidak disangka tombol.
+        */}
+        <p className="mt-auto self-end text-sm font-medium text-white drop-shadow-sm">
+          Sudiyono, S.T.
+        </p>
       </div>
     </div>
   );

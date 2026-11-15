@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AlertTriangle, Boxes, Link2Off } from "lucide-react";
 
 import { KartuStatistik } from "@/components/dasbor/kartu-statistik";
@@ -7,14 +9,33 @@ import { Kartu, KartuIsi, KartuJudul, KartuKepala } from "@/components/ui";
 import { JENIS_ASET } from "@/lib/aset";
 import { ambilSesi } from "@/lib/auth";
 import { ambilDaftarAset, ambilRingkasanAset } from "@/lib/data/aset";
+import { bacaPerHalaman } from "@/lib/paginasi";
 import { createClient } from "@/lib/supabase/server";
 import type { JenisAset } from "@/lib/supabase/types";
-import { formatAngka } from "@/lib/utils";
-
-const PER_HALAMAN = 50;
+import { cn, formatAngka } from "@/lib/utils";
 
 function satu(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+/**
+ * Alamat untuk kartu "Rincian per Jenis": penyaring lain dipertahankan,
+ * jenisnya diganti, dan halamannya kembali ke awal. Kartu jenis yang sedang
+ * aktif mengarah ke "semua jenis", jadi klik kedua melepas saringannya.
+ */
+function tautanJenis(
+  sp: Record<string, string | string[] | undefined>,
+  jenis: JenisAset,
+  aktif: boolean,
+): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    const nilai = satu(v);
+    if (nilai && k !== "jenis" && k !== "hal") p.set(k, nilai);
+  }
+  if (!aktif) p.set("jenis", jenis);
+  const qs = p.toString();
+  return qs ? `/aset?${qs}` : "/aset";
 }
 
 export default async function HalamanAset({ searchParams }: PageProps<"/aset">) {
@@ -25,7 +46,8 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
   const uptParam = satu(sp.upt);
   const cari = satu(sp.cari);
   const tinjau = satu(sp.tinjau) === "1";
-  const halaman = Math.max(1, Number(satu(sp.hal)) || 1);
+  const halaman = Math.max(1, Math.trunc(Number(satu(sp.hal))) || 1);
+  const perHalaman = bacaPerHalaman(satu(sp.per));
 
   // Petugas UPT selalu terkunci pada wilayahnya.
   const uptId = sesi.isAdmin ? (uptParam ? Number(uptParam) : null) : sesi.profil.upt_id;
@@ -42,13 +64,14 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
       cari,
       tinjau,
       halaman,
-      perHalaman: PER_HALAMAN,
+      perHalaman,
     }),
     ambilRingkasanAset(uptId),
     sesi.isAdmin
       ? supabase.from("upt").select("id, nama").order("urutan")
       : Promise.resolve({ data: null }),
-    qDi.limit(700),
+    // Daftar D.I. hanya mengisi dropdown dialog Ubah/Tambah Aset, yang khusus admin.
+    sesi.isAdmin ? qDi.limit(700) : Promise.resolve({ data: [] }),
   ]);
 
   return (
@@ -58,7 +81,7 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
         deskripsi={
           sesi.isAdmin
             ? "Register aset jaringan irigasi sesuai Permen PUPR No. 23/PRT/M/2015."
-            : `Aset jaringan irigasi wilayah ${sesi.upt?.nama ?? ""}.`
+            : `Aset jaringan irigasi wilayah ${sesi.upt?.nama ?? ""}. Data aset dikelola Administrator.`
         }
       />
 
@@ -90,8 +113,9 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
       </div>
 
       <Kartu className="mb-4">
-        <KartuKepala>
+        <KartuKepala className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <KartuJudul>Rincian per Jenis</KartuJudul>
+          <p className="text-xs text-slate-500">Klik salah satu jenis untuk menyaring tabel di bawah.</p>
         </KartuKepala>
         <KartuIsi>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -106,25 +130,47 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
               kerangka 577 D.I. langsung melihat hubungan kedua angka itu, dan
               tidak menyangka 592 bendung sebagai salah hitung.
             */}
-            {ringkasan.perJenis.map((r) => (
-              <div key={r.jenis} className="rounded-lg bg-slate-50 px-3 py-2.5">
-                <p className="text-lg font-semibold tabular-nums text-slate-900">
-                  {formatAngka(r.jumlahAset, 0)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
-                  {JENIS_ASET[r.jenis].label}
-                </p>
-                <p className="mt-1 text-[11px] leading-tight text-slate-400 tabular-nums">
-                  {formatAngka(r.jumlahDi, 0)} D.I.
-                  {r.jumlahBaris !== r.jumlahAset ? (
-                    <span className="text-amber-600" title="Ada baris kembar yang perlu dirapikan">
-                      {" "}
-                      · {formatAngka(r.jumlahBaris, 0)} baris
-                    </span>
-                  ) : null}
-                </p>
-              </div>
-            ))}
+            {ringkasan.perJenis.map((r) => {
+              const aktif = jenis === r.jenis;
+              return (
+                <Link
+                  key={r.jenis}
+                  href={tautanJenis(sp, r.jenis, aktif)}
+                  // Tetap di tempat: tabelnya ada tepat di bawah kartu ini.
+                  scroll={false}
+                  prefetch={false}
+                  aria-current={aktif ? "true" : undefined}
+                  title={aktif ? "Tampilkan semua jenis lagi" : `Tampilkan ${JENIS_ASET[r.jenis].label} saja`}
+                  className={cn(
+                    "rounded-lg px-3 py-2.5 ring-1 transition-colors ring-inset",
+                    aktif
+                      ? "bg-brand-50 ring-brand-300 dark:bg-brand-500/15 dark:ring-brand-500/40"
+                      : "bg-slate-50 ring-transparent hover:bg-slate-100 hover:ring-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800",
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "text-lg font-semibold tabular-nums",
+                      aktif ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-slate-100",
+                    )}
+                  >
+                    {formatAngka(r.jumlahAset, 0)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
+                    {JENIS_ASET[r.jenis].label}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-tight text-slate-400 tabular-nums">
+                    {formatAngka(r.jumlahDi, 0)} D.I.
+                    {r.jumlahBaris !== r.jumlahAset ? (
+                      <span className="text-amber-600" title="Ada baris kembar yang perlu dirapikan">
+                        {" "}
+                        · {formatAngka(r.jumlahBaris, 0)} baris
+                      </span>
+                    ) : null}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </KartuIsi>
       </Kartu>
@@ -139,8 +185,8 @@ export default async function HalamanAset({ searchParams }: PageProps<"/aset">) 
             filter={{ jenis, upt: uptParam, cari, tinjau }}
             daftarUpt={daftarUpt ?? undefined}
             daftarDi={daftarDi ?? []}
-            bisaHapus={sesi.isAdmin}
-            bisaTambah
+            // Register aset hanya diubah Administrator (migrasi 0026).
+            bisaUbah={sesi.isAdmin}
           />
         </KartuIsi>
       </Kartu>

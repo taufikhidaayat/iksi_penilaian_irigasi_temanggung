@@ -15,6 +15,7 @@
     "db:verifikasi": "node scripts/verifikasi-db.mjs",
     "db:uji": "node scripts/uji-koneksi.mjs",
     "contoh-ekspor": "tsx scripts/contoh-ekspor.mts",
+    "contoh-pengajuan": "tsx scripts/contoh-pengajuan.mts",
     "buat-akun-upt": "node scripts/buat-akun-upt.mjs",
     "uji-halaman": "node scripts/uji-halaman.mjs",
     "e2e": "playwright test",
@@ -23,7 +24,10 @@
     "impor-bendung-baru": "node scripts/impor-bendung-baru.mjs",
     "ganti-aset-bendung": "node scripts/ganti-aset-bendung.mjs",
     "tandai-aset-kembar": "node scripts/tandai-aset-kembar.mjs",
-    "lengkapi-saluran": "node scripts/lengkapi-saluran.mjs"
+    "lengkapi-saluran": "node scripts/lengkapi-saluran.mjs",
+    "padukan-draf-baru": "node scripts/padukan-draf-baru.mjs",
+    "ganti-aset-gis": "node scripts/ganti-aset-gis.mjs",
+    "hapus-tautan-foto": "node scripts/hapus-tautan-foto.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

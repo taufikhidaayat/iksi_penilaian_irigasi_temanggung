@@ -98,7 +98,7 @@ export function PanelAreal({
 
         {melebihi ? (
           <p className="mt-2 text-xs text-rose-600">
-            Total areal terdampak melebihi luas baku D.I. Periksa kembali angkanya — sesuai catatan
+            Total areal terdampak melebihi luas baku D.I. Periksa kembali angkanya. Sesuai catatan
             template, total kolom 4–7 tidak boleh melampaui luas daerah irigasi (kolom 3).
           </p>
         ) : null}

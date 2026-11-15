@@ -66,6 +66,7 @@ const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
   const sk = (p?.skor_komponen ?? null) as Record<string, number> | null;
   return {
     no: i + 1,
+    nomorDi: Number(String(d.kode).slice(-4)),
     diId: d.id,
     kode: d.kode,
     nama: d.nama,

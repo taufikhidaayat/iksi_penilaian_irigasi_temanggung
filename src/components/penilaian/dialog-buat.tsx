@@ -56,7 +56,7 @@ export function DialogBuat({
       const r = await onBuat(fd);
       if (r.ok && r.id) {
         setBuka(false);
-        toast.sukses("Penilaian dibuat", `${di?.nama ?? "D.I."} — ${triwulan} ${tahun}.`);
+        toast.sukses("Penilaian dibuat", `${di?.nama ?? "D.I."} · ${triwulan} ${tahun}.`);
         router.push(`/penilaian/${r.id}`);
       } else {
         setGalat(r.pesan ?? "Gagal membuat penilaian.");

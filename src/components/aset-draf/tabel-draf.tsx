@@ -1,14 +1,16 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { ChevronLeft, ChevronRight, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 
-import { Input, KosongData, Tombol } from "@/components/ui";
+import { KosongData, KotakCari, Paginasi, Tombol } from "@/components/ui";
 import { useKonfirmasi } from "@/components/ui/konfirmasi";
 import { useToast } from "@/components/ui/toast";
 import { selDraf } from "@/lib/aset-draf";
+import { PER_HALAMAN_BAKU, halamanUntukBaris } from "@/lib/paginasi";
+import { useSaringanUrl } from "@/lib/saringan-url";
 import type { AsetDraf, JenisAset } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,7 @@ export function TabelDraf({
   kolom,
   kolomKode,
   total,
+  jumlahBaris,
   halaman,
   perHalaman,
   cari,
@@ -32,18 +35,21 @@ export function TabelDraf({
   kolom: string[];
   /** Kolom yang isinya diganti nomor aset hasil kodefikasi. */
   kolomKode: string | null;
+  /** Baris yang cocok dengan pencarian. */
   total: number;
+  /** Seluruh baris jenis ini, tanpa memandang pencarian. */
+  jumlahBaris: number;
   halaman: number;
   perHalaman: number;
   cari: string;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const konfirmasi = useKonfirmasi();
   const toast = useToast();
-  const [, mulai] = useTransition();
-  const [teks, setTeks] = useState(cari);
+  const [menunggu, mulai] = useTransition();
+  const { terapkan, teks, setTeks, mencari } = useSaringanUrl(cari, mulai);
+  const jangkar = useRef<HTMLDivElement>(null);
+  const penggulir = useRef<HTMLDivElement>(null);
 
   // Salinan lokal supaya sel yang diedit langsung berubah di layar tanpa
   // menunggu bolak-balik ke server. Disinkronkan ulang tiap kali data dari
@@ -63,31 +69,20 @@ export function TabelDraf({
   const [menambah, setMenambah] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  function terapkan(patch: Record<string, string>) {
-    const p = new URLSearchParams(searchParams);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) p.set(k, v);
-      else p.delete(k);
-    }
-    if (!("hal" in patch)) p.delete("hal");
-    mulai(() => router.push(`${pathname}?${p}`));
-  }
-
-  useEffect(() => {
-    if (teks === cari) return;
-    const t = setTimeout(() => terapkan({ cari: teks }), 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teks]);
-
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [sedangEdit]);
 
+  // Tabelnya punya penggulir sendiri (setinggi 70% layar). Tanpa ini, pindah
+  // halaman dari kaki tabel membuka halaman baru dalam keadaan tergulir ke
+  // bawah, dan baris pertamanya tersembunyi di atas.
+  useEffect(() => {
+    penggulir.current?.scrollTo({ top: 0 });
+  }, [halaman, perHalaman, cari]);
+
   const jmlHalaman = Math.max(1, Math.ceil(total / perHalaman));
   const awal = total === 0 ? 0 : (halaman - 1) * perHalaman + 1;
-  const akhir = Math.min(halaman * perHalaman, total);
 
   /**
    * Nilai satu sel.
@@ -140,12 +135,16 @@ export function TabelDraf({
       return;
     }
 
-    // Baris baru selalu bernomor baris_ke paling besar, jadi selalu jatuh di
-    // halaman terakhir selama urutannya menaik. Pencarian dikosongkan supaya
+    // Baris baru belum punya Nomor DI dan bernomor baris_ke paling besar, jadi
+    // selalu jatuh paling akhir: urutan tampil menaruh baris tanpa Nomor DI di
+    // bawah, lalu mengurutkan menurut baris_ke. Pencarian dikosongkan supaya
     // halaman terakhir yang dituju benar-benar memuat baris barunya, bukan
     // halaman terakhir dari hasil saringan yang mungkin tidak mengenainya.
-    const halamanTerakhir = Math.ceil((total + 1) / perHalaman);
-    terapkan({ cari: "", hal: String(halamanTerakhir) });
+    // Karena itu pula hitungannya memakai jumlah SELURUH baris: selagi
+    // mencari, `total` hanya menghitung baris yang cocok.
+    const halamanTerakhir = Math.ceil(((cari ? jumlahBaris : total) + 1) / perHalaman);
+    setTeks("");
+    terapkan({ cari: "", hal: halamanTerakhir > 1 ? String(halamanTerakhir) : "" });
     toast.sukses("Baris ditambahkan", "Klik dua kali pada sel untuk mengisinya.");
   }
 
@@ -159,6 +158,7 @@ export function TabelDraf({
     });
     if (!setuju) return;
 
+    const barisTerakhirDiHalaman = barisLokal.length === 1;
     setBarisLokal((s) => s.filter((x) => x.id !== b.id));
     const hasil = await hapusBarisDraf(b.id);
     if (!hasil.ok) {
@@ -166,26 +166,29 @@ export function TabelDraf({
       toast.galat("Gagal menghapus", hasil.pesan);
     } else {
       toast.sukses("Baris dihapus");
-      router.refresh();
+      // Menghapus satu-satunya baris di halaman terakhir membuat halaman itu
+      // kosong. Mundur satu halaman, bukan menampilkan halaman kosong.
+      if (barisTerakhirDiHalaman && halaman > 1) {
+        terapkan({ hal: halaman > 2 ? String(halaman - 1) : "" });
+      } else {
+        router.refresh();
+      }
     }
   }
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="relative w-full sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden
-          />
-          <Input
-            value={teks}
-            onChange={(e) => setTeks(e.target.value)}
-            placeholder="Cari nomenklatur, nama aset, nomor, atau D.I.…"
-            className="pl-9"
-            aria-label="Cari data draf"
-          />
-        </div>
+      <div ref={jangkar} className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <KotakCari
+          value={teks}
+          onUbah={setTeks}
+          menunggu={mencari}
+          pintasan
+          ukuran="md"
+          placeholder="Cari nomenklatur, nama aset, nomor, atau D.I.…"
+          aria-label="Cari data draf"
+          className="w-full sm:max-w-xs"
+        />
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {kolom.length} kolom · klik dua kali sel untuk mengubah
@@ -199,14 +202,40 @@ export function TabelDraf({
 
       {barisLokal.length === 0 ? (
         <div className="kartu dark:border-slate-800 dark:bg-slate-900">
-          <KosongData
-            judul="Tidak ada baris yang cocok"
-            pesan={
-              cari
-                ? `Pencarian "${cari}" tidak menemukan apa pun di berkas ini.`
-                : "Berkas draf ini belum berisi data."
-            }
-          />
+          {halaman > 1 ? (
+            <KosongData
+              judul={`Halaman ${halaman} sudah tidak berisi baris`}
+              pesan="Jumlah barisnya mungkin berkurang sejak halaman ini dibuka."
+              aksi={
+                <Tombol varian="garis" ukuran="sm" onClick={() => terapkan({ hal: "" })}>
+                  Kembali ke halaman 1
+                </Tombol>
+              }
+            />
+          ) : (
+            <KosongData
+              judul="Tidak ada baris yang cocok"
+              pesan={
+                cari
+                  ? `Pencarian "${cari}" tidak menemukan apa pun di berkas ini.`
+                  : "Berkas draf ini belum berisi data."
+              }
+              aksi={
+                cari ? (
+                  <Tombol
+                    varian="garis"
+                    ukuran="sm"
+                    onClick={() => {
+                      setTeks("");
+                      terapkan({ cari: "" });
+                    }}
+                  >
+                    Kosongkan pencarian
+                  </Tombol>
+                ) : undefined
+              }
+            />
+          )}
         </div>
       ) : (
         <>
@@ -215,8 +244,14 @@ export function TabelDraf({
             50 baris. Header dan dua kolom pertama dibuat lengket supaya
             konteks baris tidak hilang saat digeser jauh ke kanan.
           */}
-          <div className="kartu overflow-auto dark:border-slate-800 dark:bg-slate-900">
-            <div className="max-h-[70vh] overflow-auto">
+          <div
+            aria-busy={menunggu || undefined}
+            className={cn(
+              "kartu overflow-auto transition-opacity dark:border-slate-800 dark:bg-slate-900",
+              menunggu && "opacity-60",
+            )}
+          >
+            <div ref={penggulir} className="max-h-[70vh] overflow-auto">
               <table className="w-max min-w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/60">
@@ -311,7 +346,10 @@ export function TabelDraf({
                                   className="w-full min-w-32 border-2 border-brand-500 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none dark:bg-slate-900 dark:text-slate-100"
                                 />
                               ) : (
-                                (isi || <span className="text-slate-300 dark:text-slate-600">—</span>)
+                                // Sel kosong ditulis "-", sama dengan Ekspor Excel, supaya
+                                // terbaca sengaja kosong. Warnanya tetap lolos kontras AA
+                                // (4,76:1 terang, 7:1 gelap) karena "-" juga informasi.
+                                isi || <span className="text-slate-500 dark:text-slate-400">-</span>
                               )}
                             </td>
                           );
@@ -324,33 +362,21 @@ export function TabelDraf({
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Menampilkan {awal.toLocaleString("id-ID")}–{akhir.toLocaleString("id-ID")} dari{" "}
-              {total.toLocaleString("id-ID")} baris
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Tombol
-                varian="garis"
-                ukuran="sm"
-                disabled={halaman <= 1}
-                onClick={() => terapkan({ hal: String(halaman - 1) })}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
-              </Tombol>
-              <span className="px-2 text-xs text-slate-500">
-                {halaman} / {jmlHalaman}
-              </span>
-              <Tombol
-                varian="garis"
-                ukuran="sm"
-                disabled={halaman >= jmlHalaman}
-                onClick={() => terapkan({ hal: String(halaman + 1) })}
-              >
-                Berikutnya <ChevronRight className="h-3.5 w-3.5" />
-              </Tombol>
-            </div>
-          </div>
+          <Paginasi
+            className="mt-3"
+            halaman={halaman}
+            jumlahHalaman={jmlHalaman}
+            total={total}
+            perHalaman={perHalaman}
+            satuan="baris"
+            menunggu={menunggu}
+            jangkar={jangkar}
+            onGanti={(h) => terapkan({ hal: h > 1 ? String(h) : "" })}
+            onGantiPerHalaman={(n) => {
+              const h = halamanUntukBaris(awal, n);
+              terapkan({ per: n === PER_HALAMAN_BAKU ? "" : String(n), hal: h > 1 ? String(h) : "" });
+            }}
+          />
         </>
       )}
     </>

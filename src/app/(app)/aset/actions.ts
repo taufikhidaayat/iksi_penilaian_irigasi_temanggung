@@ -70,18 +70,16 @@ const SkemaAset = z.object({
 
 export type MuatanAset = z.input<typeof SkemaAset>;
 
-/** Memastikan pengguna berhak menyentuh D.I. tujuan. */
-async function bolehAtasDi(diId: number | null): Promise<boolean> {
+/**
+ * Register aset hanya diubah Administrator; petugas UPT cukup melihat.
+ *
+ * Kuncinya RLS (migrasi 0026), tetapi pemeriksaan ini tetap wajib. UPDATE
+ * yang ditolak RLS tidak menghasilkan galat, hanya 0 baris yang berubah, jadi
+ * tanpa ini aksi melapor "Aset diperbarui" padahal tidak ada yang tersimpan.
+ */
+async function tolakBukanAdmin(): Promise<HasilAset | null> {
   const sesi = await ambilSesi();
-  if (sesi.isAdmin) return true;
-  if (diId === null) return false; // aset tanpa D.I. hanya boleh diurus admin
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("daerah_irigasi")
-    .select("upt_id")
-    .eq("id", diId)
-    .maybeSingle();
-  return data?.upt_id === sesi.profil.upt_id;
+  return sesi.isAdmin ? null : { ok: false, pesan: "Hanya Administrator yang dapat mengubah data aset." };
 }
 
 /** UPT dan kode D.I. tujuan, untuk menyusun segmen wilayah pada nomor aset. */
@@ -118,12 +116,12 @@ function keBaris(m: z.output<typeof SkemaAset>, wilayah: WilayahAset | null) {
 }
 
 export async function simpanAset(id: number, muatan: MuatanAset): Promise<HasilAset> {
+  const ditolak = await tolakBukanAdmin();
+  if (ditolak) return ditolak;
+
   const parsed = SkemaAset.safeParse(muatan);
   if (!parsed.success) {
     return { ok: false, pesan: parsed.error.issues[0]?.message ?? "Data tidak valid." };
-  }
-  if (!(await bolehAtasDi(parsed.data.diId))) {
-    return { ok: false, pesan: "Aset ini di luar wilayah UPT Anda." };
   }
 
   const supabase = await createClient();
@@ -145,15 +143,15 @@ export async function simpanAset(id: number, muatan: MuatanAset): Promise<HasilA
 }
 
 export async function tambahAset(muatan: MuatanAset): Promise<HasilAset> {
+  const ditolak = await tolakBukanAdmin();
+  if (ditolak) return ditolak;
+
   const parsed = SkemaAset.safeParse(muatan);
   if (!parsed.success) {
     return { ok: false, pesan: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   }
   if (parsed.data.diId === null) {
     return { ok: false, pesan: "Aset baru wajib ditautkan ke sebuah Daerah Irigasi." };
-  }
-  if (!(await bolehAtasDi(parsed.data.diId))) {
-    return { ok: false, pesan: "Daerah irigasi ini bukan wilayah UPT Anda." };
   }
 
   const supabase = await createClient();
@@ -178,14 +176,12 @@ export async function tambahAset(muatan: MuatanAset): Promise<HasilAset> {
 }
 
 export async function hapusAset(id: number): Promise<HasilAset> {
-  const sesi = await ambilSesi();
-  const supabase = await createClient();
+  const ditolak = await tolakBukanAdmin();
+  if (ditolak) return ditolak;
 
-  const { data: aset } = await supabase.from("aset").select("di_id").eq("id", id).maybeSingle();
+  const supabase = await createClient();
+  const { data: aset } = await supabase.from("aset").select("id").eq("id", id).maybeSingle();
   if (!aset) return { ok: false, pesan: "Aset tidak ditemukan." };
-  if (!sesi.isAdmin) {
-    return { ok: false, pesan: "Hanya Administrator yang dapat menghapus aset." };
-  }
 
   const { error } = await supabase.from("aset").delete().eq("id", id);
   if (error) return { ok: false, pesan: `Gagal menghapus: ${error.message}` };

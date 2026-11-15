@@ -15,12 +15,16 @@ export interface BarisRingkasanUpt {
   rataIksi: number | null;
 }
 
+/** Sebaran D.I. menurut status penilaiannya. `belum` = belum punya penilaian. */
+export type JumlahPerStatus = Record<StatusPenilaian | "belum", number>;
+
 export interface RingkasanPeriode {
   jumlahDi: number;
   jumlahPenilaian: number;
   selesai: number;
   rataIksi: number | null;
   distribusi: Record<KategoriIksi, number>;
+  perStatus: JumlahPerStatus;
   perUpt: BarisRingkasanUpt[];
 }
 
@@ -74,6 +78,10 @@ export async function ambilRingkasan(
     distribusi[kategoriIksi(p.total)] += 1;
   }
 
+  const perStatus: JumlahPerStatus = { belum: 0, draft: 0, revisi: 0, diajukan: 0, disetujui: 0 };
+  for (const p of penilaianTerpakai) perStatus[p.status] += 1;
+  perStatus.belum = Math.max(0, diTerpakai.length - penilaianTerpakai.length);
+
   const perUpt: BarisRingkasanUpt[] = (upts ?? [])
     .filter((u) => uptId === null || u.id === uptId)
     .map((u) => {
@@ -99,6 +107,7 @@ export async function ambilRingkasan(
       ? nilaiFinal.reduce((a, b) => a + b, 0) / nilaiFinal.length
       : null,
     distribusi,
+    perStatus,
     perUpt,
   };
 }

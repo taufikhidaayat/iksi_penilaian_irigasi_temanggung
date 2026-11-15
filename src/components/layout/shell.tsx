@@ -27,6 +27,8 @@ import { useKonfirmasi } from "@/components/ui/konfirmasi";
 import { KUNCI_SIDEBAR, type ItemNav, type KunciIkon, aktif } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
+import { TombolPemberitahuan, teksJumlah, usePemberitahuan } from "./pemberitahuan";
+
 /**
  * Pemetaan kunci ikon -> komponen. Harus di sisi klien: komponen lucide adalah
  * objek forwardRef yang tidak bisa dikirim menembus batas server/klien.
@@ -70,6 +72,7 @@ export function Shell({
 }: ShellProps) {
   const pathname = usePathname();
   const konfirmasi = useKonfirmasi();
+  const { ringkas: pemberitahuan } = usePemberitahuan();
   const [bukaMobile, setBukaMobile] = useState(false);
   const [ciut, setCiut] = useState(ciutAwal);
   const [sedangKeluar, setSedangKeluar] = useState(false);
@@ -120,16 +123,21 @@ export function Shell({
       {menu.map((item) => {
         const ini = aktif(pathname, item);
         const Ikon = IKON[item.ikon];
+        // Angka di menu Penilaian = yang menunggu tindakan pengguna ini,
+        // sama dengan angka di lonceng: admin menunggu verifikasi, UPT
+        // perlu direvisi.
+        const jumlah = item.ikon === "penilaian" ? (pemberitahuan?.jumlah ?? 0) : 0;
+        const keterangan = jumlah > 0 ? `${item.label}: ${jumlah} ${pemberitahuan?.label}` : item.label;
         return (
           <Link
             key={item.href}
             href={item.href}
             onClick={() => setBukaMobile(false)}
             aria-current={ini ? "page" : undefined}
-            aria-label={ringkas ? item.label : undefined}
-            title={ringkas ? item.label : undefined}
+            aria-label={ringkas ? keterangan : undefined}
+            title={ringkas || jumlah > 0 ? keterangan : undefined}
             className={cn(
-              "flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors",
+              "relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors",
               ringkas ? "justify-center px-2" : "gap-3 px-3",
               ini
                 ? "bg-white text-brand-700 shadow-sm"
@@ -138,6 +146,33 @@ export function Shell({
           >
             <Ikon className="h-4.5 w-4.5 shrink-0" aria-hidden />
             {ringkas ? null : item.label}
+            {jumlah > 0 ? (
+              ringkas ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-0.5 right-0.5 min-w-4 rounded-full bg-rose-500 px-1 text-center",
+                    "text-[10px] leading-4 font-semibold tabular-nums text-white ring-2",
+                    ini ? "ring-white" : "ring-brand-900",
+                  )}
+                >
+                  {teksJumlah(jumlah)}
+                </span>
+              ) : (
+                <>
+                  <span
+                    aria-hidden
+                    className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums text-white"
+                  >
+                    {teksJumlah(jumlah)}
+                  </span>
+                  <span className="sr-only">
+                    {", "}
+                    {jumlah} {pemberitahuan?.label}
+                  </span>
+                </>
+              )
+            ) : null}
           </Link>
         );
       })}
@@ -240,9 +275,17 @@ export function Shell({
             ulang dirinya di setiap frame: pil menu aktif ikut memanjang dan
             labelnya membungkus, persis yang membuat gerakannya terasa patah. */}
         <div className={cn("flex h-full flex-col", ciut ? "w-16" : "w-64")}>
+          {/* Lonceng di kiri dan tombol ciut di kanan. Saat diciutkan keduanya
+              ditumpuk dan tombol ciut tetap teratas seperti biasa. Urutannya
+              di DOM ikut ditukar (bukan sekadar CSS) supaya urutan Tab papan
+              ketik sama dengan yang terlihat. */}
           <div
-            className={cn("flex shrink-0 px-3 pt-3 pb-1", ciut ? "justify-center" : "justify-end")}
+            className={cn(
+              "flex shrink-0 px-3 pt-3 pb-1",
+              ciut ? "flex-col items-center gap-1" : "items-center justify-between",
+            )}
           >
+            {ciut ? null : <TombolPemberitahuan letak="sidebar" />}
             <button
               type="button"
               onClick={ubahCiut}
@@ -257,6 +300,7 @@ export function Shell({
                 <PanelLeftClose className="h-4.5 w-4.5" aria-hidden />
               )}
             </button>
+            {ciut ? <TombolPemberitahuan letak="sidebar" /> : null}
           </div>
           {isiSidebar(ciut)}
         </div>
@@ -298,9 +342,12 @@ export function Shell({
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-sm font-semibold text-brand-700">SIKSI</span>
-          <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">
-            {peran}
-          </span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <TombolPemberitahuan letak="kepala" />
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">
+              {peran}
+            </span>
+          </div>
         </header>
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>

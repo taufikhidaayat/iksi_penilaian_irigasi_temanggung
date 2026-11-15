@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
-import { AlertCircle, Trash2 } from "lucide-react";
+import { AlertCircle, ExternalLink, MapPinned, Trash2 } from "lucide-react";
 
 import { Centang, Input, Label, Pemuat, Pilihan, Tombol } from "@/components/ui";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,11 +13,16 @@ import {
   JENIS_ASET,
   URUTAN_JENIS,
   type JenisAsetResmi,
+  type RincianAset,
+  rincianAset,
+  rincianGis,
   sebutanAset,
   segmenGolongan,
   uraikanKode,
 } from "@/lib/aset";
 import type { BarisAset } from "@/lib/data/aset";
+import type { JenisAset } from "@/lib/supabase/types";
+import { cn, formatPanjang } from "@/lib/utils";
 
 import { type MuatanAset, hapusAset, simpanAset, tambahAset } from "@/app/(app)/aset/actions";
 
@@ -65,6 +70,17 @@ export function DialogAset({
 
   const set = <K extends keyof MuatanAset>(k: K, v: MuatanAset[K]) =>
     setForm((s) => ({ ...s, [k]: v }));
+
+  // Data dari berkas GIS, sama persis dengan yang dilihat petugas di form
+  // penilaian. Panjang saluran punya kolomnya sendiri, jadi disisipkan di sini.
+  const barisGis: RincianAset[] = aset?.nama_bang
+    ? [
+        ...rincianGis(aset, aset.jenis as JenisAset),
+        ...(aset.jenis === "saluran" && aset.panjang !== null
+          ? [{ label: "Panjang", nilai: formatPanjang(aset.panjang) }]
+          : []),
+      ]
+    : [];
 
   const info = JENIS_ASET[form.jenis as JenisAsetResmi];
   const uraian = useMemo(() => uraikanKode(String(form.kode ?? "")), [form.kode]);
@@ -117,13 +133,22 @@ export function DialogAset({
       lebar="max-w-2xl"
     >
       <div className="space-y-4">
-        {aset?.perlu_tinjau && aset.alasan_tinjau ? (
-          <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset">
-            <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden />
-            <span>
-              <strong>Perlu ditinjau:</strong> {aset.alasan_tinjau}
-            </span>
-          </p>
+        {aset?.perlu_tinjau && aset.alasan_tinjau ? <PeringatanTinjau alasan={aset.alasan_tinjau} /> : null}
+
+        {/* Data dari berkas GIS Dinas ditampilkan apa adanya dan tidak ikut
+            disunting di form ini: sumbernya berkas Excel, dan isinya diganti
+            lagi setiap `npm run ganti-aset-gis` dijalankan. */}
+        {aset && barisGis.length > 0 ? (
+          <section className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-3">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <MapPinned className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+              Dari berkas GIS Dinas
+              {aset.no_gis !== null ? (
+                <span className="font-normal text-slate-500">· baris No. {aset.no_gis}</span>
+              ) : null}
+            </p>
+            <DaftarRincian rincian={barisGis} />
+          </section>
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -184,17 +209,10 @@ export function DialogAset({
             Nomor ini tidak unik, jadi jangan dipakai sebagai satu-satunya pembeda antar bangunan.
           </p>
           {uraian ? (
-            <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-              {uraian.map((u, i) => (
-                <div key={i} className="rounded-md bg-slate-50 px-2 py-1.5 text-center">
-                  <p className="font-mono text-xs font-medium text-slate-700">{u.segmen}</p>
-                  <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{u.arti}</p>
-                </div>
-              ))}
-            </div>
+            <UraianNomor uraian={uraian} className="mt-2" />
           ) : form.kode ? (
             <p className="mt-1.5 text-xs text-amber-700">
-              Format belum baku — seharusnya 6 bagian dipisah titik.
+              Format belum baku, seharusnya 6 bagian dipisah titik.
             </p>
           ) : null}
         </div>
@@ -206,7 +224,7 @@ export function DialogAset({
             value={String(form.diId ?? "")}
             onChange={(e) => set("diId", e.target.value)}
           >
-            <option value="">— belum ditautkan —</option>
+            <option value="">Belum ditautkan</option>
             {daftarDi.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.nama} ({d.kode})
@@ -216,7 +234,7 @@ export function DialogAset({
           {aset?.nama_di_buku && !aset.di_id ? (
             <p className="mt-1.5 text-xs text-slate-500">
               Di buku tertulis <strong>{aset.nama_di_buku}</strong>
-              {aset.kode_di_buku ? ` (kode ${aset.kode_di_buku})` : ""} — pilih padanannya di atas.
+              {aset.kode_di_buku ? ` (kode ${aset.kode_di_buku})` : ""}. Pilih padanannya di atas.
             </p>
           ) : null}
         </div>
@@ -327,5 +345,131 @@ export function DialogAset({
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * Rincian satu aset tanpa form, untuk petugas UPT.
+ *
+ * Register aset hanya diubah Administrator (migrasi 0026). Isinya disusun
+ * `rincianAset()`, jadi sama persis dengan kartu bangunan di form penilaian,
+ * termasuk keping kosong yang tetap tampil dengan penanda.
+ */
+export function DialogDetailAset({
+  aset,
+  buka,
+  onTutup,
+}: {
+  aset: BarisAset;
+  buka: boolean;
+  onTutup: () => void;
+}) {
+  const rincian: RincianAset[] = [
+    ...rincianAset(aset, aset.jenis as JenisAset),
+    aset.diNama
+      ? { label: "Daerah Irigasi", nilai: aset.diKode ? `${aset.diNama} (${aset.diKode})` : aset.diNama }
+      : { label: "Daerah Irigasi", nilai: "belum ditautkan", kosong: true },
+    ...(aset.tahun !== null ? [{ label: "Tahun bangun", nilai: String(aset.tahun) }] : []),
+  ];
+  const uraian = uraikanKode(aset.kode);
+
+  return (
+    <Dialog buka={buka} onTutup={onTutup} judul="Detail Aset" deskripsi={sebutanAset(aset)} lebar="max-w-2xl">
+      <div className="space-y-4">
+        {aset.perlu_tinjau && aset.alasan_tinjau ? <PeringatanTinjau alasan={aset.alasan_tinjau} /> : null}
+
+        <DaftarRincian
+          rincian={rincian}
+          className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-3"
+        />
+
+        {uraian ? (
+          <div>
+            <p className="mb-1.5 text-[10px] tracking-wide text-slate-500 uppercase">Arti nomor aset</p>
+            <UraianNomor uraian={uraian} />
+          </div>
+        ) : null}
+
+        {aset.catatan ? (
+          <div>
+            <p className="text-[10px] tracking-wide text-slate-500 uppercase">Catatan</p>
+            <p className="mt-0.5 text-xs whitespace-pre-line text-slate-700">{aset.catatan}</p>
+          </div>
+        ) : null}
+
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p className="text-xs text-slate-500">Bila ada data yang keliru, sampaikan ke Administrator.</p>
+          <Tombol varian="garis" onClick={onTutup}>
+            Tutup
+          </Tombol>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function PeringatanTinjau({ alasan }: { alasan: string }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset">
+      <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden />
+      <span>
+        <strong>Perlu ditinjau:</strong> {alasan}
+      </span>
+    </p>
+  );
+}
+
+/** Baris hasil `rincianAset()` atau `rincianGis()`, berikut tautan petanya. */
+function DaftarRincian({ rincian, className }: { rincian: RincianAset[]; className?: string }) {
+  return (
+    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3", className)}>
+      {rincian.map((r) => (
+        <div key={r.label} className="min-w-0">
+          <dt className="text-[10px] tracking-wide text-slate-500 uppercase">{r.label}</dt>
+          <dd
+            className={cn(
+              "truncate text-xs",
+              r.kosong ? "text-amber-700 italic" : "text-slate-700",
+              (r.label === "Nomor aset" || r.label === "Kode bangunan") && !r.kosong && "font-mono",
+            )}
+            title={r.judul ? `${r.nilai}\n${r.judul}` : r.nilai}
+          >
+            {r.tautan ? (
+              <a
+                href={r.tautan}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1 text-brand-700 hover:underline"
+              >
+                <span className="truncate tabular-nums">{r.nilai}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+              </a>
+            ) : (
+              r.nilai
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Keenam segmen nomor aset beserta artinya, hasil `uraikanKode()`. */
+function UraianNomor({
+  uraian,
+  className,
+}: {
+  uraian: { segmen: string; arti: string }[];
+  className?: string;
+}) {
+  return (
+    <div className={cn("grid grid-cols-3 gap-1.5 sm:grid-cols-6", className)}>
+      {uraian.map((u, i) => (
+        <div key={i} className="rounded-md bg-slate-50 px-2 py-1.5 text-center">
+          <p className="font-mono text-xs font-medium text-slate-700">{u.segmen}</p>
+          <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{u.arti}</p>
+        </div>
+      ))}
+    </div>
   );
 }

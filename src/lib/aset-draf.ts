@@ -7,7 +7,14 @@ import type { JenisAset } from "@/lib/supabase/types";
  * satu .dbf. Berbeda dari menu Aset Irigasi yang bersumber dari Buku Aset, draf
  * ini belum terverifikasi dan SENGAJA tidak bertahun: dipakai sebagai bahan
  * pembanding, bukan sumber resmi. Karena itu hanya admin yang bisa membukanya.
+ *
+ * Sejak November 2026 tiap jenis juga membawa empat kolom dari berkas GIS
+ * terbaru di `data/aset-draf-baru/` (Nomor DI, Nama DI, UPT, Nama Bang),
+ * dipadukan oleh `scripts/padukan-draf-baru.mjs`. Isi draf lama tidak diganti.
  */
+
+/** Kunci `data` yang memuat nomor D.I. hasil koreksi, di semua jenis draf. */
+export const KOLOM_NOMOR_DI = "Nomor DI";
 
 /** Urutan kartu pada halaman daftar; mengikuti penomoran berkas drafnya. */
 export const JENIS_DRAF: JenisAset[] = [
@@ -71,26 +78,29 @@ export function selDraf(nilai: string | number | boolean | null | undefined): st
  * Padanannya per kolom:
  *
  *     Aset Irigasi        Draf
- *     nomenklatur    ->   NUM / nomenk / noment
+ *     nomenklatur    ->   NUM / nomenk / noment, dan Nama Bang
  *     nama           ->   Keterangan / Nama_sal / NAMA_SALUR
- *     nama_di_buku   ->   LAYER / NAME / NAMA DI
+ *     nama_di_buku   ->   LAYER / NAME / NAMA DI, dan Nama DI
  *     desa           ->   DESA        (hanya yang punya)
  *     kecamatan      ->   KECAMATAN   (hanya yang punya)
  *     kode           ->   kolom tabel `kode`
  *     kode_buku      ->   kolom tabel `kode_draf`
  *
+ * Nama Bang dan Nama DI datang dari berkas GIS terbaru. Nama lama tetap ikut
+ * dicari, supaya petugas yang memegang berkas lama tetap menemukan barisnya.
+ *
  * Nama kolomnya diambil apa adanya dari judul kolom berkas sumber, termasuk
  * singkatan yang ganjil seperti `noment` dan `NAMA_SALUR`.
  */
 export const KOLOM_CARI: Partial<Record<JenisAset, string[]>> = {
-  bendung_baru: ["LAYER", "Keterangan", "NUM", "DESA", "KECAMATAN"],
-  saluran: ["NAME", "Nama_sal", "NUM"],
-  sadap: ["LAYER", "Keterangan", "nomenk", "NUM"],
-  saluran_pelimpah: ["LAYER", "Keterangan", "nomenk", "NUM"],
-  terjunan: ["LAYER", "Keterangan", "NUM"],
-  talang: ["LAYER", "Keterangan", "noment", "NUM"],
-  gorong_gorong: ["LAYER", "Keterangan", "NUM"],
-  tanah_saluran: ["NAMA DI", "NAMA_SALUR", "DESA", "KECAMATAN"],
+  bendung_baru: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM", "DESA", "KECAMATAN"],
+  saluran: ["Nama Bang", "Nama DI", "NAME", "Nama_sal", "NUM"],
+  sadap: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "nomenk", "NUM"],
+  saluran_pelimpah: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "nomenk", "NUM"],
+  terjunan: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM"],
+  talang: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "noment", "NUM"],
+  gorong_gorong: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM"],
+  tanah_saluran: ["Nama DI", "NAMA DI", "NAMA_SALUR", "DESA", "KECAMATAN"],
 };
 
 /**
@@ -106,29 +116,36 @@ export const KOLOM_CARI: Partial<Record<JenisAset, string[]>> = {
 export const KODE_DRAF_TAK_DICARI: JenisAset[] = ["bendung_baru"];
 
 /**
- * Kolom yang memuat nomor D.I. sebagai angka tersendiri.
+ * Kata kunci yang berupa kode D.I., mis. "0001", "538". Maksimal 4 digit.
  *
- * Menggantikan peran segmen ke-4 nomor buku bagi jenis yang nomornya tidak
- * bisa dipercaya. Petugas terbiasa mengetik kode D.I. 4 digit ("0001"), jadi
- * angka itu dicocokkan ke sini setelah angka nolnya di depan dibuang.
+ * Dicocokkan PERSIS ke kolom Nomor DI setelah angka nol di depannya dibuang,
+ * menggantikan peran segmen ke-4 nomor buku yang tidak bisa dipercaya.
+ * Petugas terbiasa mengetik kode D.I. 4 digit ("0001").
  */
-export const KOLOM_NOMOR_DI: Partial<Record<JenisAset, string>> = {
-  bendung_baru: "Nomer DI",
-  tanah_saluran: "Nomer DI",
-};
-
-/** Kata kunci yang berupa kode D.I., mis. "0001", "538". Maksimal 4 digit. */
 export const ADALAH_KODE_DI = (kata: string): boolean => /^\d{1,4}$/.test(kata);
+
+const CATATAN_KOLOM_BARU =
+  "Kolom Nomor DI, Nama DI, UPT, dan Nama Bang diambil dari berkas GIS terbaru yang " +
+  'sudah dibetulkan Dinas (November 2026). Isi "-" berarti barisnya tidak ada di ' +
+  "berkas terbaru, atau di berkas itu belum ber-D.I.";
 
 /**
  * Catatan singkat per jenis draf, ditampilkan sebagai info di halaman
  * detailnya. Bukan pengulangan `keterangan` pada `JENIS_ASET` (itu bicara
- * soal fungsi bangunannya) — ini khusus buat kejanggalan angka yang kalau
- * dibiarkan tanpa penjelasan bikin orang mengira ada yang salah hitung.
+ * soal fungsi bangunannya). Isinya asal-usul kolom baru, dan kejanggalan angka
+ * yang kalau dibiarkan tanpa penjelasan bikin orang mengira ada salah hitung.
  */
 export const CATATAN_DRAF: Partial<Record<JenisAset, string>> = {
   bendung_baru:
-    "575 dari 577 D.I. punya bendung di berkas ini. D.I. 241 Sipelus Kandangan " +
-    "berbagi satu bendung dengan D.I. 240, dan D.I. 161 Sidodadi tidak punya " +
-    "bendung tercatat di berkas ini.",
+    `${CATATAN_KOLOM_BARU} 576 dari 577 D.I. punya bendung; D.I. 241 Sipelus ` +
+    "Kandangan berbagi satu bendung dengan D.I. 240.",
+  saluran: `${CATATAN_KOLOM_BARU} Kolom Bahan Konstruksi juga dari berkas terbaru.`,
+  sadap: CATATAN_KOLOM_BARU,
+  saluran_pelimpah: CATATAN_KOLOM_BARU,
+  terjunan: CATATAN_KOLOM_BARU,
+  talang: CATATAN_KOLOM_BARU,
+  gorong_gorong: CATATAN_KOLOM_BARU,
+  tanah_saluran:
+    "Berkas GIS terbaru tidak memuat tanah saluran. Nomor DI diambil dari kolom " +
+    "Nomer DI berkas ini, lalu Nama DI dan UPT dicocokkan dari nomor itu.",
 };

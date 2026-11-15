@@ -8,6 +8,8 @@
  *   - pengguna yang sudah masuk bisa membaca data referensi
  *   - UPT hanya melihat penilaian wilayahnya sendiri
  *   - UPT tidak bisa membuat penilaian untuk D.I. milik UPT lain
+ *   - UPT hanya membaca register aset, tidak bisa menambah atau mengubahnya,
+ *     di wilayahnya sendiri sekalipun (migrasi 0026)
  *   - admin melihat semuanya
  *
  * Seluruh data uji dihapus lagi di akhir.
@@ -56,6 +58,8 @@ const admin = createClient(url, secret, {
 });
 
 const SANDI = "UjiCoba#2026!";
+/** Ditulis ke `aset.catatan` baris uji, supaya pembersihannya tidak menyentuh aset lain. */
+const PENANDA_ASET = `uji-koneksi ${Date.now()}`;
 const bikinEmail = (t) => `uji-${t}-${Date.now()}@iksi-test.local`;
 const dibuat = [];
 
@@ -84,7 +88,7 @@ try {
   console.log("\nPengunjung anonim (belum masuk)");
   {
     const sb = createClient(url, anon, { auth: { persistSession: false } });
-    for (const tabel of ["upt", "daerah_irigasi", "indikator", "penilaian"]) {
+    for (const tabel of ["upt", "daerah_irigasi", "indikator", "penilaian", "aset"]) {
       const { data, error } = await sb.from(tabel).select("*").limit(1);
       if (error || (data && data.length === 0)) ok(`${tabel.padEnd(15)} tertutup`);
       else no(`BOCOR: anonim membaca ${data.length} baris dari ${tabel}`);
@@ -189,6 +193,49 @@ try {
   if (dilihatSendiri?.length === 1) ok("UPT Ngadirejo melihat penilaiannya sendiri");
   else no(`Ngadirejo melihat ${dilihatSendiri?.length} penilaian, seharusnya 1`);
 
+  /* ------------------------------ register aset: UPT hanya membaca */
+  console.log("\nRegister aset (petugas UPT hanya membaca)");
+  {
+    const { count: cSemua } = await admin.from("aset").select("*", { count: "exact", head: true });
+    const { count: cUpt } = await sb1.from("aset").select("*", { count: "exact", head: true });
+    if (cUpt === cSemua) ok(`UPT bisa membaca seluruh ${cSemua} aset`);
+    else no(`UPT membaca ${cUpt} dari ${cSemua} aset`);
+
+    // Sengaja aset di wilayah UPT ini sendiri: sebelum migrasi 0026, justru
+    // aset seperti inilah yang boleh diubah petugas.
+    const { data: asetSendiri, error: eCari } = await admin
+      .from("aset")
+      .select("id, catatan, daerah_irigasi!inner(upt_id)")
+      .eq("daerah_irigasi.upt_id", uptNgadirejo)
+      .limit(1)
+      .single();
+    if (eCari) throw new Error(`tidak menemukan aset wilayah Ngadirejo: ${eCari.message}`);
+
+    // Diisi nilai yang sama dengan isinya sekarang, jadi kalaupun bocor tidak
+    // ada data yang berubah. UPDATE yang ditolak RLS tidak bergalat, hanya
+    // 0 baris yang kena; galat apa pun berarti ada yang lain yang rusak.
+    const { data: diubah, error: eUbah } = await sb1
+      .from("aset")
+      .update({ catatan: asetSendiri.catatan })
+      .eq("id", asetSendiri.id)
+      .select("id");
+    if (eUbah) no(`mengubah aset gagal karena hal lain: ${eUbah.message}`);
+    else if (diubah.length === 0) ok("UPT DITOLAK mengubah aset, di wilayahnya sendiri sekalipun");
+    else no("BOCOR: UPT bisa mengubah aset");
+
+    // Ditolaknya harus oleh RLS (42501). Galat lain, mis. kolom wajib yang
+    // kosong, akan membuat uji ini lulus tanpa membuktikan apa pun.
+    const { error: eTambah } = await sb1.from("aset").insert({
+      jenis: "bendung",
+      nama: "Aset uji RLS",
+      di_id: diNgadirejo.id,
+      catatan: PENANDA_ASET,
+    });
+    if (eTambah?.code === "42501") ok("UPT DITOLAK menambah aset");
+    else if (eTambah) no(`menambah aset gagal karena hal lain: ${eTambah.message}`);
+    else no("BOCOR: UPT bisa menambah aset");
+  }
+
   /* ------------------------------------------------------------ admin */
   console.log("\nAdministrator");
   const sbAdmin = await masuk(uAdmin.email);
@@ -208,6 +255,8 @@ try {
   no(e.message);
 } finally {
   console.log("\nMembersihkan data uji…");
+  // Hanya terisi bila uji "UPT DITOLAK menambah aset" gagal.
+  await admin.from("aset").delete().eq("catatan", PENANDA_ASET);
   for (const id of dibuat) {
     await admin.auth.admin.deleteUser(id);
   }

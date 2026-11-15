@@ -4,6 +4,19 @@ import {
   KOLOM_CARI,
   KOLOM_NOMOR_DI,
 } from "@/lib/aset-draf";
+
+/*
+ * Urutan tampil draf, sama untuk tabel dan Ekspor Excel:
+ *
+ *   1. nomor D.I. dari kecil ke besar (`nomor_di`, angka dari kolom Nomor DI);
+ *      baris yang belum ber-D.I. paling bawah;
+ *   2. di dalam satu D.I., urutan baris berkas GIS terbaru dari Dinas
+ *      (`urutan`), umumnya per nama bangunan: Sd.Abk.01, Sd.Abk.02, ...;
+ *   3. sisanya menurut baris di berkas asalnya (`baris_ke`).
+ *
+ * Diurutkan Postgres lewat kolom angka, bukan `data->>'Nomor DI'`: sebagai teks,
+ * D.I. 10 akan jatuh sebelum D.I. 2. Lihat migrasi 0023.
+ */
 import { cabangJsonb, cabangJsonbSama, cabangKolom } from "@/lib/cari";
 import { createClient } from "@/lib/supabase/server";
 import type { AsetDraf, AsetDrafBerkas, JenisAset } from "@/lib/supabase/types";
@@ -106,13 +119,12 @@ export async function ambilDaftarDraf(f: FilterDraf): Promise<HasilDraf> {
 
       if (!KODE_DRAF_TAK_DICARI.includes(f.jenis)) cabang.push(cabangKolom("kode_draf", cari));
 
-      // Kode D.I. 4 digit dicocokkan ke kolom nomor D.I. Di menu Aset Irigasi
-      // kata kunci ini mengenai segmen ke-4 `kode_buku`; jenis yang nomor
-      // bukunya tidak bisa dipercaya memakai kolom nomor D.I. sebagai gantinya,
-      // supaya "0001" tetap berarti D.I. 1 di kedua menu.
-      const kolomDi = KOLOM_NOMOR_DI[f.jenis];
-      if (kolomDi && ADALAH_KODE_DI(cari)) {
-        cabang.push(cabangJsonbSama("data", kolomDi, String(Number(cari))));
+      // Kode D.I. 4 digit dicocokkan ke kolom Nomor DI. Di menu Aset Irigasi
+      // kata kunci ini mengenai segmen ke-4 `kode_buku`; di sini nomor D.I.
+      // hasil koreksi dipakai sebagai gantinya, supaya "0001" tetap berarti
+      // D.I. 1 di kedua menu.
+      if (ADALAH_KODE_DI(cari)) {
+        cabang.push(cabangJsonbSama("data", KOLOM_NOMOR_DI, String(Number(cari))));
       }
 
       q = q.or(cabang.join(","));
@@ -126,6 +138,8 @@ export async function ambilDaftarDraf(f: FilterDraf): Promise<HasilDraf> {
 
   const dari = (f.halaman - 1) * f.perHalaman;
   const { data, count } = await q
+    .order("nomor_di", { ascending: true, nullsFirst: false })
+    .order("urutan", { ascending: true, nullsFirst: false })
     .order("baris_ke", { ascending: true })
     .range(dari, dari + f.perHalaman - 1);
 
@@ -150,6 +164,8 @@ export async function ambilSemuaDraf(jenis: JenisAset): Promise<AsetDraf[]> {
       .from("aset_draf")
       .select("*", hitung ? { count: "exact" } : undefined)
       .eq("jenis", jenis)
+      .order("nomor_di", { ascending: true, nullsFirst: false })
+      .order("urutan", { ascending: true, nullsFirst: false })
       .order("baris_ke", { ascending: true })
       .range(dari, sampai),
   );

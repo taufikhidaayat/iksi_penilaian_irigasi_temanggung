@@ -1,11 +1,9 @@
 import Link from "next/link";
 
-import { FileDown } from "lucide-react";
-
 import { FilterPeriode } from "@/components/layout/filter-periode";
 import { KepalaHalaman } from "@/components/layout/kepala-halaman";
 import { TabelRekap } from "@/components/rekap/tabel-rekap";
-import { Kartu, KartuIsi, Lencana, Tombol } from "@/components/ui";
+import { IkonExcel, Kartu, KartuIsi, Lencana, Tombol } from "@/components/ui";
 import { ambilSesi } from "@/lib/auth";
 import { ambilRekap } from "@/lib/data/rekap";
 import { INFO_KATEGORI_IKSI, kategoriIksi } from "@/lib/iksi/scoring";
@@ -46,10 +44,12 @@ export default async function HalamanRekap({ searchParams }: PageProps<"/rekap">
           <>
             {sesi.isAdmin && daftarUpt ? <PilihUpt daftar={daftarUpt} terpilih={uptParam} /> : null}
             <FilterPeriode tahun={tahun} triwulan={triwulan} />
+            {/* Hijau Excel, sama dengan tombol Unduh Excel yang dituju: jalan
+                ke berkas .xlsx-nya berawal dari tombol ini. */}
             <Link href={`/ekspor?${paramEkspor}`}>
-              <Tombol>
-                <FileDown className="h-4 w-4" />
-                Ekspor
+              <Tombol varian="excel">
+                <IkonExcel />
+                Ekspor Excel
               </Tombol>
             </Link>
           </>
@@ -99,11 +99,7 @@ export default async function HalamanRekap({ searchParams }: PageProps<"/rekap">
 
       <Kartu>
         <KartuIsi>
-          <TabelRekap
-            baris={rekap.baris}
-            total={rekap.total}
-            tampilUpt={sesi.isAdmin && uptId === null}
-          />
+          <TabelRekap baris={rekap.baris} total={rekap.total} />
         </KartuIsi>
       </Kartu>
     </>

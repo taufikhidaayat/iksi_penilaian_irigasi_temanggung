@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { Boxes, ChevronDown, Info } from "lucide-react";
 
-import { JENIS_ASET, urutanJenis, letakAset, ruasAset } from "@/lib/aset";
-import type { JenisAset } from "@/lib/supabase/types";
+import { JENIS_ASET, pengenalAset, urutanJenis, letakAset, ruasAset } from "@/lib/aset";
+import type { AtributAset, JenisAset } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
 export interface AsetRingkas {
@@ -24,6 +24,10 @@ export interface AsetRingkas {
   /** Nama D.I. sebagaimana tertulis di buku, untuk memergoki salah tautan. */
   nama_di_buku: string | null;
   perlu_tinjau: boolean;
+  /** Kode bangunan dari berkas GIS Dinas, mis. "Sd.Abk.01". Pengenal utama. */
+  nama_bang: string | null;
+  /** Ukuran, bahan, dan koordinat dari berkas GIS. */
+  atribut: AtributAset | null;
 }
 
 export interface KelompokAset {
@@ -57,7 +61,7 @@ export function PanelAsetDi({
       <div className="flex items-start gap-2.5 rounded-lg bg-slate-50 px-3.5 py-3 text-xs text-slate-600">
         <Info className="mt-px h-4 w-4 shrink-0 text-slate-400" aria-hidden />
         <span>
-          Belum ada data aset untuk D.I. ini. Register aset bisa dilengkapi di menu{" "}
+          Belum ada data aset untuk D.I. ini. Register aset dilengkapi Administrator lewat menu{" "}
           <strong>Aset Irigasi</strong>.
         </span>
       </div>
@@ -119,12 +123,13 @@ export function PanelAsetDi({
             {(urut.find((k) => k.jenis === terbuka)?.daftar ?? []).map((a) => {
               const ruas = ruasAset(a);
               const letak = letakAset(a);
+              const pengenal = pengenalAset(a);
               return (
                 <li key={a.id} className="px-3 py-1.5 text-xs">
                   <div className="flex items-baseline gap-2">
-                    {a.nomenklatur ? (
+                    {pengenal ? (
                       <code className="shrink-0 rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-brand-700">
-                        {a.nomenklatur}
+                        {pengenal}
                       </code>
                     ) : null}
                     <span className="min-w-0 flex-1 truncate text-slate-700">{a.nama}</span>

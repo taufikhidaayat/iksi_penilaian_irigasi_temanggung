@@ -157,9 +157,25 @@ export type Aset = {
   perlu_tinjau: boolean;
   alasan_tinjau: string | null;
   catatan: string | null;
+  /**
+   * Kode bangunan dari berkas GIS Dinas (kolom "Nama Bang"), mis. "Sd.Abk.01".
+   * Untuk bendung isinya nama bendung. Pengenal utama di form penilaian;
+   * sistem tidak membentuk kode sendiri. Lihat migrasi 0025.
+   */
+  nama_bang: string | null;
+  /** Nomor baris (kolom "No.") di berkas GIS terbaru untuk jenis ini. */
+  no_gis: number | null;
+  /** Ukuran, bahan, dan koordinat dari berkas GIS; kuncinya judul kolom berkas. */
+  atribut: AtributAset | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Isi `aset.atribut`: satu baris berkas GIS tanpa kolom identitasnya. */
+export type AtributAset = Record<string, string | number | null>;
+
+/** Kolom aset yang hanya diisi skrip `ganti-aset-gis`, tidak wajib saat menambah aset. */
+type KolomAsetGis = "nama_bang" | "no_gis" | "atribut";
 
 /** Satu berkas draf: metadata kolom, dipakai untuk menyusun ulang saat ekspor. */
 export type AsetDrafBerkas = {
@@ -185,6 +201,15 @@ export type AsetDraf = {
   di_id: number | null;
   data: Record<string, string | number | boolean | null>;
   teks_cari: string;
+  /**
+   * Angka dari `data["Nomor DI"]`, dihitung Postgres sendiri (migrasi 0023).
+   * Kunci urutan tampil; tidak bisa ditulis.
+   */
+  nomor_di: number | null;
+  /** Nomor baris di berkas GIS terbaru; urutan kedua di dalam satu D.I. */
+  urutan: number | null;
+  /** true bila baris ini hanya ada di berkas GIS terbaru dan ditambahkan skrip padukan. */
+  dari_berkas_baru: boolean;
   /** true bila baris ini ditambah/diubah manual di aplikasi, bukan apa adanya dari impor GIS. */
   diedit_manual: boolean;
   diubah_oleh: string | null;
@@ -204,8 +229,13 @@ type SisipPenilaian = Omit<
 > &
   Partial<Pick<Penilaian, "id" | "status" | "kantong_lumpur">>;
 
-type SisipAsetDraf = Omit<AsetDraf, "id" | "diedit_manual" | "diubah_oleh" | "diubah_pada"> &
-  Partial<Pick<AsetDraf, "diedit_manual" | "diubah_oleh" | "diubah_pada">>;
+type SisipAsetDraf = Omit<
+  AsetDraf,
+  "id" | "nomor_di" | "urutan" | "dari_berkas_baru" | "diedit_manual" | "diubah_oleh" | "diubah_pada"
+> &
+  Partial<
+    Pick<AsetDraf, "urutan" | "dari_berkas_baru" | "diedit_manual" | "diubah_oleh" | "diubah_pada">
+  >;
 
 export interface Database {
   public: {
@@ -217,7 +247,10 @@ export interface Database {
       penilaian_nilai: Tabel<PenilaianNilai, PenilaianNilai>;
       penilaian_aset_nilai: Tabel<PenilaianAsetNilai, PenilaianAsetNilai>;
       areal_terdampak: Tabel<ArealTerdampak, ArealTerdampak>;
-      aset: Tabel<Aset, Omit<Aset, "id" | "created_at" | "updated_at">>;
+      aset: Tabel<
+        Aset,
+        Omit<Aset, "id" | "created_at" | "updated_at" | KolomAsetGis> & Partial<Pick<Aset, KolomAsetGis>>
+      >;
       aset_draf_berkas: Tabel<AsetDrafBerkas, AsetDrafBerkas>;
       aset_draf: Tabel<AsetDraf, SisipAsetDraf>;
     };
@@ -264,6 +297,16 @@ export interface Database {
           disalin: number;
           sudah_ada: number;
           tanpa_sumber: number;
+        }[];
+      };
+      periode_terisi: {
+        Args: {
+          p_upt_id: number | null;
+        };
+        Returns: {
+          tahun: number;
+          triwulan: PeriodeTriwulan;
+          jumlah: number;
         }[];
       };
     };

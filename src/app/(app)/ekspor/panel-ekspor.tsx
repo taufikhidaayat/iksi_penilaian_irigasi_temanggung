@@ -195,7 +195,9 @@ export function PanelEkspor({
             Berkas mengikuti template <IkonExcel className="inline h-3 w-3 text-excel-600" />{" "}
             <em>&ldquo;9 - Areal Terdampak dan IKSI&rdquo;</em>: merge header, penomoran kolom,
             format akuntansi, baris Total (luas dijumlah, skor dirata-rata), catatan kriteria, dan
-            blok tanda tangan.
+            blok tanda tangan. Ditambah kolom <strong>No. DI</strong> di sebelah No. dan kolom{" "}
+            <strong>UPT Regional</strong> setelah nama D.I., supaya siapa pun yang membaca berkasnya
+            tahu nomor dan UPT tiap D.I.
           </span>
         </p>
       </KartuIsi>

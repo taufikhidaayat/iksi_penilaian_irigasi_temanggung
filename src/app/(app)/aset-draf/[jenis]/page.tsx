@@ -11,8 +11,7 @@ import { JENIS_ASET } from "@/lib/aset";
 import { CATATAN_DRAF, adalahJenisDraf } from "@/lib/aset-draf";
 import { ambilSesiAdmin } from "@/lib/auth";
 import { ambilDaftarDraf, ambilSatuBerkasDraf } from "@/lib/data/aset-draf";
-
-const PER_HALAMAN = 50;
+import { bacaPerHalaman } from "@/lib/paginasi";
 
 function satu(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
@@ -26,7 +25,8 @@ export default async function HalamanDrafJenis({
   if (!adalahJenisDraf(jenis)) notFound();
 
   const cari = satu(sp.cari);
-  const halaman = Math.max(1, Number(satu(sp.hal)) || 1);
+  const halaman = Math.max(1, Math.trunc(Number(satu(sp.hal))) || 1);
+  const perHalaman = bacaPerHalaman(satu(sp.per));
 
   // Ketiganya diambil bersamaan. Mengambil data sebelum pemeriksaan admin
   // selesai tetap aman: tabel draf dijaga RLS khusus admin, dan halaman tidak
@@ -34,7 +34,7 @@ export default async function HalamanDrafJenis({
   const [, berkas, hasil] = await Promise.all([
     ambilSesiAdmin(),
     ambilSatuBerkasDraf(jenis),
-    ambilDaftarDraf({ jenis, cari, halaman, perHalaman: PER_HALAMAN }),
+    ambilDaftarDraf({ jenis, cari, halaman, perHalaman }),
   ]);
   if (!berkas) notFound();
   const info = JENIS_ASET[jenis];
@@ -72,6 +72,7 @@ export default async function HalamanDrafJenis({
         kolom={berkas.kolom}
         kolomKode={berkas.kolom_kode}
         total={hasil.total}
+        jumlahBaris={berkas.jumlah_baris}
         halaman={hasil.halaman}
         perHalaman={hasil.perHalaman}
         cari={cari}

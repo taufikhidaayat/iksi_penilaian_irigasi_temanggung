@@ -29,6 +29,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { segarkanPemberitahuan } from "@/components/layout/pemberitahuan";
 import { BilahProgres, Kartu, KartuIsi, KartuJudul, KartuKepala, Lencana, Pilihan, Tombol } from "@/components/ui";
 import { JENIS_ASET } from "@/lib/aset";
 import { useKonfirmasi } from "@/components/ui/konfirmasi";
@@ -588,7 +589,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
 
     const setuju = await konfirmasi({
       judul: "Ajukan penilaian ini?",
-      pesan: `${di.nama} — ${penilaian.triwulan} ${penilaian.tahun}. Nilai IKSI ${formatAngka(skor.total, 2)} (${INFO_KATEGORI_IKSI[kategori].label}).`,
+      pesan: `${di.nama} · ${penilaian.triwulan} ${penilaian.tahun}. Nilai IKSI ${formatAngka(skor.total, 2)} (${INFO_KATEGORI_IKSI[kategori].label}).`,
       catatan:
         "Setelah diajukan, penilaian terkunci dan hanya bisa diubah lagi bila Administrator mengembalikannya untuk revisi." +
         catatanCakupan,
@@ -608,6 +609,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       perluSegarkan.current = false;
       setPesan({ jenis: "ok", teks: "Penilaian berhasil diajukan." });
       toast.sukses("Penilaian diajukan", "Menunggu verifikasi Administrator.");
+      segarkanPemberitahuan();
     } else {
       setPesan({ jenis: "galat", teks: hasil.pesan ?? "Gagal mengajukan." });
       toast.galat("Gagal mengajukan", hasil.pesan);
@@ -617,7 +619,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
   async function setujui() {
     const setuju = await konfirmasi({
       judul: "Setujui penilaian ini?",
-      pesan: `${di.nama} — nilai IKSI ${formatAngka(skor.total, 2)} (${INFO_KATEGORI_IKSI[kategori].label}).`,
+      pesan: `${di.nama}, nilai IKSI ${formatAngka(skor.total, 2)} (${INFO_KATEGORI_IKSI[kategori].label}).`,
       catatan: "Setelah disetujui, penilaian masuk rekapitulasi dan ikut terekspor.",
       tombolYa: "Ya, setujui",
       nada: "biasa",
@@ -627,8 +629,10 @@ export function FormPenilaian(props: FormPenilaianProps) {
     setMenyimpan(true);
     const hasil = await props.onSetujui();
     setMenyimpan(false);
-    if (hasil.ok) toast.sukses("Penilaian disetujui", `${di.nama} masuk rekapitulasi.`);
-    else toast.galat("Gagal menyetujui", hasil.pesan);
+    if (hasil.ok) {
+      toast.sukses("Penilaian disetujui", `${di.nama} masuk rekapitulasi.`);
+      segarkanPemberitahuan();
+    } else toast.galat("Gagal menyetujui", hasil.pesan);
   }
 
   async function kembalikan() {
@@ -644,14 +648,16 @@ export function FormPenilaian(props: FormPenilaianProps) {
     setMenyimpan(true);
     const hasil = await props.onRevisi();
     setMenyimpan(false);
-    if (hasil.ok) toast.info("Dikembalikan untuk revisi", `${di.nama} bisa diperbaiki UPT.`);
-    else toast.galat("Gagal mengembalikan", hasil.pesan);
+    if (hasil.ok) {
+      toast.info("Dikembalikan untuk revisi", `${di.nama} bisa diperbaiki UPT.`);
+      segarkanPemberitahuan();
+    } else toast.galat("Gagal mengembalikan", hasil.pesan);
   }
 
   async function ulangi() {
     const setuju = await konfirmasi({
       judul: "Ulangi penilaian ini dari awal?",
-      pesan: `Seluruh isian ${di.nama} — ${penilaian.triwulan} ${penilaian.tahun} akan dikosongkan lagi, termasuk nilai indikator yang sudah diisi.`,
+      pesan: `Seluruh isian ${di.nama} · ${penilaian.triwulan} ${penilaian.tahun} akan dikosongkan lagi, termasuk nilai indikator yang sudah diisi.`,
       catatan: "Tindakan ini tidak bisa dibatalkan. Anda akan langsung diarahkan ke draf baru yang kosong.",
       tombolYa: "Ya, ulangi",
       nada: "peringatan",
@@ -674,7 +680,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
   async function hapus() {
     const setuju = await konfirmasi({
       judul: "Hapus penilaian ini?",
-      pesan: `${di.nama} — ${penilaian.triwulan} ${penilaian.tahun} akan dihapus permanen, termasuk seluruh nilai indikator yang sudah diisi.`,
+      pesan: `${di.nama} · ${penilaian.triwulan} ${penilaian.tahun} akan dihapus permanen, termasuk seluruh nilai indikator yang sudah diisi.`,
       catatan: "Tindakan ini tidak bisa dibatalkan. Penilaian hilang dari daftar dan tidak digantikan draf baru.",
       tombolYa: "Ya, hapus",
       nada: "bahaya",
@@ -1343,7 +1349,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
               aria-live="polite"
             >
               {pesan?.jenis === "ok" ? <Check className="h-3.5 w-3.5" /> : null}
-              {pesan?.teks ?? "—"}
+              {pesan?.teks ?? " "}
             </p>
             {kotor && !pesan ? (
               <p className="mt-1 text-center text-[11px] text-slate-400">

@@ -17,6 +17,8 @@
  * Pemakaian:
  *   node scripts/impor-bendung-baru.mjs            # impor (menimpa isi lama)
  *   node scripts/impor-bendung-baru.mjs --periksa  # ringkasan saja, tanpa menulis
+ *   node scripts/impor-bendung-baru.mjs --paksa    # impor walau sudah dipadukan;
+ *                                                    sesudahnya jalankan padukan-draf-baru
  */
 
 import { readFileSync } from "node:fs";
@@ -310,6 +312,25 @@ for (const k of KOREKSI_DI.filter((x) => !dikoreksi.includes(x))) {
 if (HANYA_PERIKSA) {
   console.log("\n(--periksa: tidak ada yang ditulis ke database)\n");
   process.exit(0);
+}
+
+// Sejak November 2026 draf ini sudah dipadukan dengan berkas GIS terbaru
+// (`npm run padukan-draf-baru`). Impor ulang dari .dbf mengosongkan jenisnya,
+// jadi Nomor DI dan UPT hasil koreksi, Nama DI, Nama Bang, dan bendung yang
+// hanya ada di berkas terbaru ikut hilang tanpa ada yang tahu.
+const { data: berkasTerpadu } = await sb
+  .from("aset_draf_berkas")
+  .select("kolom")
+  .eq("jenis", JENIS)
+  .maybeSingle();
+if ((berkasTerpadu?.kolom ?? []).includes("Nomor DI") && !process.argv.includes("--paksa")) {
+  console.error(
+    `\nDraf ${JENIS} sudah dipadukan dengan berkas GIS terbaru.\n` +
+      "Impor ulang akan menghapus kolom Nomor DI, Nama DI, UPT, Nama Bang, dan bendung yang\n" +
+      "hanya ada di berkas terbaru. Kalau memang perlu, jalankan dengan --paksa, lalu ulangi\n" +
+      "`npm run padukan-draf-baru` sesudahnya.\n",
+  );
+  process.exit(1);
 }
 
 console.log("\nMenulis ke database…");

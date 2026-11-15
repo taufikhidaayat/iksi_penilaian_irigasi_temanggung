@@ -1,5 +1,5 @@
-import type { JenisAset } from "@/lib/supabase/types";
-import { formatPanjang } from "@/lib/utils";
+import type { AtributAset, JenisAset } from "@/lib/supabase/types";
+import { formatAngkaPotong, formatPanjang } from "@/lib/utils";
 
 /**
  * Jenis aset yang benar-benar ada di Buku Aset Irigasi.
@@ -226,11 +226,26 @@ export const JENIS_BANGUNAN: JenisAset[] = [
 
 /**
  * Sebutan yang ditampilkan untuk sebuah aset.
- * Nomenklatur didahulukan karena itulah yang dipakai petugas di lapangan;
- * nomor aset spasial terlalu panjang untuk jadi judul.
+ *
+ * Nama Bang dari berkas GIS Dinas didahulukan ("Sd.Abk.01"), lalu nomenklatur
+ * buku: itulah yang dipakai petugas di lapangan. Nomor aset spasial terlalu
+ * panjang untuk jadi judul.
  */
-export function sebutanAset(a: { nomenklatur: string | null; nama: string }): string {
-  return a.nomenklatur ? `${a.nomenklatur} — ${a.nama}` : a.nama;
+export function sebutanAset(a: {
+  nomenklatur: string | null;
+  nama: string;
+  nama_bang?: string | null;
+}): string {
+  const pengenal = a.nama_bang ?? a.nomenklatur;
+  return pengenal ? `${pengenal} · ${a.nama}` : a.nama;
+}
+
+/**
+ * Pengenal singkat sebuah bangunan untuk lencana di daftar: Nama Bang dari
+ * berkas GIS, atau nomenklatur buku bila bangunannya belum ada di berkas itu.
+ */
+export function pengenalAset(a: { nomenklatur: string | null; nama_bang?: string | null }): string | null {
+  return a.nama_bang ?? a.nomenklatur ?? null;
 }
 
 /* ===================================================================
@@ -261,6 +276,174 @@ export interface AsetBerlokasi {
   bangunan_hilir: string | null;
   /** Panjang saluran dalam meter. Null untuk jenis lain dan yang belum terdata. */
   panjang?: number | null;
+  /** Kode bangunan dari berkas GIS Dinas (kolom "Nama Bang"), mis. "Sd.Abk.01". */
+  nama_bang?: string | null;
+  /** Ukuran, bahan, dan koordinat dari berkas GIS; kuncinya judul kolom berkas. */
+  atribut?: AtributAset | null;
+}
+
+/** Satu baris rincian identitas, siap dirender sebagai pasangan label–nilai. */
+export interface RincianAset {
+  label: string;
+  nilai: string;
+  /** Penanda isian yang belum ada; ditampilkan miring kekuningan. */
+  kosong?: boolean;
+  /** Tautan keluar, mis. titiknya di peta. */
+  tautan?: string;
+  /** Keterangan saat kursor diarahkan, mis. nama kolom asal di berkas GIS. */
+  judul?: string;
+}
+
+/**
+ * Kolom ukuran dan bahan berkas GIS yang ditampilkan saat mengisi, per jenis.
+ *
+ * `kunci` adalah judul kolom di berkas Excel Dinas, persis; `label` adalah
+ * sebutan yang terbaca petugas. Nama kolom aslinya tetap muncul saat kursor
+ * diarahkan, supaya angka di layar bisa dicocokkan langsung dengan berkasnya.
+ * Panjang saluran tidak ada di sini karena sudah punya kolomnya sendiri
+ * (`aset.panjang`) dan barisnya sendiri di rincian.
+ */
+interface KepingGis {
+  kunci: string;
+  label: string;
+  satuan?: "m" | "buah";
+}
+
+const KEPING_GIS: Partial<Record<JenisAset, readonly KepingGis[]>> = {
+  bendung: [
+    { kunci: "T_Bend", label: "Tinggi bendung", satuan: "m" },
+    { kunci: "L_mercu", label: "Lebar mercu", satuan: "m" },
+    { kunci: "Bahan Konstruksi", label: "Bahan konstruksi" },
+  ],
+  saluran: [
+    { kunci: "Lebar tnh", label: "Lebar tanah", satuan: "m" },
+    { kunci: "Lebar rata", label: "Lebar rata-rata", satuan: "m" },
+    { kunci: "Bahan Konstruksi", label: "Bahan konstruksi" },
+  ],
+  sadap: [
+    { kunci: "jml_pintu", label: "Jumlah pintu", satuan: "buah" },
+    { kunci: "L_pintu", label: "Lebar pintu", satuan: "m" },
+    { kunci: "T_pintu", label: "Tinggi pintu", satuan: "m" },
+    { kunci: "bhn_pintu", label: "Bahan pintu" },
+  ],
+  saluran_pelimpah: [
+    { kunci: "T_Jatuh", label: "Tinggi jatuh", satuan: "m" },
+    { kunci: "L_plmph", label: "Lebar pelimpah", satuan: "m" },
+    { kunci: "tjnn_b_olk", label: "Terjunan bak olak", satuan: "m" },
+    { kunci: "bhn_bngnan", label: "Bahan bangunan" },
+  ],
+  terjunan: [
+    { kunci: "L_bngn", label: "Lebar bangunan", satuan: "m" },
+    { kunci: "T_trjun", label: "Tinggi terjunan", satuan: "m" },
+    { kunci: "bhn_bngnan", label: "Bahan bangunan" },
+  ],
+  talang: [
+    { kunci: "L_tlng", label: "Lebar talang", satuan: "m" },
+    { kunci: "T_tlng", label: "Tinggi talang", satuan: "m" },
+    { kunci: "P_tlng", label: "Panjang talang", satuan: "m" },
+    { kunci: "Bhn_bngnan", label: "Bahan bangunan" },
+  ],
+  gorong_gorong: [
+    { kunci: "Lebr_grng", label: "Lebar gorong", satuan: "m" },
+    { kunci: "T_grng", label: "Tinggi gorong", satuan: "m" },
+    { kunci: "P_grng", label: "Panjang gorong", satuan: "m" },
+    { kunci: "bhn bngnan", label: "Bahan bangunan" },
+  ],
+};
+
+/** Ukuran dipotong dua angka di belakang koma, tanpa nol di ujung: "0,7", "1.329,2". */
+function formatUkuran(n: number): string {
+  const s = formatAngkaPotong(n, 2);
+  return s.includes(",") ? s.replace(/,?0+$/, "") : s;
+}
+
+/** Nilai satu kolom berkas GIS untuk ditampilkan, atau null bila kosong / "-". */
+function nilaiGis(atribut: AtributAset | null | undefined, keping: KepingGis): string | null {
+  const v = atribut?.[keping.kunci];
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) return null;
+    return keping.satuan ? `${formatUkuran(v)} ${keping.satuan}` : formatUkuran(v);
+  }
+  const s = v.trim();
+  if (s === "" || s === "-") return null;
+  const angka = Number(s.replace(",", "."));
+  if (keping.satuan && Number.isFinite(angka) && /^-?[\d.,]+$/.test(s)) {
+    return `${formatUkuran(angka)} ${keping.satuan}`;
+  }
+  return s;
+}
+
+/**
+ * Batas wajar koordinat Kabupaten Temanggung, longgar beberapa kilometer.
+ *
+ * Sebagian baris berkas pelimpah memuat lintang di kolom X maupun Y
+ * (X = Y = -7,23...). Titik seperti itu jatuh di luar wilayah, jadi tidak
+ * diberi tautan peta yang menyesatkan, tetapi angkanya tetap ditampilkan.
+ */
+const BATAS_KOORDINAT = { bujurMin: 109.6, bujurMaks: 110.7, lintangMin: -7.8, lintangMaks: -6.9 };
+
+/** Koordinat titik bangunan dari berkas GIS (X = bujur, Y = lintang). */
+export function koordinatAset(
+  a: Pick<AsetBerlokasi, "atribut">,
+): { lintang: number; bujur: number; wajar: boolean } | null {
+  const x = Number(a.atribut?.X);
+  const y = Number(a.atribut?.Y);
+  if (a.atribut?.X === undefined || a.atribut?.Y === undefined) return null;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (x === 0 && y === 0)) return null;
+  const b = BATAS_KOORDINAT;
+  const wajar = x >= b.bujurMin && x <= b.bujurMaks && y >= b.lintangMin && y <= b.lintangMaks;
+  return { lintang: y, bujur: x, wajar };
+}
+
+/**
+ * Ringkasan ukuran untuk baris daftar bangunan, mis. "1 pintu · 1 × 1 m".
+ *
+ * Daftar adalah tempat petugas MEMILIH bangunan, jadi di sinilah satu-dua
+ * ukuran paling membedakan perlu terlihat tanpa membuka bangunannya satu per
+ * satu. Saluran tidak memakai ini: panjangnya sudah tampil sendiri.
+ */
+export function ukuranRingkas(a: Pick<AsetBerlokasi, "atribut">, jenis: JenisAset): string | null {
+  const u = a.atribut;
+  if (!u) return null;
+  const m = (kunci: string) => {
+    const v = Number(u[kunci]);
+    return u[kunci] === null || u[kunci] === undefined || u[kunci] === "" || !Number.isFinite(v)
+      ? null
+      : formatUkuran(v);
+  };
+  const gabung = (bagian: (string | null)[]) => {
+    const ada = bagian.filter((x): x is string => x !== null);
+    return ada.length ? ada.join(" · ") : null;
+  };
+  const dimensi = (...nilai: (string | null)[]) =>
+    nilai.every((x) => x === null) ? null : `${nilai.map((x) => x ?? "?").join(" × ")} m`;
+
+  switch (jenis) {
+    case "bendung":
+      return gabung([
+        m("T_Bend") ? `tinggi ${m("T_Bend")} m` : null,
+        m("L_mercu") ? `mercu ${m("L_mercu")} m` : null,
+      ]);
+    case "sadap":
+      return gabung([m("jml_pintu") ? `${m("jml_pintu")} pintu` : null, dimensi(m("L_pintu"), m("T_pintu"))]);
+    case "saluran_pelimpah":
+      return gabung([
+        m("T_Jatuh") ? `jatuh ${m("T_Jatuh")} m` : null,
+        m("L_plmph") ? `lebar ${m("L_plmph")} m` : null,
+      ]);
+    case "terjunan":
+      return gabung([
+        m("L_bngn") ? `lebar ${m("L_bngn")} m` : null,
+        m("T_trjun") ? `tinggi ${m("T_trjun")} m` : null,
+      ]);
+    case "talang":
+      return dimensi(m("L_tlng"), m("T_tlng"), m("P_tlng"));
+    case "gorong_gorong":
+      return dimensi(m("Lebr_grng"), m("T_grng"), m("P_grng"));
+    default:
+      return null;
+  }
 }
 
 /**
@@ -282,19 +465,81 @@ export function letakAset(a: Pick<AsetBerlokasi, "desa" | "kecamatan">): string 
 }
 
 /**
+ * Keping yang berasal dari berkas GIS Dinas saja: Nama Bang, ukuran dan bahan
+ * per jenis, lalu koordinat. Bila ada Nama Bang, ia selalu baris pertama.
+ *
+ * Dipisah dari `rincianAset()` supaya dialog di menu Aset Irigasi bisa
+ * menampilkan bagian yang sama persis tanpa menyalin aturannya.
+ */
+export function rincianGis(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
+  const hasil: RincianAset[] = [];
+
+  if (a.nama_bang) {
+    hasil.push({
+      label: jenis === "bendung" ? "Nama bendung" : "Kode bangunan",
+      nilai: a.nama_bang,
+      judul: 'Kolom "Nama Bang" di berkas GIS Dinas',
+    });
+  }
+
+  // Kolom yang kosong atau berisi "-" di berkasnya dilewati; itu memang tidak
+  // terdata, bukan kekeliruan baris ini.
+  for (const keping of KEPING_GIS[jenis] ?? []) {
+    const nilai = nilaiGis(a.atribut, keping);
+    if (nilai !== null) hasil.push({ label: keping.label, nilai, judul: `Kolom "${keping.kunci}" di berkas GIS` });
+  }
+
+  // Koordinat hanya ada pada bangunan titik; berkas saluran tidak memuatnya.
+  if (jenis !== "saluran" && a.nama_bang) {
+    const k = koordinatAset(a);
+    if (!k) {
+      hasil.push({ label: "Koordinat", nilai: "belum terdata", kosong: true });
+    } else if (!k.wajar) {
+      hasil.push({
+        label: "Koordinat",
+        nilai: `${k.lintang}, ${k.bujur}`,
+        kosong: true,
+        judul: "Titik ini jatuh di luar Kabupaten Temanggung. Kemungkinan X dan Y di berkas GIS tertukar atau keliru.",
+      });
+    } else {
+      hasil.push({
+        label: "Koordinat",
+        nilai: `${k.lintang.toFixed(6)}, ${k.bujur.toFixed(6)}`,
+        tautan: `https://www.google.com/maps/search/?api=1&query=${k.lintang},${k.bujur}`,
+        judul: "Buka titiknya di Google Maps",
+      });
+    }
+  }
+
+  return hasil;
+}
+
+/**
  * Seluruh keping identitas sebagai baris label–nilai, siap dirender.
  *
  * Keping yang kosong DIIKUTKAN dengan penanda, bukan dibuang: "letak belum
  * dicatat" adalah informasi yang perlu dilihat petugas — 556 gorong-gorong
  * memang tidak punya desa sama sekali, dan itu harus terlihat, bukan tersamar
  * sebagai baris yang tidak ada.
+ *
+ * Sejak register diisi dari berkas GIS terbaru (migrasi 0025), pengenal
+ * utamanya Nama Bang dari Dinas, diikuti ukuran dan bahan bangunan dari
+ * berkas yang sama. Nomenklatur dan nomor aset buku tetap ditampilkan bila
+ * ada, tetapi ketiadaannya tidak lagi ditandai sebagai kekurangan selama
+ * bangunannya sudah dikenali lewat Nama Bang: sistem sengaja tidak membentuk
+ * nomor sendiri untuk bangunan yang hanya ada di berkas GIS.
  */
-export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): { label: string; nilai: string; kosong?: boolean }[] {
-  const rincian: { label: string; nilai: string; kosong?: boolean }[] = [];
+export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
+  const rincian: RincianAset[] = [];
+  const dariGis = Boolean(a.nama_bang);
+  const gis = rincianGis(a, jenis);
+  const kodeGis = dariGis ? gis[0] : null;
+  const ukuranGis = dariGis ? gis.slice(1) : gis;
 
   rincian.push({ label: "Jenis", nilai: JENIS_ASET[jenis].label });
+  if (kodeGis) rincian.push(kodeGis);
 
-  if (JENIS_ASET[jenis].punyaNomenklatur) {
+  if (JENIS_ASET[jenis].punyaNomenklatur && (a.nomenklatur || !dariGis)) {
     rincian.push(
       a.nomenklatur
         ? { label: "Nomenklatur", nilai: a.nomenklatur }
@@ -323,6 +568,8 @@ export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): { label: string
     );
   }
 
+  rincian.push(...ukuranGis);
+
   const letak = letakAset(a);
   rincian.push(
     letak
@@ -333,7 +580,7 @@ export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): { label: string
   rincian.push(
     a.kode
       ? { label: "Nomor aset", nilai: a.kode }
-      : { label: "Nomor aset", nilai: "belum ada", kosong: true },
+      : { label: "Nomor aset", nilai: "belum ada", kosong: !dariGis },
   );
 
   return rincian;
@@ -401,8 +648,12 @@ export interface PenandaKembar {
 export function penandaKembar<T extends AsetBerlokasi & { id: number }>(
   daftar: readonly T[],
 ): Map<number, PenandaKembar> {
+  // Ukuran dan koordinat GIS ikut di sidik: berkas Dinas memuat Nama Bang yang
+  // kembar di D.I. yang sama (mis. dua "Gr.Abr.01") padahal titiknya berbeda.
+  // Keduanya masih bisa dibedakan, jadi tidak pantas disebut "tak terbedakan".
   const sidikPenuh = (a: T) =>
     [
+      a.nama_bang ?? "",
       a.nomenklatur ?? "",
       a.nama,
       a.bangunan_hulu ?? "",
@@ -410,6 +661,7 @@ export function penandaKembar<T extends AsetBerlokasi & { id: number }>(
       a.desa ?? "",
       a.kecamatan ?? "",
       a.kode ?? "",
+      a.atribut ? JSON.stringify(a.atribut) : "",
     ].join("|");
 
   const jumlahSidik = new Map<string, number>();
@@ -420,9 +672,15 @@ export function penandaKembar<T extends AsetBerlokasi & { id: number }>(
 
   const kelompok = new Map<string, T[]>();
   for (const a of daftar) {
-    // Jenis tanpa nomenklatur (bangunan pengaman, seluruh aset tanah)
-    // dikelompokkan lewat seluruh keping identitasnya.
-    const kunci = a.nomenklatur ? `n:${a.nomenklatur}` : `s:${sidikPenuh(a)}`;
+    // Pengenal yang tampil di lencana daftar (Nama Bang, lalu nomenklatur)
+    // menentukan kelompoknya, karena ke situlah mata penilai tertuju. Jenis
+    // tanpa keduanya (bangunan pengaman, seluruh aset tanah) dikelompokkan
+    // lewat seluruh keping identitasnya.
+    const kunci = a.nama_bang
+      ? `b:${a.nama_bang}`
+      : a.nomenklatur
+        ? `n:${a.nomenklatur}`
+        : `s:${sidikPenuh(a)}`;
     const arr = kelompok.get(kunci);
     if (arr) arr.push(a);
     else kelompok.set(kunci, [a]);

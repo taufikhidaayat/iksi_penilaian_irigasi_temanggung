@@ -91,7 +91,7 @@ export default async function HalamanFormPenilaian({ params }: PageProps<"/penil
       <FormPenilaian
         penilaian={penilaian}
         di={di}
-        namaUpt={upt?.nama ?? "—"}
+        namaUpt={upt?.nama ?? "–"}
         nilaiAwal={nilai}
         keteranganAwal={keterangan}
         nilaiAsetAwal={nilaiAset}

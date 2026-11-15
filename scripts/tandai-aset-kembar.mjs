@@ -57,7 +57,9 @@ const aset = [];
 for (let dari = 0; ; dari += 1000) {
   const { data, error } = await sb
     .from("aset")
-    .select("id, jenis, nomenklatur, nama, kode, di_id, desa, kecamatan, perlu_tinjau, alasan_tinjau")
+    .select(
+      "id, jenis, nomenklatur, nama, kode, di_id, desa, kecamatan, nama_bang, no_gis, perlu_tinjau, alasan_tinjau",
+    )
     .order("id", { ascending: true })
     .range(dari, dari + 999);
   if (error) {
@@ -69,8 +71,11 @@ for (let dari = 0; ; dari += 1000) {
 }
 
 // Kunci identitas disusun sama persis dengan view `ringkasan_aset` (migrasi
-// 0018) dan `penandaKembar()` di src/lib/aset.ts, supaya ketiganya tidak
-// pernah berbeda kesimpulan tentang baris mana yang kembar.
+// 0018, diperluas 0025) dan `penandaKembar()` di src/lib/aset.ts, supaya
+// ketiganya tidak pernah berbeda kesimpulan tentang baris mana yang kembar.
+// Nama Bang dan nomor baris GIS ikut dihitung: bangunan dari berkas GIS
+// terbaru yang belum punya nomenklatur maupun nomor aset tetap titik yang
+// berbeda di lapangan, bukan baris kembar.
 const kunci = (a) =>
   [
     a.jenis,
@@ -80,6 +85,8 @@ const kunci = (a) =>
     a.di_id ?? "",
     a.desa ?? "",
     a.kecamatan ?? "",
+    a.nama_bang ?? "",
+    a.no_gis ?? "",
   ].join("|");
 
 const kelompok = new Map();
