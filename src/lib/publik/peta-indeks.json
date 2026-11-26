@@ -1,0 +1,101 @@
+{
+  "lapisan": {
+    "bendung": {
+      "jumlah": 585,
+      "subjenis": {
+        "Bendung tetap": 427,
+        "Bendung": 70,
+        "Kolam mata air": 50,
+        "Rusak": 3,
+        "Bendungan tetap": 1,
+        "Free intake": 23,
+        "Kolam": 1,
+        "Mata air": 8,
+        "Bangunan pengambilan": 1,
+        "Tetap": 1
+      }
+    },
+    "sadap": {
+      "jumlah": 3173,
+      "subjenis": {
+        "Sadap": 1243,
+        "Suplesi": 464,
+        "Bagi": 394,
+        "Akhiran": 394,
+        "Corongan": 506,
+        "Sadap & bagi": 172
+      }
+    },
+    "pelimpah": {
+      "jumlah": 517,
+      "subjenis": {
+        "Pembuang": 248,
+        "Pelimpah": 223,
+        "Penguras": 41,
+        "Pelimpah & pembuang": 5
+      }
+    },
+    "terjunan": {
+      "jumlah": 516,
+      "subjenis": {
+        "Terjunan": 516
+      }
+    },
+    "talang": {
+      "jumlah": 57,
+      "subjenis": {
+        "Talang": 57
+      }
+    },
+    "gorong-gorong": {
+      "jumlah": 546,
+      "subjenis": {
+        "Gorong-gorong": 546
+      }
+    },
+    "ukur": {
+      "jumlah": 6,
+      "subjenis": {
+        "Bangunan ukur": 6
+      }
+    },
+    "saluran": {
+      "jumlah": 505,
+      "subjenis": {
+        "sekunder": 318,
+        "tersier": 49,
+        "primer": 60,
+        "lainnya": 78
+      }
+    },
+    "jembatan": {
+      "jumlah": 5,
+      "subjenis": {
+        "Jembatan": 5
+      }
+    },
+    "pengaman": {
+      "jumlah": 50,
+      "subjenis": {
+        "Talud pengaman saluran": 1,
+        "Pengaman saluran": 38,
+        "Bangunan pengaman saluran": 8,
+        "Bangynan pengaman saluran": 2,
+        "Bang pengaman saluran": 1
+      }
+    },
+    "daerah-irigasi": {
+      "jumlah": 577,
+      "luasHa": 17696
+    }
+  },
+  "versi": "531d2efbc2",
+  "diimpor": "2026-11-24",
+  "sumber": "PETA DATA Bangunan Irigasi",
+  "batas": [
+    109.9923,
+    -7.4019,
+    110.3252,
+    -7.0972
+  ]
+}

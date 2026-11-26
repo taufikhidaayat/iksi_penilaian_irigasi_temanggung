@@ -1083,7 +1083,8 @@ npm test     →  181 passed
 - [ ] **`npm run uji-halaman` gagal 4 pemeriksaan, tetapi bukan kebocoran** (dicek
       11 November 2026). Halaman khusus admin yang dibuka akun UPT (`/pengguna`,
       `/aset-draf`, `/aset-draf/[jenis]`) kini HTTP 200 berisi pengalihan di browser
-      (`meta refresh` + `NEXT_REDIRECT;replace;/;307`), dan form penilaian UPT lain
+      (`meta refresh` + `NEXT_REDIRECT;replace;/dasbor;307`, dicek lagi 17
+      November 2026 setelah dashboard pindah ke `/dasbor`), dan form penilaian UPT lain
       HTTP 200 berisi halaman tidak ditemukan (`NEXT_HTTP_ERROR_FALLBACK;404`), tanpa
       data penilaiannya. Penyebabnya `loading.tsx`: halaman mengalir lebih dulu
       sehingga `redirect()`/`notFound()` tidak sempat mengubah kode status. Hasilnya
@@ -1116,10 +1117,277 @@ npm test     →  181 passed
       `atribut` aset kini menyeberang server → klien di form penilaian
 - [ ] Deploy (Vercel) + set environment variable produksi
 - [ ] Rotate kata sandi database (sempat dibagikan saat setup)
+- [ ] **Matikan pendaftaran mandiri Supabase** (Authentication, "Allow new users
+      to sign up"; per 16 November 2026 masih terbuka) dan ubah trigger
+      `handle_new_user` agar membaca `peran`/`upt_id` dari `raw_app_meta_data`.
+      Sekarang siapa pun bisa mendaftar lewat API dengan `peran: "admin"`;
+      yang menahan hanya konfirmasi email
+- [x] ~~jagaTeman: beranda ke akar situs~~ (17 November 2026): beranda di `/`,
+      dashboard IKSI di `/dasbor`, `/beranda` dialihkan permanen ke `/`
+- [ ] (Opsional) kelompokkan halaman IKSI di bawah satu awalan (mis.
+      `/panel/...`) begitu situs publik punya banyak halaman; sekarang halaman
+      IKSI selain dashboard masih di akar (`/penilaian`, `/rekap`, dst.)
+- [ ] jagaTeman: halaman peta interaktif sendiri (pengganti peta qgis2web situs
+      lama) dari tabel `aset`; poligon batas D.I. belum ada di database, minta
+      berkas aslinya ke tim GIS Dinas
+- [ ] jagaTeman: foto asli resolusi tinggi (minimal 1920 px) untuk hero,
+      alamat kantor, surel, dan media sosial resmi untuk footer
 
 ---
 
 ## Keputusan desain
+
+**Beranda publik jagaTeman di akar situs `/`** (17 November 2026). Proyek ini
+menjadi website SDA Temanggung (jagaTeman) dengan IKSI sebagai salah satu
+bagiannya. Beranda ada di grup rute `(publik)`; **dashboard IKSI pindah dari
+`/` ke `/dasbor`** (`RUTE_DASBOR` di `src/lib/nav.ts`, dipakai proxy, aksi
+masuk, `ambilSesiAdmin`, pemberitahuan, dan situs publik). Setelah masuk,
+pengguna mendarat di `/dasbor`. Alamat lama `/beranda` dialihkan permanen (308)
+lewat `redirects()` di `next.config.ts`. Proxy mencocokkan `/` PERSIS, bukan
+awalan: pencocokan awalan akan membuka seluruh aplikasi IKSI tanpa login.
+
+Urutan beranda: hero, **Penilaian IKSI (langsung di bawah hero)**, Akses
+cepat, Statistik, Peta sebaran, Kenali bangunan, Tentang, Informasi publik,
+ajakan MATUR. Ombak kaki hero berakhir di hijau sangat muda
+(`OMBAK_HERO_KE_IKSI`, lapis terakhirnya `WARNA_ATAS_IKSI` = `#e8f6ef`, juga
+titik awal gradasi section IKSI), jadi hijaunya mulai tepat di bawah garis
+ombak tanpa pita putih. Sambungan diukur: beda warna 0 sampai 1.
+
+Latar section IKSI, versi keempat (17 November 2026): hijau daun (`#22b573`)
+yang **menebal dari atas ke bawah** (`GRADASI_IKSI` di penilaian-iksi.tsx).
+Tepi atasnya putih (menyambung lapis putih ombak hero), tipis sekali di
+belakang judul, makin pekat ke bawah, lalu **berakhir tegas**: garis lurus,
+tanpa ombak dan tanpa memudar, meniru section Layanan di situs DSDA yang
+ditunjukkan user. Kartu Akses cepat tidak lagi menumpang ke section IKSI;
+kartunya berdiri di latar putih dengan jarak atas sendiri (`pt-16`,
+`lg:pt-20`). Hijaunya tipis hanya di sekitar judul, sudah hijau sedang di
+deretan kartu langkah, dan pekat mulai kartu bobot (user: bagian tipisnya
+jangan terlalu jauh ke bawah). Titik henti bagian atas memakai **rem**, bukan
+persen: tinggi judul sekitar 16 sampai 18rem di semua ukuran layar, padahal
+tinggi section di HP hampir dua kali lipat desktop; rem juga ikut membesar
+saat ukuran teks dinaikkan lewat menu Aksesibilitas. Deskripsi judul di
+section ini memakai `text-jt-tinta/80` (prop baru `kelasDeskripsi` di
+JudulBagian), bukan `jt-kabut`: di latar yang mulai hijau abu-abu itu turun
+ke 4,1 sampai 4,3 : 1 (3,2 : 1 di HP dengan teks 140%), sedangkan tinta 80%
+diukur 7,4 sampai 7,6 : 1 (terendah 6,2 : 1).
+Riwayat: biru penuh ("biru semua, gaenak"); biru, toska, hijau, putih
+(bagian judul masih biru penuh, "aneh"); putih, hijau, putih (user minta
+hijaunya mulai dari atas, tipis lalu tebal, dan kakinya tegas); hijau
+menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
+
+| Berkas | Isi |
+|---|---|
+| `src/app/(publik)/layout.tsx` | Kerangka publik: Plus Jakarta Sans, navbar, footer, tombol mengambang. Selalu terang |
+| `src/app/(publik)/page.tsx` | Beranda: isi slide hero dan susunan bagian; `revalidate = 3600` |
+| `src/app/(publik)/sebaran.svg/route.ts` | Peta sebaran titik bangunan sebagai SVG terpisah (`/sebaran.svg`), di-cache per jam |
+| `src/app/(app)/dasbor/page.tsx` | Dashboard aplikasi IKSI (dulu `src/app/(app)/page.tsx`) |
+| `src/lib/data/beranda.ts` | Angka ringkasan dan koordinat titik, lewat klien service-role |
+| `src/lib/publik/tautan.ts` | Semua alamat tautan dan isi menu (peta lama, Google Drive, MATUR) |
+| `src/lib/publik/bangunan.ts` | Sembilan jenis bangunan: nama, fungsi, jumlah (dari GIS), ilustrasi biasa dan polos, tautan peta |
+| `src/lib/publik/lapisan-peta.ts` | Lapisan halaman /peta, tiga kelompok warna titik, pembaca `?lapisan=` |
+| `src/lib/publik/peta-indeks.json` | DIBUAT `npm run peta:impor`: jumlah per lapisan, versi data, batas peta |
+| `src/app/(publik)/peta/page.tsx` | Halaman peta interaktif (publik, tanpa login) |
+| `src/components/publik/peta/` | `PetaInteraktif` (MapLibre), panel/lembar lapisan, kartu rincian, ikon penanda |
+| `public/data/peta/*.geojson` | DIBUAT `npm run peta:impor`: bangunan (titik), jaringan (garis), daerah irigasi (area) |
+| `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke GeoJSON ringkas (lihat "Peta interaktif" di bawah) |
+| `scripts/ilustrasi-bangunan.mjs` | Pembuat 18 SVG ilustrasi bangunan (9 jenis, biasa dan polos) |
+| `src/lib/publik/svg-sebaran.ts` | Proyeksi koordinat dan pembuat SVG peta, palet tiga kelompok |
+| `src/components/publik/` | Navbar, footer, tombol mengambang, dan bagian-bagian beranda |
+| `src/components/publik/ombak-air.tsx` | `OmbakAir`: pembatas bagian berupa lapis-lapis air yang bergerak, plus susunan `OMBAK_HERO`, `OMBAK_FOOTER`, `OMBAK_LATAR_FOOTER` |
+| `src/components/publik/aksesibilitas.tsx` | Tombol Aksesibilitas mengambang (bisa digeser, menempel ke tepi kiri/kanan), pintasan Alt + A |
+| `src/components/publik/aksesibilitas-sidebar.tsx` | Sidebar Aksesibilitas: profil cepat, ukuran teks, ubin fitur |
+| `src/components/publik/aksesibilitas-terapkan.ts` | Menerapkan pengaturan ke `<html>` dan mode baca suara (Web Speech API) |
+| `src/components/publik/aksesibilitas-store.ts` | Pengaturan aksesibilitas dan posisi tombol, disimpan di localStorage |
+| `src/components/publik/gulir-melayang.tsx` | Jempol gulir melayang pengganti scrollbar halaman di perangkat bertetikus |
+| `public/img/jagateman/` | Logo (berwarna, putih, ikon J), pola kontur, ilustrasi 3D bangunan |
+
+- **Data publik lewat service-role**, pengecualian yang dicatat juga di
+  `src/lib/supabase/admin.ts`: kueri tetap tanpa masukan pengunjung, dan yang
+  keluar hanya angka ringkasan serta koordinat (sudah publik di situs lama).
+  Angka penilaian IKSI sengaja TIDAK ditampilkan sampai diputuskan boleh publik.
+- **Peta sebaran memakai tiga kelompok warna** (sadap & bagi, bendung,
+  bangunan pelengkap), bukan enam jenis: pada peta titik, lebih dari tiga warna
+  tidak lagi aman dibedakan pembaca buta warna. Palet diuji validator terhadap
+  latar `jt-malam`. Ukuran titik sama untuk semua kelompok, supaya luas warna
+  sebanding dengan jumlah bangunan.
+- **Aksesibilitas: tombol mengambang + sidebar** (17 November 2026, meniru
+  "Menu Aksesibilitas" situs DSDA tetapi lebih modern). Tombol bawaannya di
+  kiri bawah (kanan bawah sudah berisi WhatsApp dan "kembali ke atas"); bisa
+  digeser dengan mouse atau jari, menempel ke tepi terdekat saat dilepas, dan
+  posisinya diingat. Diklik (atau Alt + A) membuka sidebar dari sisi tombol
+  (sisinya dikunci selama terbuka). Tata letak sidebar mengacu dua menu
+  aksesibilitas situs pemerintah yang ditunjukkan user, dari atas:
+  - saklar utama: **Mode suara** (Web Speech API, suara Indonesia bila ada;
+    teks yang dibacakan diberi bingkai kuning) dan **Hentikan animasi**;
+  - **8 profil disabilitas** (urutan seperti DSDA): gangguan motorik, netra
+    total, buta warna, disleksia, gangguan penglihatan, kognitif &
+    pembelajaran, kejang & epilepsi, ADHD; tiap profil menyalakan beberapa
+    pengaturan, ditekan lagi untuk mematikannya;
+  - **Teks**: ukuran 87,5 sampai 140%, tinggi baris (normal, 1,5×, 1,75×, 2×),
+    spasi teks (normal, kecil, sedang, besar; tingkat besar = WCAG 1.4.12),
+    rata tulisan (normal, kiri, tengah, kanan, rata);
+  - ubin **Tampilan** (kontras normal/tinggi/gelap, saturasi
+    normal/rendah/tanpa warna/tinggi, sembunyikan gambar), **Membaca**
+    (pertebal huruf, huruf ramah disleksia Lexend dengan `preload: false`,
+    panduan baca), **Navigasi** (sorot tautan, sorot fokus, kursor besar);
+  - **posisi tombol** siap pakai (4 pojok), untuk pengunjung yang sulit
+    menggeser;
+  - atur ulang semua.
+  Kontras gelap = `invert(1) hue-rotate(180deg)` di `<html>`; foto dan
+  ilustrasi dibalik lagi, sedangkan logo jagaTeman (`data-a11y-logo`) sengaja
+  ikut berbalik supaya tetap terlihat. "Sembunyikan gambar" tidak menyentuh
+  logo dan lambang (`data-a11y-tetap`). Pengaturan dipasang di `<html>`
+  (kelas `jt-a11y-*`, ukuran huruf, filter) dan dilepas lagi saat
+  pengunjung pindah ke aplikasi IKSI. Pengaturan format lama di localStorage
+  tetap terbaca (`rapikan()` di aksesibilitas-store.ts). "Hentikan animasi" juga membuat
+  `useKurangiGerak()` bernilai benar, jadi slider, angka bergerak, dan gulir
+  halus ikut berhenti. Inilah mekanisme penghenti gerak otomatis (WCAG 2.2.2)
+  setelah tombol jeda di samping titik slider dihapus atas permintaan user.
+- **Ikon dan favicon** (17 November 2026). Tombol Aksesibilitas memakai
+  simbol kursi roda dinamis (`ikon-aksesibilitas.tsx`, geometri ikon lucide
+  `accessibility` tetapi lebih tebal dan padat). Favicon seluruh situs
+  (`src/app/icon.png` 96 px, `apple-icon.png` 180 px) kini huruf J putih di
+  kotak gradien biru, menggantikan lambang kabupaten; versi J berwarna di
+  kotak putih nyaris hilang di tab peramban bertema terang.
+- **Scrollbar ramping** di wadah bergulir situs publik (kelas `jt-gulir`,
+  plus `jt-gulir-sudut` untuk wadah bersudut atas melengkung supaya jalurnya
+  mulai di bawah lengkungan).
+- **Scrollbar halaman diganti jempol melayang** (`gulir-melayang.tsx`, 17
+  November 2026). Di Windows scrollbar bawaan memakan jalur 12 px yang tampak
+  sebagai pita di samping section berwarna penuh (user menyebutnya "roller"),
+  dan CSS tidak bisa membuatnya melayang. Di perangkat bertetikus
+  (`(hover: hover) and (pointer: fine)`) scrollbar bawaan disembunyikan
+  lewat CSS, dan komponen ini menggambar pil tipis di tepi kanan: muncul saat
+  digulir atau tetikus mendekati tepi, memudar 1,2 detik setelah diam, bisa
+  diseret (daerah pegangnya 14 px sampai piksel terakhir layar, jadi tetikus
+  yang mentok ke kanan tetap memegangnya), klik di jalurnya menggulir satu
+  layar, dan selalu tampil bila gerakan dikurangi. Layar sentuh tidak diubah.
+  Sengaja disembunyikan lewat CSS, bukan menunggu komponennya terpasang, supaya
+  lebar halaman tidak meloncat 12 px saat hidrasi. Uji perilakunya:
+  `uji-gulir-melayang.mjs` (16 cek) di scratchpad sesi 17 November.
+- **Navbar publik**: di layar 1400 px ke atas lambang kabupaten menempel di
+  pojok kiri atas layar, sedangkan logo jagaTeman, menu, dan tombol Masuk
+  sejajar dengan isi halaman (wadah `max-w-7xl`, logo lurus dengan teks hero).
+  Di bawah 1400 px tidak ada ruang di pojok, jadi lambang tampil tepat di
+  depan logo seperti semula.
+- **Footer**: latar kontur diganti ombak samar (`OMBAK_LATAR_FOOTER`,
+  opasitas 3 sampai 6 persen), tautan "Masuk petugas" dihapus, hak cipta di
+  tengah dan menyebut Bidang Sumber Daya Air.
+- **Hero sederhana bergaya situs DSDA** (26 November 2026, permintaan user
+  "simple aja, ga terlalu ramai"): tiap slide hanya kalimat pendek + judul
+  besar di atas foto penuh, titik slide kecil di tengah bawah (tepat di atas
+  ombak), panah di tepi kiri dan kanan. Tombol, chip angka, deskripsi, dan ilustrasi dihapus dari hero
+  (`SlideHero = { id, label, judul, latar? }`). Slide tanpa `latar` memakai
+  gradien biru jagaTeman. Foto: slide 1 `aliran-bambu.jpg` (dari berkas user
+  `carousel_coba.jpg`, 5000 px diperkecil ke 2400 px, 142 KB); slide 2
+  `petani-tanam-padi.jpg` (dari berkas user `carousel slide 2.png`, isinya
+  JPEG 5824 px; dipotong rasio 1,6 supaya petani berada di sisi kanan, lalu
+  2400 x 1500, 281 KB); slide 3 `sungai-hulu-hilir.jpg` (dari `carousel
+  3.jpeg`, 4961 px; diambil 76% kiri mulai 20% dari atas supaya rumah tani
+  bergeser ke kanan judul, 2400 x 1500, 469 KB); slide 4 `saluran-gunung.jpg`
+  (dari panorama `carousel 4.jpg` 3456 x 1376; dipotong 1,6 dengan ujung
+  saluran di 62% lebar, 2202 x 1376, 404 KB). Semua foto berasio 1,6 supaya
+  pas di layar 1440 x 900 dan varian next/image-nya tidak perlu diperbesar;
+  `posisi` (object-position) menjaga subjeknya tetap terlihat di ponsel.
+- **Foto hero dimuat bertahap:** `<Image>` hanya dipasang untuk slide yang
+  sedang atau pernah tampil plus slide sesudahnya (state `dimuat` di
+  HeroBeranda). Saat beranda dibuka hanya foto 1 dan 2 yang diunduh; foto
+  berikutnya menyusul tiap slide berganti, atau langsung saat titiknya diklik.
+- **Titik slide** 6 px di kapsul kaca gelap setinggi 24 px, diletakkan
+  absolut 16 px di atas wadah ombak (`bottom-36 sm:bottom-44 lg:bottom-52`,
+  wadah ombak 128/160/192 px dan puncak gelombangnya bisa menyentuh tepi atas
+  wadah). Tiap tombol tetap 24 x 24 px (aktif 40 x 24) demi WCAG 2.5.8.
+- **Lapis foto hero `.jt-lapis-foto` (globals.css) hitam netral, bukan biru**
+  (permintaan user: birunya dihilangkan supaya fokus ke foto). Pita atas 0,6
+  ke 0 dalam 300 px menjaga tulisan navbar transparan tetap terbaca di atas
+  foto apa pun; pita bawah 0,4 ke 0 untuk peralihan ke ombak; layar lebar
+  gelap di kiri lalu bening ke kanan (`--ujung-teks`), layar sempit digelapkan
+  merata 0,48. Gradien melandai mengikuti kurva smoothstep supaya tidak
+  berpita. Kolom teks hero dibatasi `min(44rem, 52vw)` supaya judul tetap 3
+  baris dan tidak menimpa subjek foto di kanan. Titik slide duduk di kapsul
+  kaca gelap dan panah di lingkaran kaca gelap, karena keduanya berada di
+  bagian foto yang bening. Kontras terukur terhadap piksel foto paling terang
+  (8 ukuran layar, keempat slide): judul minimal 3,34 : 1 dan kalimat
+  3,41 : 1 (teks besar, cukup 3), tautan navbar minimal 6,4 : 1, panah
+  4,9 : 1, titik 5,5 : 1. Kalimat kecil minimal 24 px dan judul tebal sehingga tergolong teks
+  besar. Jangan pakai `quality` selain 75 di next/image tanpa menambah
+  `images.qualities`.
+- **Pergantian foto hero tanpa kilasan biru:** foto baru memudar masuk di atas
+  foto lama (`z-1`), foto lama baru memudar keluar sesudahnya (`delay-700`).
+  Kalau keduanya memudar bersamaan, gradien biru di bawahnya sempat terlihat.
+  Saat slide tujuan tidak berfoto, foto lama langsung memudar.
+- **Semua slide hero dirender bertumpuk di satu sel grid**, bukan hanya slide
+  aktif. Panjang judul berbeda (2 vs 3 baris) dulu mengubah tinggi teks, dan
+  karena hero memusatkan isinya, titik navigasi, gambar, bahkan tinggi hero
+  melompat 38 sampai 75 px tiap slide berganti. Kini tinggi area teks selalu
+  setinggi slide terpanjang; slide tersembunyi `invisible` + `inert` +
+  `aria-hidden`. Judul tertambat di atas dan tombol di dasar (`mt-auto`), jadi
+  posisi semua elemen sama persis di semua slide (diukur 0 px di lima ukuran
+  layar). Kalau menambah slide, cukup tambahkan ke array; tidak ada yang perlu
+  disetel.
+- **Pembatas bagian berupa air yang bergerak** (`OmbakAir`, 17 November 2026),
+  di kaki hero dan tepi atas footer. Tiga lapis gelombang bergeser dengan
+  kecepatan dan arah berbeda sambil mengalun naik turun; lapis terakhir
+  berwarna latar bagian sesudahnya. Bentuknya jumlah sinus berfrekuensi bulat,
+  SVG memuat tepat dua periode, jadi geser -50% tersambung tanpa patahan. Yang
+  dianimasikan elemen `<svg>` dan pembungkusnya (dikerjakan GPU), bukan
+  `<path>`. Mati total saat "kurangi gerakan" aktif. Komponen server, dikirim ke
+  hero (komponen klien) sebagai prop `ombak`.
+  Kartu Akses Cepat kini ada di bawah section IKSI (lihat di atas), tidak lagi
+  menempel ke ombak hero.
+  Frekuensi utama gelombang sengaja 2 atau 3: dengan frekuensi 1 ombaknya
+  nyaris datar di monitor lebar dan di HP.
+- **Logo** dari berkas `logojagatemanbaru_redesign.png`; latar putihnya dibuang
+  supaya bisa tampil di atas warna apa pun.
+- **Peta interaktif sendiri di `/peta`** (24 November 2026), menggantikan peta
+  qgis2web situs lama (Page1 sampai Page6) dan Google My Maps. Gratis tanpa
+  kunci API dan tanpa Google Drive:
+  - **MapLibre GL JS** (sumber terbuka, WebGL; dimuat dinamis hanya di /peta),
+    peta jalan **OpenFreeMap** gaya Liberty (ubin vektor OSM, tanpa kunci dan
+    tanpa batas pemakaian), citra satelit **Esri World Imagery** (gratis dengan
+    atribusi; layanan pihak ketiga, kalau suatu saat berubah peta jalan tetap
+    jalan). Citra disisipkan ke gaya yang sama sebagai lapisan raster di bawah
+    label, jadi ganti peta dasar tanpa memuat ulang data. Kalau OpenFreeMap
+    tidak terjangkau, peta jatuh ke citra satelit saja.
+  - **Data dari shapefile GIS Dinas** (folder "PETA DATA Bangunan Irigasi"),
+    diubah `npm run peta:impor -- "<folder>"` menjadi tiga berkas statis di
+    `public/data/peta/` plus `peta-indeks.json`. Sebelas lapisan: bendung 585,
+    sadap & bagi 3.173, bangunan ukur 6, talang 57, terjunan 516,
+    gorong-gorong 546, pelimpah & pembuang 517, saluran 505 ruas, jembatan 5,
+    pengaman saluran 50, daerah irigasi 577 (17.696 ha). Data diperbarui =
+    jalankan ulang skrip lalu terbitkan; halaman meminta `?v=<versi>` jadi
+    cache browser (sehari, `headers()` di next.config) langsung tergantikan.
+  - **Warna titik tiga kelompok** (sadap & bagi biru, bendung oranye, bangunan
+    pelengkap toska), divalidasi skill dataviz `--pairs all` terhadap latar
+    peta jalan `#f8f4f0` (langkah terang) dan rata-rata citra satelit
+    Temanggung `#414e36` (langkah gelap). Jenis tepatnya dibedakan glif di
+    penanda (perbesaran 14 ke atas), daftar lapisan, dan kartu rincian; tiap
+    titik bercincin putih plus cincin gelap tipis karena warnanya di bawah
+    3 : 1 terhadap kedua latar. Saluran biru tebal-tipis menurut fungsi,
+    pengaman ungu putus-putus, jembatan biru malam, D.I. hijau tipis, sorotan
+    pilihan kuning padi.
+  - Panel kiri (desktop) atau lembar bawah (ponsel): cari nama/kode/D.I.
+    (mis. "sd blk 01"), peta dasar (paling atas, permintaan user), centang
+    lapisan, kartu rincian dengan
+    ilustrasi, atribut, koordinat, petunjuk arah Google Maps, **lapor kondisi
+    ke MATUR** (pesan WhatsApp terisi nama bangunan dan koordinat), dan salin
+    tautan. Alamat bisa dibagikan: `/peta?lapisan=bendung,talang` dan
+    `/peta?pilih=<i>` (i = nomor urut fitur di berkas data; berubah bila data
+    diimpor ulang).
+  - Footer disembunyikan di /peta (`[data-halaman-peta]`), proxy melewatkan
+    `.geojson`, `/peta` masuk `RUTE_PUBLIK`.
+- **Sembilan ilustrasi bangunan baru** (24 November 2026, gaya datar
+  isometrik): bendung, sadap & bagi, bangunan ukur, talang, terjunan,
+  gorong-gorong, pelimpah & pembuang, jembatan, pengaman saluran. Dibuat
+  `node scripts/ilustrasi-bangunan.mjs` (mesin isometrik kecil, satu palet dan
+  satu arah cahaya), tiap jenis dua berkas: dengan latar gumpalan untuk latar
+  terang dan `-polos` untuk hero gelap. Revisi pertama dinilai user "warnanya
+  agak sama dan kurang besar" (diorama lebar, bangunannya kecil): kini tiap
+  adegan dipotong rapat di sekitar bangunannya lalu diperbesar otomatis sampai
+  memenuhi kanvas, sisi beton diberi bayangan lebih tegas, dan tiap jenis punya
+  warna latar sendiri (`TEMA` di skrip) supaya mudah dibedakan, juga di menu
+  dan daftar lapisan peta. Ilustrasi 3D lama (`*.webp` di folder
+  yang sama) sudah tidak dipakai; boleh dihapus kalau tidak dibutuhkan lagi.
 
 **Pemberitahuan diturunkan dari status penilaian, bukan tabel sendiri** (11
 November 2026). Satu angka "menunggu tindakan Anda" tampil di empat tempat:
@@ -1568,3 +1836,66 @@ satu halaman.
     bisa memperlihatkannya; pakai `chromium.launch({ channel: "msedge" })`.
     Disembunyikan di `globals.css` (`input::-ms-reveal, input::-ms-clear`),
     berlaku untuk halaman Masuk dan dialog Atur Ulang Kata Sandi sekaligus.
+36. **Huruf dari next/font yang variabelnya dipasang BUKAN di `<html>` wajib
+    `@theme inline`.** Plus Jakarta Sans (situs publik) memasang
+    `--font-plus-jakarta` pada div pembungkus. Di `@theme` biasa,
+    `--font-jakarta: var(--font-plus-jakarta)` dihitung di `:root` tempat
+    variabel itu belum ada, nilainya jadi tidak sah, dan halaman diam-diam
+    tetap memakai Inter tanpa galat apa pun. Inter aman karena variabelnya
+    di `<html>`. Periksa dengan `getComputedStyle(el).fontFamily`, bukan mata.
+37. **`backdrop-filter` (dan `filter`, `transform`) menjadikan elemen wadah
+    bagi turunan `position: fixed`.** Laci menu ponsel yang ditaruh di dalam
+    `<header>` ber-`backdrop-blur` hanya setinggi header, bukan selayar.
+    Karena itu `LaciMenu` dirender di luar `<header>` (`src/components/publik/navbar.tsx`).
+    Pengecualiannya elemen akar: filter di `<html>` tidak mengurung elemen
+    fixed, jadi filter kontras dan abu-abu panel Aksesibilitas dipasang di sana.
+38. **Slider yang berhenti saat ada fokus di dalamnya bisa macet karena klik
+    mouse.** Chrome memberi fokus ke tombol yang diklik, jadi setelah titik
+    slide diklik, fokus tertinggal di tombol itu dan slider berhenti sampai
+    pengunjung mengklik tempat lain ("kadang macet"). Hero kini hanya berhenti
+    bila elemen yang difokus cocok dengan `:focus-visible`, yaitu fokus dari
+    keyboard.
+39. **Kontras tinggi jangan pakai `filter: contrast()`.** Filter itu mendorong
+    abu-abu muda menjadi putih, sehingga garis tepi kartu (`ring-jt-garis`)
+    dan latar `jt-salju` malah HILANG. Kontras dibuat dengan menimpa token
+    `--color-jt-*` di `.jt-a11y-kontras .situs-publik`; ini berhasil karena
+    utilitas Tailwind v4 merujuk `var(--color-...)`, bukan nilai warna jadi.
+40. **Di Chrome 121+, `scrollbar-width`/`scrollbar-color` mematikan seluruh
+    gaya `::-webkit-scrollbar`**, dan `scrollbar-color` diwariskan ke semua
+    turunan. Thumb membulat dan margin jalur hanya bisa lewat
+    `::-webkit-scrollbar`, jadi properti standar dipasang khusus Firefox lewat
+    `@supports not selector(::-webkit-scrollbar)`. (Kelas lama `.scroll-halus`
+    di aplikasi IKSI memasang keduanya, jadi di Chrome versi webkit-nya tidak
+    berlaku.) Chromium headless Playwright menyembunyikan scrollbar; pakai
+    `ignoreDefaultArgs: ["--hide-scrollbars"]` untuk memotretnya.
+41. **Berkas `.prj` dari Dinas bisa salah.** Shapefile saluran berlabel derajat
+    padahal angkanya UTM, gorong-gorong sebaliknya, batas D.I. tanpa `.prj`.
+    `peta-impor.mjs` sengaja mengabaikan `.prj` dan menebak dari angka di
+    header `.shp` (lebih dari 180 berarti UTM zona 49S). Jangan "memperbaiki"
+    skrip supaya membaca `.prj` lagi.
+42. **MapLibre memberi wadah peta `position: relative`** (CSS-nya dimuat setelah
+    Tailwind), jadi `absolute inset-0` pada wadah itu diam-diam tidak berlaku dan
+    tinggi peta jadi 0. Beri wadahnya ukuran sendiri (`size-full`).
+43. **Gaya Liberty OpenFreeMap memenuhi konsol** dengan peringatan "Expected
+    value to be of type number, but found null" (rank, admin_level, ref_length
+    yang kosong) dan "Image ... could not be loaded" (ikon POI yang tidak ada di
+    sprite). Keduanya ditangani di `peta-interaktif.tsx` (coalesce saat gaya
+    dimuat, gambar kosong lewat `styleimagemissing`); ikon kita sendiri
+    (`ikon-*`) jangan diisi gambar kosong, karena `addImage` berikutnya akan gagal.
+    Uji peta di Playwright perlu `--enable-unsafe-swiftshader` supaya WebGL jalan.
+44. **Kotak centang `sr-only` di dalam daftar bergulir wajib punya leluhur
+    `relative` di barisnya.** `sr-only` = `position: absolute`; tanpa leluhur
+    berposisi di dalam daftar, kotaknya diletakkan relatif terhadap panel luar di
+    posisi daftar yang belum digulir. Begitu barisnya diklik (fokus pindah ke
+    kotak itu), browser menggulir panel luar, walau `overflow-hidden`, supaya
+    kotak itu terlihat: isi panel naik dan bagian bawahnya putih kosong (terjadi
+    di panel /peta, 26 November 2026). Perbaikannya `relative` pada `<label>`
+    baris dan `overflow-clip` (bukan `overflow-hidden`) pada panelnya, karena
+    kotak `overflow: clip` sama sekali tidak bisa digulir.
+45. **Kelas Tailwind baru di komponen kadang tidak ikut terbentuk di server
+    dev.** Perubahan JSX langsung tampil, tetapi CSS tidak dibangun ulang, jadi
+    kelas yang belum pernah dipakai di mana pun (mis. `lg:max-w-[40rem]`) sama
+    sekali tidak berefek. Terjadi 26 November 2026 di hero.tsx (Turbopack,
+    folder OneDrive). Cara cek: cari nama kelasnya di berkas CSS yang dimuat
+    halaman. Pemicunya: simpan `src/app/globals.css` dengan perubahan kecil
+    (komentar pun cukup), atau mulai ulang `npm run dev`.

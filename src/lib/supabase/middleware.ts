@@ -2,10 +2,26 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { createServerClient } from "@supabase/ssr";
 
+import { RUTE_DASBOR } from "@/lib/nav";
+
 import type { Database } from "./types";
 
-/** Rute yang boleh diakses tanpa login. */
-const RUTE_PUBLIK = ["/masuk", "/auth"];
+/**
+ * Rute yang boleh diakses tanpa login, beserta sub-rutenya. `/beranda`
+ * hanya dialihkan ke `/` (lihat next.config.ts).
+ *
+ * Beranda publik jagaTeman ada di `/` dan sengaja TIDAK masuk daftar ini:
+ * semua path diawali "/", jadi pencocokan awalan akan membuka seluruh
+ * aplikasi IKSI tanpa login. `/` dicocokkan persis di `rutePublik()`.
+ * Gambar peta `/sebaran.svg` tidak melewati proxy sama sekali (matcher di
+ * src/proxy.ts melewatkan berkas .svg).
+ */
+const RUTE_PUBLIK = ["/masuk", "/auth", "/beranda", "/peta"];
+
+function rutePublik(pathname: string): boolean {
+  if (pathname === "/") return true;
+  return RUTE_PUBLIK.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
 
 export async function perbaruiSesi(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -40,7 +56,7 @@ export async function perbaruiSesi(request: NextRequest) {
   const user = data?.claims.sub ? data.claims : null;
 
   const { pathname } = request.nextUrl;
-  const publik = RUTE_PUBLIK.some((r) => pathname.startsWith(r));
+  const publik = rutePublik(pathname);
 
   if (!user && !publik) {
     const url = request.nextUrl.clone();
@@ -51,7 +67,7 @@ export async function perbaruiSesi(request: NextRequest) {
 
   if (user && pathname === "/masuk") {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = RUTE_DASBOR;
     url.search = "";
     return NextResponse.redirect(url);
   }

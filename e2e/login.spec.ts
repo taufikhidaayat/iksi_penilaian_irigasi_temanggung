@@ -47,7 +47,7 @@ test.describe("form login", () => {
     await page.goto("/masuk");
     await isiLogin(page, AKUN.admin.username, AKUN.admin.sandi);
 
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
     await expect(page.getByRole("heading", { name: /Selamat datang/ })).toBeVisible();
     await expect(page.getByText("Semua UPT")).toBeVisible();
     // Menu khusus admin.
@@ -58,7 +58,7 @@ test.describe("form login", () => {
     await page.goto("/masuk");
     await isiLogin(page, AKUN.upt.username, AKUN.upt.sandi);
 
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
     await expect(page.getByText("Regional III - Ngadirejo").first()).toBeVisible();
     // Menu Pengguna hanya untuk admin.
     await expect(page.getByRole("link", { name: "Pengguna" })).toHaveCount(0);
@@ -68,7 +68,7 @@ test.describe("form login", () => {
     await page.goto("/masuk");
     await isiLogin(page, "  UPT.NGADIREJO  ", AKUN.upt.sandi);
 
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
   });
 
   test("kata sandi salah ditolak dengan pesan", async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe("form login", () => {
   test("keluar mengakhiri sesi (lewat dialog konfirmasi)", async ({ page }) => {
     await page.goto("/masuk");
     await isiLogin(page, AKUN.admin.username, AKUN.admin.sandi);
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
 
     await page.getByRole("button", { name: "Keluar" }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Ya, keluar" }).click();

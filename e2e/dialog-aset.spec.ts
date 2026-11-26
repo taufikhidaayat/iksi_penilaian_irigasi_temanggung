@@ -12,7 +12,7 @@ async function masuk(page: Page) {
   await page.locator("#username").fill(ADMIN.username);
   await page.locator("#sandi").fill(ADMIN.sandi);
   await page.getByRole("button", { name: /^Masuk$/ }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dasbor");
 }
 
 async function bukaAsetPertama(page: Page, jenis: string) {

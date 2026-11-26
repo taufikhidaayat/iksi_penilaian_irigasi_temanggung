@@ -27,7 +27,8 @@
     "lengkapi-saluran": "node scripts/lengkapi-saluran.mjs",
     "padukan-draf-baru": "node scripts/padukan-draf-baru.mjs",
     "ganti-aset-gis": "node scripts/ganti-aset-gis.mjs",
-    "hapus-tautan-foto": "node scripts/hapus-tautan-foto.mjs"
+    "hapus-tautan-foto": "node scripts/hapus-tautan-foto.mjs",
+    "peta:impor": "node scripts/peta-impor.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -35,6 +36,7 @@
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.43.0",
+    "maplibre-gl": "^5.24.1",
     "next": "16.3.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -53,6 +55,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "mapshaper": "^0.6.121",
     "pg": "^8.23.0",
     "saxes": "^6.0.0",
     "tailwindcss": "^4",

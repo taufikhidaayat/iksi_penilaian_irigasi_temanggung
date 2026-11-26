@@ -17,6 +17,30 @@ const nextConfig: NextConfig = {
       dynamic: 30,
     },
   },
+
+  /*
+   * Beranda jagaTeman sempat di /beranda sebelum pindah ke akar situs. Tautan
+   * lama yang terlanjur dibagikan tetap sampai, lewat pengalihan permanen
+   * (308). Dashboard IKSI kini di /dasbor; "/" adalah beranda publik.
+   */
+  async redirects() {
+    return [{ source: "/beranda", destination: "/", permanent: true }];
+  },
+
+  /*
+   * Data peta (public/data/peta, hasil `npm run peta:impor`) disimpan
+   * sehari di browser. Halaman /peta selalu memintanya dengan ?v=<versi
+   * data>, jadi begitu data baru diimpor dan diterbitkan, alamatnya berubah
+   * dan browser langsung mengambil yang baru.
+   */
+  async headers() {
+    return [
+      {
+        source: "/data/peta/:berkas*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -36,6 +36,7 @@ import {
   waktuKejadian,
   waktuRelatif,
 } from "@/lib/pemberitahuan";
+import { RUTE_DASBOR } from "@/lib/nav";
 import type { StatusPenilaian } from "@/lib/supabase/types";
 import { cn, formatAngka } from "@/lib/utils";
 
@@ -243,7 +244,7 @@ export function PenyediaPemberitahuan({
           jenis: "info",
           judul: `${daftar.length} pengajuan baru masuk`,
           pesan: `${nama} menunggu verifikasi.`,
-          tautan: { href: "/", label: "Lihat antrean" },
+          tautan: { href: RUTE_DASBOR, label: "Lihat antrean" },
           durasi: 10_000,
         });
         return;
@@ -689,7 +690,7 @@ function PanelPemberitahuan({
 
       <div className="shrink-0 border-t border-slate-100 px-4 py-2.5 dark:border-slate-800">
         <Link
-          href="/"
+          href={RUTE_DASBOR}
           onClick={onTutup}
           className="inline-flex items-center gap-0.5 text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
         >

@@ -14,6 +14,10 @@ import type { Database } from "./types";
  *
  * Setiap pemanggil WAJIB memverifikasi sendiri bahwa penggunanya admin —
  * klien ini tidak punya pengaman bawaan.
+ *
+ * Satu pengecualian yang disengaja: `src/lib/data/beranda.ts` membaca angka
+ * ringkasan untuk beranda publik jagaTeman. Kuerinya tetap (tanpa masukan
+ * pengunjung) dan hanya mengirim angka ringkasan serta koordinat bangunan.
  */
 export function createAdminClient() {
   const kunci = process.env.SUPABASE_SERVICE_ROLE_KEY;

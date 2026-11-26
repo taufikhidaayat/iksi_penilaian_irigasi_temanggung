@@ -6,7 +6,7 @@ test("toast muncul di pojok kanan atas", async ({ page }) => {
   await page.locator("#username").fill("admin");
   await page.locator("#sandi").fill("IksiAdmin#2026");
   await page.getByRole("button", { name: /^Masuk$/ }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dasbor");
 
   await page.goto("/ekspor");
   await page.route("**/api/ekspor**", (r) => r.abort());

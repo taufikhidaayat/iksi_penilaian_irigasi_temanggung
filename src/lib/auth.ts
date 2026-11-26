@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { RUTE_DASBOR } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/server";
 import type { Profil, Upt } from "@/lib/supabase/types";
 
@@ -56,6 +57,6 @@ export const ambilSesi = cache(async (): Promise<SesiPengguna> => {
 /** Sama seperti ambilSesi, tetapi menolak pengguna non-admin. */
 export async function ambilSesiAdmin(): Promise<SesiPengguna> {
   const sesi = await ambilSesi();
-  if (!sesi.isAdmin) redirect("/");
+  if (!sesi.isAdmin) redirect(RUTE_DASBOR);
   return sesi;
 }

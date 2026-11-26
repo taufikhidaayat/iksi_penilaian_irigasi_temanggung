@@ -26,7 +26,9 @@ export default async function HalamanMasuk({ searchParams }: PageProps<"/masuk">
             // Sesuai ukuran tampil (tinggi 36 px), supaya yang diunduh berkas kecil.
             width={24}
             height={36}
-            priority
+            // `priority` sudah usang di Next.js 16; gambar di atas lipatan
+            // dimuat segera lewat loading="eager".
+            loading="eager"
             className="h-9 w-auto drop-shadow-sm"
           />
           <span className="leading-tight">

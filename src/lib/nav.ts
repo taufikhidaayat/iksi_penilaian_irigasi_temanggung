@@ -29,8 +29,14 @@ export interface ItemNav {
   prefix?: boolean;
 }
 
+/**
+ * Dashboard aplikasi IKSI, sekaligus tujuan setelah masuk. Bukan "/" karena
+ * akar situs adalah beranda publik jagaTeman.
+ */
+export const RUTE_DASBOR = "/dasbor";
+
 export const MENU: ItemNav[] = [
-  { href: "/", label: "Dashboard", ikon: "dasbor" },
+  { href: RUTE_DASBOR, label: "Dashboard", ikon: "dasbor" },
   { href: "/penilaian", label: "Penilaian", ikon: "penilaian", prefix: true },
   { href: "/rekap", label: "Rekapitulasi", ikon: "rekap" },
   { href: "/ekspor", label: "Ekspor Excel", ikon: "ekspor" },
@@ -54,6 +60,5 @@ export function menuUntuk(isAdmin: boolean): ItemNav[] {
 export const KUNCI_SIDEBAR = "siksi-sidebar";
 
 export function aktif(pathname: string, item: ItemNav): boolean {
-  if (item.href === "/") return pathname === "/";
   return item.prefix ? pathname.startsWith(item.href) : pathname === item.href;
 }

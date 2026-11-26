@@ -18,7 +18,7 @@ import { bacaPeriode } from "@/lib/periode";
 import { formatAngka, formatPersen } from "@/lib/utils";
 import { KUKI_ANTREAN, URUTAN_KATEGORI, nadaKategori } from "@/lib/tampilan";
 
-export default async function HalamanDasbor({ searchParams }: PageProps<"/">) {
+export default async function HalamanDasbor({ searchParams }: PageProps<"/dasbor">) {
   const sp = await searchParams;
   const { tahun, triwulan } = bacaPeriode(sp);
 

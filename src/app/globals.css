@@ -331,3 +331,562 @@ html.transisi-tema * {
     background: transparent;
   }
 }
+
+/* ==================================================================
+   Situs publik jagaTeman (beranda dan halaman publik berikutnya).
+
+   Palet biru jagaTeman, semua berawalan `jt-` supaya tidak tertukar dengan
+   tema aplikasi IKSI. Situs publik selalu tampil terang: komponennya sengaja
+   tidak memakai varian `dark:`, jadi pilihan tema gelap di aplikasi IKSI
+   (kelas `.gelap` pada <html>) tidak ikut mengubahnya.
+
+   Kontras yang sudah dihitung (WCAG):
+     putih di atas jt-kobalt 6,3 : 1   putih di atas jt-wa    5,3 : 1
+     jt-malam di atas jt-padi 8,2 : 1  jt-kabut di atas putih 5,7 : 1
+   Putih di atas jt-azure hanya 3,3 : 1, jadi azure tidak dipakai sebagai
+   latar teks kecil.
+   ================================================================== */
+
+@theme {
+  --color-jt-malam: #0a1f5c;
+  --color-jt-malam-tua: #06133b;
+  --color-jt-kobalt: #1e50e6;
+  --color-jt-kobalt-tua: #1841c2;
+  --color-jt-azure: #3b8cff;
+  --color-jt-embun: #ddebff;
+  --color-jt-daun: #22b573;
+  --color-jt-padi: #ffb524;
+  --color-jt-salju: #f7f9fd;
+  --color-jt-tinta: #0c1a3d;
+  --color-jt-kabut: #56668a;
+  --color-jt-garis: #e2e8f4;
+  /* Hijau WhatsApp yang digelapkan: hijau aslinya (#25d366) hanya 2 : 1
+     terhadap teks putih. */
+  --color-jt-wa: #0d7c46;
+  --color-jt-wa-tua: #0a663a;
+
+  --animate-jt-melayang: jt-melayang 7s ease-in-out infinite;
+  /* Dipakai lapis-lapis OmbakAir; durasi, arah, dan jedanya ditimpa per lapis
+     lewat style. */
+  --animate-jt-ombak: jt-ombak 18s linear infinite;
+  --animate-jt-alun: jt-alun 6s ease-in-out infinite alternate;
+}
+
+/* `inline` wajib di sini. Variabel --font-plus-jakarta dipasang next/font pada
+   pembungkus situs publik, bukan pada <html>. Tanpa `inline`, --font-jakarta
+   dihitung di :root tempat variabel itu belum ada, nilainya jadi tidak sah,
+   dan halaman diam-diam kembali memakai Inter. Dengan `inline`, var()-nya
+   dievaluasi di elemen yang memakai kelas `font-jakarta`. */
+@theme inline {
+  --font-jakarta: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes jt-melayang {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+/* Lapis ombak bergeser mendatar. SVG-nya memuat tepat dua periode gelombang,
+   jadi geser -50% berarti maju satu periode dan kembali ke bentuk awal tanpa
+   patahan (lihat src/components/publik/ombak-air.tsx). */
+@keyframes jt-ombak {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Alunan naik turun lapis ombak. Pangkal skalanya di tepi bawah (kelas
+   `origin-bottom`), jadi yang bergerak hanya puncaknya. Besarnya diatur per
+   lapis lewat variabel --alun. */
+@keyframes jt-alun {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(var(--alun, 1.06));
+  }
+}
+
+@keyframes jt-naik {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes jt-turun {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Bilah progres pada titik slide aktif: penuh tepat saat slide berganti. */
+@keyframes jt-progres {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes jt-geser-masuk {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes jt-geser-masuk-kiri {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes jt-pudar-masuk {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* Teks sorotan pada judul hero. */
+  .jt-teks-gradien {
+    background-image: linear-gradient(100deg, #ffd27a 0%, #ffb524 45%, #9cc8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .jt-naik {
+    animation: jt-naik 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .jt-turun {
+    animation: jt-turun 160ms ease-out both;
+  }
+
+  .jt-progres {
+    transform-origin: left;
+    animation: jt-progres linear both;
+  }
+
+  .jt-geser-masuk {
+    animation: jt-geser-masuk 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .jt-geser-masuk-kiri {
+    animation: jt-geser-masuk-kiri 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .jt-pudar-masuk {
+    animation: jt-pudar-masuk 200ms ease-out both;
+  }
+
+  /* Pola garis kontur ala peta topografi, dipakai sebagai latar biru. */
+  .jt-kontur {
+    background-image: url("/img/jagateman/kontur.svg");
+    background-size: cover;
+    background-position: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .jt-naik,
+    .jt-turun,
+    .jt-geser-masuk,
+    .jt-geser-masuk-kiri,
+    .jt-pudar-masuk {
+      animation: none;
+    }
+    .jt-progres {
+      animation: none;
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Muncul saat digulir: digerakkan linimasa gulir CSS, tanpa JavaScript.
+   Peramban yang belum mendukung `animation-timeline` menampilkan isinya
+   langsung, jadi tidak ada konten yang tersembunyi. */
+@keyframes jt-muncul {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .jt-muncul {
+      animation: jt-muncul linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Scrollbar situs publik.
+
+   Chrome dan Edge memakai ::-webkit-scrollbar: hanya lewat sini thumb bisa
+   dibulatkan dan jalurnya dijauhkan dari sudut yang melengkung. Properti
+   standar scrollbar-color sengaja HANYA untuk peramban tanpa
+   ::-webkit-scrollbar (Firefox): di Chrome 121+, begitu scrollbar-width atau
+   scrollbar-color terpasang di sebuah elemen, gaya ::-webkit-scrollbar
+   elemen itu diabaikan, dan scrollbar-color bahkan diwariskan ke semua
+   elemen turunan (scrollbar-width tidak diwariskan).
+   ------------------------------------------------------------------ */
+
+/* Scrollbar halaman, perangkat bertetikus: disembunyikan. Di Windows jalurnya
+   memakan 12 px di sisi kanan dan tampak sebagai pita di samping section
+   berwarna penuh, dan CSS tidak bisa membuatnya melayang di atas isi.
+   Penggantinya jempol melayang di src/components/publik/gulir-melayang.tsx,
+   yang digambar dengan syarat media yang sama. Di layar sentuh scrollbar
+   bawaan sudah melayang dan hilang sendiri, jadi tidak diubah. */
+@media (hover: hover) and (pointer: fine) {
+  html:has(.situs-publik) {
+    scrollbar-width: none;
+  }
+  html:has(.situs-publik)::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Wadah bergulir di dalam halaman (sidebar Aksesibilitas, laci menu):
+   thumb tipis membulat tanpa tombol panah, jalur transparan. */
+.jt-gulir::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.jt-gulir::-webkit-scrollbar-track {
+  background: transparent;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.jt-gulir::-webkit-scrollbar-thumb {
+  background-color: rgb(10 31 92 / 0.18);
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+}
+.jt-gulir::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(10 31 92 / 0.35);
+}
+.jt-gulir::-webkit-scrollbar-button,
+.jt-gulir::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}
+/* Wadah bersudut atas melengkung: jalur mulai di bawah lengkungannya,
+   supaya scrollbar tidak menembus sudut. */
+.jt-gulir-sudut::-webkit-scrollbar-track {
+  margin-top: 28px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .jt-gulir {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(10 31 92 / 0.25) transparent;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Foto latar hero (slide yang punya `latar`, lihat hero.tsx)
+   ------------------------------------------------------------------ */
+
+/*
+ * Lapis gelap di atas foto hero. Warnanya hitam netral, bukan biru, supaya
+ * warna asli foto tetap terlihat (user ingin fokus ke fotonya). Semua gradien
+ * melandai mengikuti kurva smoothstep (banyak titik henti), jadi tidak tampak
+ * pita bergaris.
+ *
+ * - Pita atas (0,6 ke 0 dalam 300 px): tulisan putih navbar transparan tetap
+ *   terbaca apa pun warna foto di belakangnya, termasuk langit yang terang.
+ * - Pita bawah (0,4 ke 0 dalam 36% tinggi): peralihan lembut ke ombak, dan
+ *   sedikit meredupkan area titik slide yang duduk tepat di atas ombak.
+ * - Layar sempit: tulisan memenuhi lebar, jadi seluruh foto digelapkan 0,48.
+ * - Layar lebar: gelap di kiri tempat tulisan, lalu bening ke kanan supaya
+ *   subjek foto tampak jelas. --ujung-teks memperkirakan ujung kanan baris
+ *   judul hero (kolom IsiSlide di hero.tsx: min(44rem, 52vw) di wadah
+ *   max-w-7xl lg:px-24, kira-kira 56 sampai 61% lebar layar).
+ *
+ * Kontras diukur ulang tiap kali angka ini atau lebar kolom teks diubah
+ * (target: judul dan kalimat hero minimal 3 : 1, tautan navbar 4,5 : 1).
+ */
+.jt-lapis-foto {
+  --lapis-atas: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.6) 0,
+    rgb(0 0 0 / 0.54) 60px,
+    rgb(0 0 0 / 0.39) 120px,
+    rgb(0 0 0 / 0.21) 180px,
+    rgb(0 0 0 / 0.06) 240px,
+    rgb(0 0 0 / 0) 300px
+  );
+  --lapis-bawah: linear-gradient(
+    0deg,
+    rgb(0 0 0 / 0.4) 0,
+    rgb(0 0 0 / 0.36) 7%,
+    rgb(0 0 0 / 0.26) 14%,
+    rgb(0 0 0 / 0.14) 22%,
+    rgb(0 0 0 / 0.04) 29%,
+    rgb(0 0 0 / 0) 36%
+  );
+  background-color: rgb(0 0 0 / 0.48);
+  background-image: var(--lapis-atas), var(--lapis-bawah);
+}
+@media (min-width: 1024px) {
+  .jt-lapis-foto {
+    --ujung-teks: max(56%, 50% + 80px);
+    background-color: transparent;
+    background-image:
+      var(--lapis-atas),
+      var(--lapis-bawah),
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.58) 0,
+        rgb(0 0 0 / 0.52) calc(var(--ujung-teks) - 400px),
+        rgb(0 0 0 / 0.46) calc(var(--ujung-teks) - 160px),
+        rgb(0 0 0 / 0.4) var(--ujung-teks),
+        rgb(0 0 0 / 0.25) calc(var(--ujung-teks) + 140px),
+        rgb(0 0 0 / 0.1) calc(var(--ujung-teks) + 300px),
+        rgb(0 0 0 / 0) calc(var(--ujung-teks) + 480px)
+      );
+  }
+}
+
+/* ------------------------------------------------------------------
+   Halaman peta (/peta)
+   ------------------------------------------------------------------ */
+
+/* Peta memenuhi layar di bawah navbar; footer tidak ditampilkan. */
+.situs-publik:has([data-halaman-peta]) > footer {
+  display: none;
+}
+
+/* Kontrol MapLibre bergaya jagaTeman. */
+.peta-jt .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px -12px rgb(10 31 92 / 0.45);
+  outline: 1px solid #e2e8f4;
+}
+.peta-jt .maplibregl-ctrl-group button {
+  width: 38px;
+  height: 38px;
+}
+.peta-jt .maplibregl-ctrl-top-right {
+  top: 6px;
+  right: 6px;
+}
+.peta-jt .maplibregl-ctrl-scale {
+  border-color: #56668a;
+  background: rgb(255 255 255 / 0.85);
+  color: #0c1a3d;
+}
+/* Atribusi dan skala di atas tombol mengambang (WhatsApp di kanan, Aksesibilitas di kiri). */
+.peta-jt .maplibregl-ctrl-bottom-right,
+.peta-jt .maplibregl-ctrl-bottom-left {
+  bottom: 84px;
+}
+@media (max-width: 1023.98px) {
+  /* Ponsel: kontrol turun di bawah kotak cari. */
+  .peta-jt .maplibregl-ctrl-top-right {
+    top: 64px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Desktop: skala di kanan panel peta. */
+  .peta-jt .maplibregl-ctrl-bottom-left {
+    bottom: 8px;
+    left: 404px;
+  }
+}
+
+/* Gulir halus untuk tautan jangkar (#peta, #tentang) hanya di situs publik. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.situs-publik) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Pengaturan aksesibilitas situs publik.
+   Kelas-kelas ini dipasang di <html> oleh tombol Aksesibilitas
+   (src/components/publik/aksesibilitas-terapkan.ts) dan dilepas lagi saat
+   pengunjung meninggalkan situs publik. Ukuran teks, kontras gelap, dan
+   saturasi tidak di sini: dipasang sebagai gaya langsung di <html> oleh
+   berkas itu.
+   ------------------------------------------------------------------ */
+
+/* Kontras tinggi lewat token warna, bukan filter: utilitas Tailwind v4
+   merujuk var(--color-jt-*), jadi menimpa variabelnya di sini mempertegas
+   teks lembut, garis tepi, dan latar abu-abu di seluruh situs publik.
+   Filter contrast() justru membuat abu-abu muda (garis kartu) jadi putih. */
+html.jt-a11y-kontras-tinggi .situs-publik {
+  --color-jt-tinta: #000a1f;
+  --color-jt-kabut: #1f2a44;
+  --color-jt-garis: #5f6f91;
+  --color-jt-salju: #eef2fa;
+  --color-jt-embun: #c9dcff;
+  --color-jt-kobalt: #1640c8;
+  --color-jt-malam: #050f33;
+}
+/* Teks putih tembus pandang di area gelap (text-white/70 dan sejenisnya)
+   dijadikan putih penuh. */
+html.jt-a11y-kontras-tinggi .situs-publik [class*="text-white/"] {
+  color: #ffffff !important;
+}
+
+/* Kontras gelap: <html> diberi filter invert (dari JS). Foto dan ilustrasi
+   dibalik sekali lagi supaya tampil normal. Logo jagaTeman (data-a11y-logo)
+   sengaja tidak, karena warnanya harus ikut berbalik agar tetap terlihat di
+   latar yang ikut berbalik. */
+html.jt-a11y-kontras-gelap .situs-publik :is(img, video):not([data-a11y-logo]) {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* Kanvas peta juga dibalik lagi, seperti foto: citra satelit dan warna data tetap asli. */
+html.jt-a11y-kontras-gelap .situs-publik .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Sorot tautan: garis bawah tebal dan bingkai kuning padi. */
+html.jt-a11y-tautan .situs-publik a {
+  text-decoration-line: underline !important;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  outline: 2px solid #ffb524 !important;
+  outline-offset: 2px;
+}
+
+/* Pertebal huruf teks bacaan dan kendali (judul sudah tebal). */
+html.jt-a11y-tebal .situs-publik :is(p, li, dd, dt, a, span, label, button, figcaption, kbd) {
+  font-weight: 700 !important;
+}
+
+/* Sorot fokus: bingkai tebal pada elemen yang difokus keyboard. */
+html.jt-a11y-fokus .situs-publik :focus-visible {
+  outline: 4px solid #ffb524 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 8px rgb(10 31 92 / 0.6) !important;
+}
+
+/* Gambar disembunyikan tanpa menggeser tata letak. Logo dan lambang
+   ditandai data-a11y-tetap supaya identitas situs tetap terlihat. */
+html.jt-a11y-tanpa-gambar .situs-publik img:not([data-a11y-tetap]) {
+  visibility: hidden !important;
+}
+
+/* Kursor besar: panah biru malam, dan panah biru kobalt di atas elemen yang
+   bisa diklik. Titik tumpunya di ujung panah (8, 4). */
+html.jt-a11y-kursor,
+html.jt-a11y-kursor * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M8 4v34l9-9 6 14 7-3-6-14h13z' fill='%230a1f5c' stroke='white' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      8 4,
+    auto !important;
+}
+html.jt-a11y-kursor :is(a, button, summary, label, [role="button"], [role="switch"]),
+html.jt-a11y-kursor :is(a, button, summary, label, [role="button"], [role="switch"]) * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M8 4v34l9-9 6 14 7-3-6-14h13z' fill='%231e50e6' stroke='white' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      8 4,
+    pointer !important;
+}
+
+/* Lexend dimuat next/font di layout publik dengan preload: false, jadi
+   berkas hurufnya baru diunduh saat pengaturan ini dinyalakan. */
+html.jt-a11y-disleksia .situs-publik,
+html.jt-a11y-disleksia .situs-publik * {
+  font-family: var(--font-lexend), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+/* Tinggi baris teks bacaan: 1,5 / 1,75 / 2 kali ukuran huruf. */
+html.jt-a11y-baris-1 .situs-publik :is(p, li, dd, dt) {
+  line-height: 1.5 !important;
+}
+html.jt-a11y-baris-2 .situs-publik :is(p, li, dd, dt) {
+  line-height: 1.75 !important;
+}
+html.jt-a11y-baris-3 .situs-publik :is(p, li, dd, dt) {
+  line-height: 2 !important;
+}
+
+/* Spasi huruf dan kata. Tingkat 3 memakai nilai WCAG 1.4.12 (spasi teks). */
+html.jt-a11y-spasi-1 .situs-publik :is(p, li, dd, dt, a, h2, h3) {
+  letter-spacing: 0.04em !important;
+  word-spacing: 0.06em !important;
+}
+html.jt-a11y-spasi-2 .situs-publik :is(p, li, dd, dt, a, h2, h3) {
+  letter-spacing: 0.08em !important;
+  word-spacing: 0.1em !important;
+}
+html.jt-a11y-spasi-3 .situs-publik :is(p, li, dd, dt, a, h2, h3) {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+
+/* Rata tulisan. */
+html.jt-a11y-rata-kiri .situs-publik :is(p, h1, h2, h3, li, dd, dt, figcaption) {
+  text-align: left !important;
+}
+html.jt-a11y-rata-tengah .situs-publik :is(p, h1, h2, h3, li, dd, dt, figcaption) {
+  text-align: center !important;
+}
+html.jt-a11y-rata-kanan .situs-publik :is(p, h1, h2, h3, li, dd, dt, figcaption) {
+  text-align: right !important;
+}
+html.jt-a11y-rata-rata .situs-publik :is(p, h1, h2, h3, li, dd, dt, figcaption) {
+  text-align: justify !important;
+}
+
+/* Bingkai pada teks yang sedang dibacakan mode baca suara. */
+.jt-a11y-dibaca {
+  outline: 3px solid #ffb524 !important;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Hentikan animasi. Sengaja `animation: none`, bukan durasi 0: slider hero
+   berganti slide saat animasi bilah progresnya selesai, dan durasi 0 akan
+   membuatnya berganti terus-menerus tanpa jeda. */
+html.jt-a11y-diam,
+html.jt-a11y-diam *,
+html.jt-a11y-diam *::before,
+html.jt-a11y-diam *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.jt-a11y-diam .jt-progres {
+  transform: scaleX(0);
+}

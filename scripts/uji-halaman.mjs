@@ -122,7 +122,7 @@ async function ambil(jalur, cookie, label) {
 }
 
 const RUTE = [
-  ["/", "Dasbor"],
+  ["/dasbor", "Dasbor"],
   ["/penilaian", "Penilaian"],
   ["/rekap", "Rekapitulasi"],
   ["/ekspor", "Ekspor"],

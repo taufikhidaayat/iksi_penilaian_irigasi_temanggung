@@ -12,7 +12,7 @@ async function masuk(page: Page, username: string, sandi: string) {
   await page.locator("#username").fill(username);
   await page.locator("#sandi").fill(sandi);
   await page.getByRole("button", { name: /^Masuk$/ }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dasbor");
 }
 
 test.describe("dialog konfirmasi keluar", () => {
@@ -30,9 +30,9 @@ test.describe("dialog konfirmasi keluar", () => {
     await expect(dialog).toBeHidden();
 
     // Masih di dalam aplikasi, sesi utuh.
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
     await page.reload();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
   });
 
   test("menekan Ya, keluar benar-benar mengakhiri sesi", async ({ page }) => {
@@ -54,7 +54,7 @@ test.describe("dialog konfirmasi keluar", () => {
 
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog[open]")).toBeHidden();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
   });
 });
 
@@ -67,7 +67,7 @@ test.describe("notifikasi masuk & keluar", () => {
     await expect(toast).toContainText("Selamat datang kembali");
 
     // Parameter notifikasi dibersihkan supaya tidak muncul lagi saat reload.
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dasbor");
     await page.reload();
     await expect(page.getByRole("status").filter({ hasText: "Berhasil masuk" })).toHaveCount(0);
   });

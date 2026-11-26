@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { PESAN_USERNAME, POLA_USERNAME, emailDariUsername, normalkanUsername } from "@/lib/akun";
+import { RUTE_DASBOR } from "@/lib/nav";
 import { denganNotif } from "@/lib/notif";
 import { createClient } from "@/lib/supabase/server";
 
@@ -69,7 +70,8 @@ export async function masuk(_sebelum: StatusMasuk, formData: FormData): Promise<
 
   const tujuan = hasil.data.lanjut;
   // Hanya izinkan path internal, cegah open redirect.
-  const aman = tujuan && tujuan.startsWith("/") && !tujuan.startsWith("//") ? tujuan : "/";
+  // Tanpa tujuan, ke dashboard IKSI; "/" kini beranda publik jagaTeman.
+  const aman = tujuan && tujuan.startsWith("/") && !tujuan.startsWith("//") ? tujuan : RUTE_DASBOR;
   redirect(denganNotif(aman, "masuk"));
 }
 
