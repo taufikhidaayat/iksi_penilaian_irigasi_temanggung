@@ -16,7 +16,6 @@ import { Layers, Loader2, RotateCw, X } from "lucide-react";
 
 import {
   INFO_DATA,
-  infoLapisan,
   KUNCI_TITIK,
   type KunciLapisan,
   lapisanDariParameter,
@@ -26,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { useKurangiGerak } from "../gerak";
+import { cari, type EntriPeta, entriPeta } from "./cari-peta";
 import { muatIkonPeta } from "./ikon-peta";
 import type { Dasar, FiturPeta, PropertiFitur, Tema } from "./jenis-peta";
 import { DaftarLapisan, HasilCari, judulFitur, KartuRincian, kotakBatas, KotakCari, subjudulFitur } from "./panel-peta";
@@ -46,7 +46,7 @@ const ATRIBUSI_DATA = "Data irigasi &copy; Bidang SDA DPUPR Kab. Temanggung";
 const KOSONG: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const BATAS_HASIL = 40;
 /** Urutan prioritas saat klik mengenai beberapa fitur sekaligus. */
-const LAPISAN_KLIK = ["bangunan-ikon", "bangunan-titik", "jembatan", "pengaman", "saluran", "di-isi"];
+const LAPISAN_KLIK = ["bangunan-ikon", "bangunan-titik", "jembatan", "pengaman", "saluran", "saluran-label", "di-isi"];
 
 const LOKAL = {
   "AttributionControl.ToggleAttribution": "Tampilkan atribusi",
@@ -233,6 +233,30 @@ function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
       "icon-ignore-placement": true,
     },
   });
+  // Kode ruas saluran (Nama Bang, mis. "Sl.Sgr.02") satu kali di tengah tiap
+  // ruas, miring biru seperti nama perairan, supaya ruas terbaca tanpa diklik.
+  // Ruas yang terlalu pendek atau berkelok untuk tulisannya tidak berlabel
+  // (median ruas 79 m: berlabel ±31% di zoom 15, 54% di 16, 74% di 17).
+  // Diletakkan di bawah label D.I. dan bangunan, jadi keduanya didahulukan
+  // saat tulisan bertabrakan.
+  peta.addLayer({
+    id: "saluran-label",
+    type: "symbol",
+    source: "jaringan",
+    filter: ["==", ["get", "l"], "saluran"],
+    minzoom: 15,
+    layout: {
+      "symbol-placement": "line-center",
+      "text-field": ["coalesce", ["get", "n"], ""],
+      "text-font": ["Noto Sans Italic"],
+      "text-size": 12,
+      "text-letter-spacing": 0.02,
+      "text-max-angle": 30,
+      "text-offset": [0, -0.9],
+      "text-padding": 2,
+    },
+    paint: { "text-color": "#1640b8", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+  });
   peta.addLayer({
     id: "di-label",
     type: "symbol",
@@ -276,7 +300,7 @@ function terapkanLapisan(peta: PetaMaplibre, aktif: Set<KunciLapisan>) {
   const saring: FilterSpecification = ["in", ["get", "l"], ["literal", titik]];
   for (const id of ["bangunan-bayang", "bangunan-titik", "bangunan-ikon", "bangunan-label"]) peta.setFilter(id, saring);
   const tampil = (id: string, nyala: boolean) => peta.setLayoutProperty(id, "visibility", nyala ? "visible" : "none");
-  for (const id of ["saluran-tepi", "saluran"]) tampil(id, aktif.has("saluran"));
+  for (const id of ["saluran-tepi", "saluran", "saluran-label"]) tampil(id, aktif.has("saluran"));
   for (const id of ["jembatan-tepi", "jembatan"]) tampil(id, aktif.has("jembatan"));
   tampil("pengaman", aktif.has("pengaman"));
   for (const id of ["di-isi", "di-garis", "di-label"]) tampil(id, aktif.has("daerah-irigasi"));
@@ -298,40 +322,13 @@ function terapkanDasar(peta: PetaMaplibre, dasar: Dasar) {
   peta.setPaintProperty("di-garis", "line-color", gelap ? "#8af0bd" : "#12915a");
   peta.setPaintProperty("saluran", "line-color", gelap ? "#7cc0ff" : "#1e50e6");
   peta.setPaintProperty("saluran-tepi", "line-color", gelap ? "#0a1f5c" : "#ffffff");
+  peta.setPaintProperty("saluran-label", "text-color", gelap ? "#d6ecff" : "#1640b8");
+  peta.setPaintProperty("saluran-label", "text-halo-color", gelap ? "rgba(10,31,92,0.9)" : "#ffffff");
   peta.setPaintProperty("pengaman", "line-color", gelap ? "#9085e9" : "#6250d6");
   peta.setPaintProperty("jembatan", "line-color", gelap ? "#ffb524" : "#0a1f5c");
   peta.setPaintProperty("jembatan-tepi", "line-color", gelap ? "#0a1f5c" : "#ffffff");
 }
 
-/* ------------------------------------------------------------------ */
-/* Pencarian                                                           */
-/* ------------------------------------------------------------------ */
-
-interface ItemCari {
-  teks: string;
-  nama: string;
-  /** Nama jenis lapisannya, mis. "talang": kueri "talang" mendahulukan bangunan talang. */
-  jenis: string;
-  fitur: FiturPeta;
-}
-
-const normal = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[^a-z0-9]/g, "");
-
-function itemCari(f: FiturPeta): ItemCari | null {
-  const p = f.properti;
-  // Ruas saluran tidak bernama sendiri; yang dicari orang adalah bangunan dan D.I.
-  if (p.l === "saluran") return null;
-  const kode = (p.d ?? []).filter(([l]) => l === "Nomenklatur" || l === "Kode aset").map(([, v]) => v);
-  const bagian = [p.n, p.s, p.di, infoLapisan(p.l).nama, p.kode, ...kode];
-  return { teks: normal(bagian.filter(Boolean).join(" ")), nama: normal(p.n ?? ""), jenis: normal(infoLapisan(p.l).nama), fitur: f };
-}
-
-/** Urutan hasil: jenis bangunan yang cocok dengan kata pertama, lalu nama yang diawali kata itu. */
-const skorCari = (x: ItemCari, kata: string) => (x.jenis.startsWith(kata) ? 2 : 0) + (x.nama.startsWith(kata) ? 1 : 0);
 
 /* ------------------------------------------------------------------ */
 /* Komponen                                                            */
@@ -346,7 +343,16 @@ function langgananLebar(cb: () => void) {
 
 type Status = "memuat" | "siap" | "gagal";
 
-export function PetaInteraktif({ lapisanAwal, pilihAwal }: { lapisanAwal: string | null; pilihAwal: string | null }) {
+export function PetaInteraktif({
+  lapisanAwal,
+  pilihAwal,
+  cariAwal,
+}: {
+  lapisanAwal: string | null;
+  pilihAwal: string | null;
+  /** Kueri dari ?cari= (mis. dari kotak cari navbar): kotak cari peta langsung terisi. */
+  cariAwal: string | null;
+}) {
   const wadahLuar = useRef<HTMLDivElement>(null);
   const wadah = useRef<HTMLDivElement>(null);
   const petaRef = useRef<PetaMaplibre | null>(null);
@@ -368,10 +374,17 @@ export function PetaInteraktif({ lapisanAwal, pilihAwal }: { lapisanAwal: string
   const [aktif, setAktif] = useState<Set<KunciLapisan>>(() => lapisanDariParameter(lapisanAwal));
   const [dasar, setDasar] = useState<Dasar>("peta");
   const [terpilih, setTerpilih] = useState<FiturPeta | null>(null);
-  const [kueri, setKueri] = useState("");
-  const [daftarCari, setDaftarCari] = useState<ItemCari[]>([]);
+  const [kueri, setKueri] = useState(cariAwal ?? "");
+  const [daftarCari, setDaftarCari] = useState<EntriPeta[]>([]);
   const [lembar, setLembar] = useState<"lapisan" | "rincian" | null>(null);
   const [pengumuman, setPengumuman] = useState("");
+
+  // ?cari= baru saat sudah di /peta (kotak cari navbar dipakai lagi): isi ulang kotak cari.
+  const [cariTerakhir, setCariTerakhir] = useState(cariAwal);
+  if (cariAwal !== cariTerakhir) {
+    setCariTerakhir(cariAwal);
+    if (cariAwal) setKueri(cariAwal);
+  }
 
   /* Pilih fitur (dari klik peta, hasil cari, atau tautan ?pilih=). */
   const pilih = useCallback((i: number | null, { terbang = false }: { terbang?: boolean } = {}) => {
@@ -503,12 +516,11 @@ export function PetaInteraktif({ lapisanAwal, pilihAwal }: { lapisanAwal: string
       return (await r.json()) as GeoJSON.FeatureCollection;
     };
     const catat = (fc: GeoJSON.FeatureCollection) => {
-      const item: ItemCari[] = [];
+      const item: EntriPeta[] = [];
       for (const f of fc.features) {
         const fitur = { properti: f.properties as PropertiFitur, geometri: f.geometry };
         indeksFitur.current.set(fitur.properti.i, fitur);
-        const c = itemCari(fitur);
-        if (c) item.push(c);
+        item.push(entriPeta(fitur.properti));
       }
       return item;
     };
@@ -549,16 +561,13 @@ export function PetaInteraktif({ lapisanAwal, pilihAwal }: { lapisanAwal: string
     else url.searchParams.set("lapisan", [...aktif].join(","));
     if (terpilih) url.searchParams.set("pilih", String(terpilih.properti.i));
     else url.searchParams.delete("pilih");
+    // ?cari= hanya pengisi awal kotak cari; selanjutnya kueri hidup di state.
+    url.searchParams.delete("cari");
     window.history.replaceState(window.history.state, "", url);
   }, [aktif, terpilih, status]);
 
-  const hasilCari = useMemo(() => {
-    const token = kueri.trim().split(/\s+/).map(normal).filter(Boolean);
-    if (!token.length) return null;
-    const cocok = daftarCari.filter((x) => token.every((t) => x.teks.includes(t)));
-    cocok.sort((a, b) => skorCari(b, token[0]) - skorCari(a, token[0]));
-    return { total: cocok.length, hasil: cocok.slice(0, BATAS_HASIL).map((x) => x.fitur) };
-  }, [kueri, daftarCari]);
+  // Selama data belum dimuat, kueri dari ?cari= belum menampilkan "tidak ada yang cocok".
+  const hasilCari = useMemo(() => (daftarCari.length ? cari(daftarCari, kueri, BATAS_HASIL) : null), [kueri, daftarCari]);
 
   const ubahLapisan = (kunci: KunciLapisan, nyala: boolean) =>
     setAktif((lama) => {

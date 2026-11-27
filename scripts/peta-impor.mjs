@@ -3,11 +3,15 @@
  * Mengubah berkas peta GIS dari Dinas (shapefile) menjadi data halaman /peta.
  *
  * Masukan: folder berisi shapefile per lapisan, mis. "PETA DATA Bangunan
- * Irigasi" (1.SDY bendung Kab.shp, 2.bangunan_irigasi_sadapabagi UTM.shp, ...).
+ * Irigasi baru" (1.SDY bendung Kab.shp, 2.sdy Saluran Irigasi Kab .shp,
+ * 3.bangunan_irigasi_sadapabagi UTM.shp, ...). Berkas dikenali dari kata di
+ * namanya (lihat `pola` di LAPISAN), bukan dari nomor urutnya, jadi nomor yang
+ * bergeser antarversi tidak masalah.
  * Keluaran:
  *   public/data/peta/bangunan.geojson        semua bangunan titik (7 jenis)
  *   public/data/peta/jaringan.geojson        saluran, jembatan, pengaman saluran
  *   public/data/peta/daerah-irigasi.geojson  batas daerah irigasi
+ *   public/data/peta/cari.json               indeks ringkas kotak cari navbar (tanpa geometri)
  *   src/lib/publik/peta-indeks.json          jumlah per lapisan, versi, batas peta
  *
  * Hal yang ditangani:
@@ -22,9 +26,13 @@
  *     pernah membentuk kode sendiri.
  *   - Garis dan batas wilayah disederhanakan (toleransi beberapa meter) supaya
  *     berkasnya ringan; titik bangunan tidak diubah.
+ *   - Kolom yang dibaca tiap lapisan diperiksa dulu (`wajib`). Kalau Dinas
+ *     mengganti susunan kolom, skrip berhenti dengan pesan, bukan diam-diam
+ *     menghasilkan lapisan tanpa nama dan D.I. (November 2026 berkas saluran
+ *     berganti dari 3 kolom menjadi 31 kolom).
  *
  * Pemakaian:
- *   npm run peta:impor -- "../PETA DATA Bangunan Irigasi"
+ *   npm run peta:impor -- "../PETA DATA Bangunan Irigasi baru"
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -34,7 +42,7 @@ import { fileURLToPath } from "node:url";
 import mapshaper from "mapshaper";
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDER = path.resolve(process.argv[2] ?? path.join(AKAR, "..", "PETA DATA Bangunan Irigasi"));
+const FOLDER = path.resolve(process.argv[2] ?? path.join(AKAR, "..", "PETA DATA Bangunan Irigasi baru"));
 const KELUAR_DATA = path.join(AKAR, "public", "data", "peta");
 const KELUAR_INDEKS = path.join(AKAR, "src", "lib", "publik", "peta-indeks.json");
 
@@ -104,6 +112,28 @@ const kataPertama = (v) => (teks(v) ?? "").split(/[\s/]+/)[0].toUpperCase();
 /** Nama Bang, atau null kalau kosong/"0". Disalin apa adanya. */
 const namaBang = (p) => teks(p["Nama Bang"]);
 
+/**
+ * Tiap kata huruf judul: "CORONG kiri" -> "Corong Kiri", "GORONG-GORONG" ->
+ * "Gorong-Gorong". Untuk ujung ruas saluran, yang isinya jenis bangunan dan
+ * kadang nama ("Bendung Pringapus"); huruf kalimat akan mengecilkan nama itu.
+ */
+function judulKata(s) {
+  if (!s) return s;
+  return s.replace(/[A-Za-z]+/g, (k) => (ROMAWI.test(k) ? k : k[0].toUpperCase() + k.slice(1).toLowerCase()));
+}
+
+/** Ruas saluran "Sadap → Terjunan" dari bangunan di ujung hulu dan hilirnya, seperti `ruasAset()` di register. */
+function ruasSaluran(hulu, hilir) {
+  const [a, b] = [judulKata(teks(hulu)), judulKata(teks(hilir))];
+  return a || b ? `${a ?? "?"} → ${b ?? "?"}` : null;
+}
+
+/** "SAL. IRIGASI SEKUNDER", "Sekunder", "SAL. IRIGASI Tersier" -> "sekunder" / "tersier"; selain itu "lainnya". */
+function fungsiSaluran(v) {
+  const m = /primer|sekunder|tersier/i.exec(teks(v) ?? "");
+  return m ? m[0].toLowerCase() : "lainnya";
+}
+
 /* ------------------------------------------------------------------ */
 /* Lapisan                                                             */
 /* ------------------------------------------------------------------ */
@@ -120,14 +150,16 @@ const SUBTIPE_SADAP = {
 const SUBTIPE_PELIMPAH = { PELIMPAH: "Pelimpah", PEMBUANG: "Pembuang", BUANG: "Pembuang", PENGURAS: "Penguras" };
 
 /**
- * Tiap lapisan: pola nama berkas, jenis geometri, dan cara membaca atributnya.
- * `baca` mengembalikan { n: nama, s: subjenis, di: D.I., d: [[label, nilai]] }.
+ * Tiap lapisan: pola nama berkas, jenis geometri, kolom yang wajib ada, dan
+ * cara membaca atributnya. `baca` mengembalikan { n: nama, s: subjenis,
+ * di: D.I., d: [[label, nilai]] }.
  */
 const LAPISAN = [
   {
     kunci: "bendung",
     pola: /bendung/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "type_bdgng"],
     baca: (p) => ({
       n: hurufJudul(namaBang(p) ?? teks(p.Keterangan)),
       s: hurufKalimat(teks(p.type_bdgng)) ?? "Bendung",
@@ -151,6 +183,7 @@ const LAPISAN = [
     kunci: "sadap",
     pola: /sadap/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "Keterangan", "nomenk"],
     baca: (p) => ({
       n: namaBang(p),
       s: SUBTIPE_SADAP[kataPertama(p.Keterangan)] ?? "Sadap & bagi",
@@ -172,6 +205,7 @@ const LAPISAN = [
     kunci: "pelimpah",
     pola: /pelimpah/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "Keterangan", "nomenk"],
     baca: (p) => ({
       n: namaBang(p),
       s: SUBTIPE_PELIMPAH[kataPertama(p.Keterangan)] ?? "Pelimpah & pembuang",
@@ -192,6 +226,7 @@ const LAPISAN = [
     kunci: "terjunan",
     pola: /terjunan/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "Keterangan"],
     baca: (p) => ({
       n: namaBang(p),
       s: "Terjunan",
@@ -212,6 +247,7 @@ const LAPISAN = [
     kunci: "talang",
     pola: /talang/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "noment"],
     baca: (p) => ({
       n: namaBang(p),
       s: "Talang",
@@ -232,6 +268,7 @@ const LAPISAN = [
     kunci: "gorong-gorong",
     pola: /gorong/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang", "Keterangan"],
     baca: (p) => ({
       n: namaBang(p),
       s: "Gorong-gorong",
@@ -253,6 +290,7 @@ const LAPISAN = [
     kunci: "ukur",
     pola: /ukur/i,
     geometri: "titik",
+    wajib: ["LAYER", "Nama Bang"],
     baca: (p) => ({
       n: namaBang(p),
       s: "Bangunan ukur",
@@ -261,31 +299,47 @@ const LAPISAN = [
     }),
   },
   {
+    // Berkas ruas per ruas (November 2026, "2.sdy Saluran Irigasi Kab"): satu
+    // baris = satu ruas di antara dua bangunan, seperti register aset. Berkas
+    // lama ("3.Saluran Irigasi SDY", 505 garis panjang) hanya punya kolom
+    // `Fungsi Sal` dan `Nama DI`.
     kunci: "saluran",
     pola: /saluran irigasi/i,
     geometri: "garis",
     sederhana: 2,
-    baca: (p) => {
-      const f = (teks(p["Fungsi Sal"]) ?? "").toLowerCase();
-      const fungsi = ["primer", "sekunder", "tersier"].includes(f) ? f : "lainnya";
-      const di = teks(p["Nama DI"]);
-      return {
-        n: fungsi === "lainnya" ? "Saluran irigasi" : `Saluran ${fungsi}`,
-        f: fungsi,
-        di: di && !/^sungai$/i.test(di) ? namaDI(`DI ${di}`) : null,
-      };
-    },
+    wajib: ["NAME", "Nama Bang", "Idt_salur", "NUM", "panjang", "R_sal_bng", "R_sal_bng2"],
+    baca: (p) => ({
+      n: namaBang(p),
+      f: fungsiSaluran(p.Idt_salur),
+      di: namaDI(p.NAME),
+      // Panjang dari kolom `panjang` (meter, hitungan GIS Dinas). Kartu peta
+      // baru menghitung sendiri dari garisnya bila kolom ini kosong.
+      d: rincian(
+        ["Nomenklatur", teks(p.NUM)],
+        ["Panjang", ukuran(p.panjang)],
+        ["Ruas", ruasSaluran(p.R_sal_bng, p.R_sal_bng2)],
+        ["Lebar tanah", ukuran(p["Lebar tnh"])],
+        ["Lebar rata-rata", ukuran(p["Lebar rata"])],
+        ["Tipe profil", hurufKalimat(teks(p.tipe_prof))],
+        ["Tipe lining", hurufKalimat(teks(p.tipe_linin))],
+        ["Kondisi", hurufKalimat(teks(p.ketr_rusak))],
+        ["Kepemilikan", teks(p.kpmlikan)],
+        ["Kode aset", teks(p.kode_ast)],
+      ),
+    }),
   },
   {
     kunci: "jembatan",
     pola: /jembatan/i,
     geometri: "garis",
+    wajib: ["Nama DI", "Nama Bang"],
     baca: (p) => ({ n: namaBang(p), s: "Jembatan", di: namaDI(p["Nama DI"]) }),
   },
   {
     kunci: "pengaman",
     pola: /pengaman/i,
     geometri: "garis",
+    wajib: ["Nama DI", "Nama Bang", "Nama Bangn"],
     baca: (p) => ({
       n: namaBang(p),
       s: hurufKalimat(teks(p["Nama Bangn"])?.toLowerCase()) ?? "Pengaman saluran",
@@ -299,6 +353,7 @@ const LAPISAN = [
     // 8 m: dari 174 ribu titik sudut menjadi sekitar 69 ribu (363 KB gzip),
     // bentuknya masih tepat sampai tingkat jalan desa.
     sederhana: 8,
+    wajib: ["Nama DI", "L permen14"],
     baca: (p) => ({
       n: teks(p["Nama DI"]),
       luas: Number(p["L permen14"]) > 0 ? Number(p["L permen14"]) : null,
@@ -380,6 +435,14 @@ for (const lap of LAPISAN) {
     throw new Error(`Lapisan "${lap.kunci}": ${cocok.length} berkas cocok (${cocok.join(", ") || "tidak ada"}). Periksa nama berkas.`);
   }
   const { gj, utm } = await bacaShapefile(path.join(FOLDER, cocok[0]), lap.sederhana);
+  const adaKolom = new Set(gj.features.flatMap((f) => Object.keys(f.properties ?? {})));
+  const hilang = lap.wajib.filter((k) => !adaKolom.has(k));
+  if (hilang.length) {
+    throw new Error(
+      `Lapisan "${lap.kunci}" (${cocok[0]}): kolom ${hilang.map((k) => `"${k}"`).join(", ")} tidak ada. ` +
+        `Kolom berkas: ${[...adaKolom].join(", ")}. Susunan kolom Dinas berubah; sesuaikan \`baca\` lapisan ini.`,
+    );
+  }
   const desimal = lap.geometri === "titik" ? 6 : 5;
   const fitur = gj.features
     .filter((f) => f.geometry)
@@ -409,10 +472,33 @@ const tulis = (nama, fitur) => {
   console.log(`  -> public/data/peta/${nama}  ${(isi.length / 1024).toFixed(0)} KB`);
   return isi;
 };
+// Indeks ringkas untuk kotak cari situs di navbar: tanpa geometri, hanya bahan
+// cari (lihat entriPeta di src/components/publik/peta/cari-peta.ts). Tiap baris
+// [i, lapisan, nama, subjenis, fungsi, nomor D.I., kode D.I., nomenklatur,
+// kode aset]; nama D.I. disimpan sekali di `di`, nilai kosong di ujung dibuang.
+const daftarDi = [];
+const nomorDi = new Map();
+const rujukDi = (nama) => {
+  if (!nama) return -1;
+  if (!nomorDi.has(nama)) nomorDi.set(nama, daftarDi.push(nama) - 1);
+  return nomorDi.get(nama);
+};
+const nilaiRincian = (p, label) => p.d?.find(([l]) => l === label)?.[1] ?? null;
+const barisCari = [...keluaran.titik, ...keluaran.garis, ...keluaran.area].map(({ properties: p }) => {
+  const baris = [p.i, p.l, p.n ?? null, p.s ?? null, p.f ?? null, rujukDi(p.di), p.kode ?? null, nilaiRincian(p, "Nomenklatur"), nilaiRincian(p, "Kode aset")];
+  while (baris.at(-1) === null || baris.at(-1) === -1) baris.pop();
+  return baris;
+});
 const isiSemua = [
   tulis("bangunan.geojson", keluaran.titik),
   tulis("jaringan.geojson", keluaran.garis),
   tulis("daerah-irigasi.geojson", keluaran.area),
+  (() => {
+    const isi = JSON.stringify({ di: daftarDi, f: barisCari });
+    writeFileSync(path.join(KELUAR_DATA, "cari.json"), isi);
+    console.log(`  -> public/data/peta/cari.json  ${(isi.length / 1024).toFixed(0)} KB (${barisCari.length} fitur)`);
+    return isi;
+  })(),
 ].join("");
 
 indeks.versi = createHash("sha256").update(isiSemua).digest("hex").slice(0, 10);

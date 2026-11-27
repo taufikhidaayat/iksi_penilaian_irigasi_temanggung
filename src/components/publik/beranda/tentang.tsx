@@ -2,6 +2,8 @@ import Image from "next/image";
 
 import { CircleCheck } from "lucide-react";
 
+import { LOGO } from "@/lib/publik/logo";
+
 import { JudulBagian } from "./judul-bagian";
 
 const LAYANAN = [
@@ -31,7 +33,7 @@ export function Tentang({ jumlahUpt }: { jumlahUpt: number | null }) {
           </div>
 
           <div className="absolute -bottom-8 -right-3 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis sm:-right-6">
-            <Image src="/img/jagateman/ikon.png" alt="" width={101} height={133} data-a11y-logo className="h-10 w-auto" />
+            <Image src={LOGO.ikon} alt="" data-a11y-logo className="h-10 w-auto" />
             <div>
               <p className="text-sm font-bold text-jt-tinta">Bidang Sumber Daya Air</p>
               <p className="text-xs text-jt-kabut">

@@ -62,7 +62,7 @@ export const PETA_GOOGLE = [
 /* Menu navigasi                                                       */
 /* ------------------------------------------------------------------ */
 
-export type KunciIkonPublik = "peta" | "saluran" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "google";
+export type KunciIkonPublik = "peta" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "google";
 
 export interface ItemMenu {
   label: string;
@@ -85,19 +85,22 @@ export interface GrupMenu {
   /** Diisi untuk menu tanpa turunan. */
   href?: string;
   bagian?: BagianMenu[];
+  /** Kalimat di bawah judul panel dropdown. */
+  deskripsi?: string;
+  /** Ilustrasi di sisi kiri panel dropdown (layar lebar). */
+  gambar?: string;
 }
 
 const fmt = new Intl.NumberFormat("id-ID");
+const ilustrasi = (kunci: string) => `/img/jagateman/bangunan/${kunci}.svg`;
 
 export const MENU_PUBLIK: GrupMenu[] = [
   { label: "Beranda", href: TAUTAN_BERANDA },
   {
     label: "Peta Irigasi",
+    deskripsi: "Peta bangunan dan jaringan irigasi se-Kabupaten Temanggung dari berkas GIS Dinas.",
+    gambar: ilustrasi("saluran"),
     bagian: [
-      {
-        judul: "Peta per jenis bangunan",
-        item: BANGUNAN.map((b) => ({ label: b.nama, href: b.peta, gambar: b.gambar.src })),
-      },
       {
         judul: "Peta interaktif",
         item: [
@@ -108,12 +111,6 @@ export const MENU_PUBLIK: GrupMenu[] = [
             ikon: "peta",
           },
           {
-            label: "Saluran irigasi",
-            href: tautanPeta("saluran"),
-            deskripsi: `${fmt.format(indeks.lapisan.saluran.jumlah)} ruas saluran primer, sekunder, dan tersier.`,
-            ikon: "saluran",
-          },
-          {
             label: "Daerah irigasi",
             href: tautanPeta("daerah-irigasi"),
             deskripsi: `Batas ${fmt.format(indeks.lapisan["daerah-irigasi"].jumlah)} daerah irigasi se-kabupaten.`,
@@ -121,10 +118,21 @@ export const MENU_PUBLIK: GrupMenu[] = [
           },
         ],
       },
+      {
+        judul: "Peta per jenis bangunan",
+        item: BANGUNAN.map((b) => ({
+          label: b.nama,
+          href: b.peta,
+          deskripsi: `${fmt.format(b.jumlah)} ${b.satuan}`,
+          gambar: b.gambar.src,
+        })),
+      },
     ],
   },
   {
     label: "Layanan",
+    deskripsi: "Penilaian kinerja irigasi untuk petugas, dan saluran tanya-lapor untuk masyarakat.",
+    gambar: ilustrasi("ukur"),
     bagian: [
       {
         item: [
@@ -147,6 +155,8 @@ export const MENU_PUBLIK: GrupMenu[] = [
   },
   {
     label: "Informasi Publik",
+    deskripsi: "Dokumen operasi dan pemeliharaan serta regulasi irigasi yang terbuka untuk umum.",
+    gambar: ilustrasi("bendung"),
     bagian: [
       {
         item: [

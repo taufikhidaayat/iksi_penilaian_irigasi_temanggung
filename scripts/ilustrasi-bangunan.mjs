@@ -57,11 +57,13 @@ const B = {
 
 /**
  * Warna latar khas tiap jenis: gumpalan utama dan gumpalan kecil. Sengaja
- * berbeda-beda supaya kesembilan gambar mudah dibedakan, juga saat kecil di
- * menu dan daftar lapisan peta.
+ * berbeda-beda supaya kesepuluh gambar mudah dibedakan, juga saat kecil di
+ * menu dan daftar lapisan peta. Saluran sengaja hangat (aprikot): di beranda
+ * kartunya diapit bendung dan sadap yang berlatar biru dan hijau muda.
  */
 const TEMA = {
   bendung: { utama: "#d9e8ff", kedua: "#ffe3d3" },
+  saluran: { utama: "#ffe9c9", kedua: "#d4ecfb" },
   sadap: { utama: "#d6f3e5", kedua: "#d9e8ff" },
   ukur: { utama: "#fff0c2", kedua: "#d6f3e5" },
   talang: { utama: "#e5defe", kedua: "#d9e8ff" },
@@ -567,6 +569,80 @@ const ADEGAN = {
     return a;
   },
 
+  /**
+   * Saluran irigasi: saluran trapesium berlapis pasangan batu mengalir ke
+   * arah pengamat di antara sawah, dipotong di tepi depan supaya penampangnya
+   * (tanah, lapisan batu, air) tampak. Di tanggul dekat ada patok dan jalan
+   * inspeksi yang dilalui petugas.
+   *
+   * Saluran sepanjang y, jadi penampangnya di bidang (x, z). Urutan pelukis:
+   * tanggul jauh (x kecil), dasar, air, lalu tanggul dekat (x besar), karena
+   * puncak tanggul dekat menutupi sebagian muka air.
+   */
+  saluran() {
+    const a = new Adegan();
+    const bawah = -34;
+    const X0 = 30;
+    const X1 = 178;
+    const Y0 = 10;
+    const YD = 116;
+    // Muka dalam saluran: tepi atas, dasar, dan lereng (dx per satuan dalam).
+    const kiri = 74;
+    const kanan = 120;
+    const dasar = -20;
+    const b0 = 86;
+    const b1 = 108;
+    const lereng = (b0 - kiri) / -dasar;
+    const muka = -11;
+    // Lapisan pasangan batu setebal t, tegak lurus lereng: tepi luarnya bergeser t·√(1 + lereng²).
+    const t = 4;
+    const geser = t * Math.hypot(1, lereng);
+    const luarKiri = (z) => kiri - geser - z * lereng;
+    const luarKanan = (z) => kanan + geser + z * lereng;
+    const rumput = -RUMPUT_TEPI;
+    const lantai = dasar - t;
+    const y = (profil, bahan, opsi) => a.prisma("y", profil, Y0, YD, bahan, opsi);
+    // Tanah dan lapisan batu digambar per potongan TANPA muka depan; muka
+    // depannya digambar terakhir sebagai satu bidang per bahan, supaya tidak
+    // ada garis sambungan tipis di penampang.
+    const sisi = { tutup: false };
+
+    // Tanggul jauh: tanah, pita rumput, lalu sawah di atasnya. Tanah di bawah
+    // saluran ikut potongan ini sampai sudut luar lapisan kanan: permukaannya
+    // menghadap ke atas, jadi harus tergambar SEBELUM dasar dan air.
+    const sudutKanan = luarKanan(lantai);
+    y([[X0, bawah], [sudutKanan, bawah], [sudutKanan, lantai], [luarKiri(lantai), lantai], [luarKiri(rumput), rumput], [X0, rumput]], B.tanah, sisi);
+    y([[X0, rumput], [luarKiri(rumput), rumput], [luarKiri(0), 0], [X0, 0]], B.rumput);
+    a.pohon(44, 20, 0, 0.95);
+    for (const [x, yy] of [[40, 44], [54, 50], [40, 62], [54, 68], [40, 80], [54, 86]]) a.padi(x, yy, 0, 0.9);
+    a.semak(40, 104, 0, 0.85);
+    // Lereng jauh berlapis batu (tampak di atas air), lalu dasar.
+    y([[luarKiri(0), 0], [kiri, 0], [b0, dasar], [b0, lantai], [luarKiri(lantai), lantai]], B.batu, sisi);
+    batuTalud(a, [[kiri + -muka * lereng, Y0, muka], [kiri + -muka * lereng, YD, muka], [kiri, YD, 0], [kiri, Y0, 0]], { baris: 3, panjang: 11, benih: 5 });
+    y([[b0, dasar], [b1, dasar], [b1, lantai], [b0, lantai]], B.batu, sisi);
+    // Air, riak mengalir ke depan.
+    y([[b0, dasar], [b1, dasar], [kanan + muka * lereng, muka], [kiri - muka * lereng, muka]], B.air);
+    for (const [x, yy, p] of [[90, 18, 14], [100, 40, 12], [91, 64, 14], [101, 86, 12]]) a.riak(x, yy, muka, p, "y", 0.85);
+    // Tanggul dekat: lapisan batu, tanah, rumput.
+    y([[b1, dasar], [kanan, 0], [luarKanan(0), 0], [luarKanan(lantai), lantai], [b1, lantai]], B.batu, sisi);
+    y([[sudutKanan, bawah], [X1, bawah], [X1, rumput], [luarKanan(rumput), rumput], [sudutKanan, lantai]], B.tanah, sisi);
+    y([[luarKanan(rumput), rumput], [X1, rumput], [X1, 0], [luarKanan(0), 0]], B.rumput);
+    // Penampang depan: tanah dan lapisan batu masing-masing satu bidang.
+    const muka0 = { sisi: false };
+    y([[X0, bawah], [X1, bawah], [X1, rumput], [luarKanan(rumput), rumput], [sudutKanan, lantai], [luarKiri(lantai), lantai], [luarKiri(rumput), rumput], [X0, rumput]], B.tanah, muka0);
+    y([[luarKiri(0), 0], [kiri, 0], [b0, dasar], [b1, dasar], [kanan, 0], [luarKanan(0), 0], [sudutKanan, lantai], [luarKiri(lantai), lantai]], B.batu, muka0);
+    // Patok saluran, jalan inspeksi, sawah, dan petugas yang memeriksa.
+    a.kotak(126.5, 30, 0, 2.6, 2.6, 9, B.beton);
+    a.kotak(126.5, 30, 9, 2.6, 2.6, 2.6, B.besi);
+    a.kotak(131, Y0, 0, 14, YD - Y0, 0.8, B.jalan);
+    // Petugas sebelum padi: padi terdekat letaknya di depan kakinya.
+    orang(a, 138, 62, 0.8, { papan: true, besar: 1.12 });
+    for (const [x, yy] of [[156, 22], [168, 28], [156, 40], [168, 46], [156, 58], [168, 64], [156, 76], [168, 82], [160, 98], [172, 104]]) {
+      a.padi(x, yy, 0, 0.9);
+    }
+    return a;
+  },
+
   /** Sadap & bagi: saluran induk dengan pintu sadap ke saluran cabang dan pintu bagi melintang induk. */
   sadap() {
     const a = new Adegan();
@@ -852,6 +928,7 @@ const ADEGAN = {
 
 const JUDUL = {
   bendung: "Ilustrasi bendung",
+  saluran: "Ilustrasi saluran irigasi",
   sadap: "Ilustrasi bangunan sadap dan bagi",
   ukur: "Ilustrasi bangunan ukur",
   talang: "Ilustrasi talang",

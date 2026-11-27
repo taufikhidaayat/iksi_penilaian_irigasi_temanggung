@@ -58,7 +58,14 @@ export const LAPISAN_BANGUNAN: InfoLapisan[] = [
 ];
 
 export const LAPISAN_JARINGAN: InfoLapisan[] = [
-  { kunci: "saluran", nama: "Saluran irigasi", geometri: "garis", jumlah: L.saluran.jumlah, satuan: "ruas" },
+  {
+    kunci: "saluran",
+    nama: bangunan("saluran").nama,
+    geometri: "garis",
+    jumlah: L.saluran.jumlah,
+    satuan: "ruas",
+    gambar: bangunan("saluran").gambar.src,
+  },
   {
     kunci: "jembatan",
     nama: "Jembatan",

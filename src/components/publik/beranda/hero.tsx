@@ -105,18 +105,22 @@ export function HeroBeranda({ slide, ombak }: { slide: SlideHero[]; ombak?: Reac
           })}
         </div>
 
-        {/* Titik slide: kecil, di bawah dekat ombak (16 px di atas wadah
-            ombak, yang puncak gelombangnya bisa menyentuh tepi atas wadah).
-            Duduk di kapsul kaca gelap supaya tetap terlihat di atas foto
-            seterang apa pun. Titiknya 6 px, tetapi tiap tombol tetap minimal
-            24 x 24 px (WCAG 2.5.8). */}
+        {/* Titik slide gaya umum situs modern (permintaan user, 27 November
+            2026): titik 8 px berjarak 8 px, yang aktif memanjang jadi kapsul
+            berisi bilah progres, langsung di atas foto tanpa kapsul kaca.
+            Bayangan gelap tipis menjaga titik putih tetap terlihat di bagian
+            foto yang terang. Letaknya 16 px di atas wadah ombak (puncak
+            gelombangnya bisa menyentuh tepi atas wadah). Tombolnya setinggi
+            24 px tetapi selebar titik + 8 px; target sentuh 24 x 24 px tetap
+            terpenuhi lewat panah kiri/kanan yang menjalankan fungsi yang sama
+            (pengecualian "equivalent" WCAG 2.5.8). */}
         {jumlah > 1 && (
           <div
             role="group"
             aria-label="Pilih slide"
             className="pointer-events-none absolute inset-x-0 bottom-36 z-10 flex justify-center sm:bottom-44 lg:bottom-52"
           >
-            <div className="pointer-events-auto flex items-center rounded-full bg-black/30 px-1 ring-1 ring-white/15 backdrop-blur-md">
+            <div className="pointer-events-auto flex items-center">
               {slide.map((x, i) => (
                 <button
                   key={x.id}
@@ -124,12 +128,12 @@ export function HeroBeranda({ slide, ombak }: { slide: SlideHero[]; ombak?: Reac
                   onClick={() => ke(i)}
                   aria-label={`Slide ${i + 1}: ${x.label}`}
                   aria-current={i === aktif ? "true" : undefined}
-                  className="group grid h-6 min-w-6 place-items-center px-2"
+                  className="group grid h-6 place-items-center rounded-full px-1"
                 >
                   <span
                     className={cn(
-                      "relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 motion-reduce:transition-none",
-                      i === aktif ? "w-6 bg-white/35" : "w-1.5 bg-white/75 group-hover:bg-white",
+                      "relative block h-2 overflow-hidden rounded-full shadow-[0_1px_5px_rgba(0,0,0,0.5)] transition-all duration-300 motion-reduce:transition-none",
+                      i === aktif ? "w-7 bg-white/40" : "w-2 bg-white/70 group-hover:bg-white",
                     )}
                   >
                     {i === aktif && (

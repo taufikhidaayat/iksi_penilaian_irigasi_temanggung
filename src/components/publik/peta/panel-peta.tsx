@@ -146,7 +146,17 @@ export function KotakCari({
   );
 }
 
-export function HasilCari({ id, hasil, total, onPilih }: { id: string; hasil: FiturPeta[]; total: number; onPilih: (i: number) => void }) {
+export function HasilCari({
+  id,
+  hasil,
+  total,
+  onPilih,
+}: {
+  id: string;
+  hasil: readonly { properti: PropertiFitur }[];
+  total: number;
+  onPilih: (i: number) => void;
+}) {
   return (
     <div id={id}>
       <p className="px-2 pb-2 pt-1 text-xs font-semibold text-jt-kabut" aria-live="polite">
@@ -180,7 +190,7 @@ export function HasilCari({ id, hasil, total, onPilih }: { id: string; hasil: Fi
   );
 }
 
-function SimbolLapisan({ kunci, className }: { kunci: KunciLapisan; className?: string }) {
+export function SimbolLapisan({ kunci, className }: { kunci: KunciLapisan; className?: string }) {
   const info = infoLapisan(kunci);
   return info.geometri === "titik" ? (
     <PenandaTitik kunci={kunci as KunciTitik} className={className} />
@@ -359,7 +369,8 @@ export function KartuRincian({ fitur, onKembali, idJudul }: { fitur: FiturPeta; 
     if (p.kode) baris.push(["Kode D.I.", p.kode]);
     if (p.kepmen) baris.push(["Nomor Kepmen", p.kepmen]);
   }
-  if (info.geometri === "garis") {
+  // Panjang dari berkas Dinas (ruas saluran) lebih tepat daripada hitungan garis yang sudah disederhanakan.
+  if (info.geometri === "garis" && !nilaiRincian(p, "Panjang")) {
     const m = panjangGaris(fitur.geometri);
     baris.push(["Panjang (dari peta)", m >= 1000 ? `± ${fmtDesimal.format(m / 1000)} km` : `± ${fmt.format(Math.round(m))} m`]);
   }

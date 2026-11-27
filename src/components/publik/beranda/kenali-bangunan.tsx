@@ -4,11 +4,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { BANGUNAN } from "@/lib/publik/bangunan";
+import { cn } from "@/lib/utils";
 
 import { JudulBagian } from "./judul-bagian";
 
 /**
- * Kartu sembilan jenis bangunan: ilustrasi, fungsi, jumlah di berkas GIS
+ * Kartu sepuluh jenis bangunan: ilustrasi, fungsi, jumlah di berkas GIS
  * terbaru, dan tautan ke peta dengan hanya lapisan itu yang tampil.
  */
 export function KenaliBangunan() {
@@ -26,8 +27,12 @@ export function KenaliBangunan() {
         />
 
         <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {BANGUNAN.map((b) => (
-            <li key={b.kunci} className="jt-muncul">
+          {BANGUNAN.map((b, i) => (
+            <li
+              key={b.kunci}
+              // Sepuluh kartu di tiga kolom menyisakan satu kartu di baris terakhir: letakkan di tengah.
+              className={cn("jt-muncul", i === BANGUNAN.length - 1 && BANGUNAN.length % 3 === 1 && "lg:col-start-2")}
+            >
               <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-jt-garis transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(10,31,92,0.4)] hover:ring-jt-kobalt/25">
                 {/* Ilustrasi 4 : 3 yang sudah memenuhi kanvasnya sendiri, jadi cukup sedikit ruang tepi. */}
                 <div className="relative h-64 bg-[radial-gradient(75%_85%_at_50%_100%,#f3f7ff_0%,#fafbfe_60%,#ffffff_100%)]">
@@ -43,7 +48,7 @@ export function KenaliBangunan() {
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-xl font-bold text-jt-tinta">{b.nama}</h3>
                     <span className="shrink-0 rounded-full bg-jt-embun px-3 py-1 text-xs font-bold text-jt-kobalt">
-                      {fmt.format(b.jumlah)} {b.kunci === "pengaman" ? "ruas" : "bangunan"}
+                      {fmt.format(b.jumlah)} {b.satuan}
                     </span>
                   </div>
                   <p className="mt-3 flex-1 text-sm leading-relaxed text-jt-kabut">{b.fungsi}</p>

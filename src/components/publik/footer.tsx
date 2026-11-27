@@ -1,9 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import { ArrowUpRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
+import { LOGO } from "@/lib/publik/logo";
 import {
   DOKUMEN_OP,
   DOKUMEN_PERATURAN,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/publik/tautan";
 
 import { OMBAK_FOOTER, OMBAK_LATAR_FOOTER, OmbakAir } from "./ombak-air";
+import { TautanJangkar } from "./tautan-jangkar";
 
 const JELAJAHI = [
   { label: "Beranda", href: TAUTAN_BERANDA },
@@ -52,12 +53,10 @@ export function FooterPublik() {
             <div className="flex items-center gap-3">
               <Image src="/img/lambang-temanggung.png" alt="" width={320} height={487} data-a11y-tetap className="h-12 w-auto" />
               <Image
-                src="/img/jagateman/logo-putih.png"
+                src={LOGO.putih}
                 data-a11y-tetap
                 data-a11y-logo
                 alt="jagaTeman, Jaringan Irigasi Temanggung"
-                width={778}
-                height={133}
                 className="h-10 w-auto"
               />
             </div>
@@ -75,9 +74,9 @@ export function FooterPublik() {
             <ul className="mt-5 space-y-3">
               {JELAJAHI.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} className="text-white/80 transition-colors hover:text-white">
+                  <TautanJangkar href={t.href} className="text-white/80 transition-colors hover:text-white">
                     {t.label}
-                  </Link>
+                  </TautanJangkar>
                 </li>
               ))}
             </ul>

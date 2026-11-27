@@ -1,9 +1,10 @@
 import indeks from "./peta-indeks.json";
 
 /**
- * Sembilan jenis bangunan irigasi yang punya lapisan sendiri di peta
- * jagaTeman (/peta). Datanya dari berkas GIS Dinas, lewat `npm run
- * peta:impor` (lihat scripts/peta-impor.mjs).
+ * Sepuluh jenis bangunan irigasi yang punya lapisan sendiri di peta
+ * jagaTeman (/peta), sama dengan sepuluh berkas GIS Dinas (1. bendung sampai
+ * 10. bangunan ukur). Saluran irigasi termasuk: bangunan pembawa. Datanya
+ * lewat `npm run peta:impor` (lihat scripts/peta-impor.mjs).
  *
  * Ilustrasinya SVG gaya datar isometrik buatan jagaTeman, dibuat oleh
  * scripts/ilustrasi-bangunan.mjs. Tiap jenis punya dua versi: dengan latar
@@ -12,6 +13,7 @@ import indeks from "./peta-indeks.json";
  */
 export type KunciBangunan =
   | "bendung"
+  | "saluran"
   | "sadap"
   | "ukur"
   | "talang"
@@ -27,6 +29,8 @@ export interface InfoBangunan {
   fungsi: string;
   /** Jumlah di berkas GIS terbaru. */
   jumlah: number;
+  /** Satuan jumlahnya: saluran dan pengaman dicatat per ruas. */
+  satuan: "bangunan" | "ruas";
   gambar: { src: string; width: number; height: number };
   /** Versi tanpa latar gumpalan, untuk latar gelap. */
   gambarPolos: { src: string; width: number; height: number };
@@ -41,16 +45,22 @@ const ilustrasi = (kunci: KunciBangunan) => ({
 });
 
 export const TAUTAN_PETA = "/peta";
-export const tautanPeta = (kunci?: KunciBangunan | "saluran" | "daerah-irigasi") =>
+export const tautanPeta = (kunci?: KunciBangunan | "daerah-irigasi") =>
   kunci ? `${TAUTAN_PETA}?lapisan=${kunci}` : TAUTAN_PETA;
 
 const jumlahDi = (kunci: KunciBangunan) => indeks.lapisan[kunci].jumlah;
 
-const DATA: Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah">[] = [
+const DATA: (Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah" | "satuan"> & { satuan?: "ruas" })[] = [
   {
     kunci: "bendung",
     nama: "Bendung",
     fungsi: "Bangunan melintang sungai yang menaikkan muka air agar bisa dialirkan ke saluran irigasi.",
+  },
+  {
+    kunci: "saluran",
+    nama: "Saluran irigasi",
+    fungsi: "Jalur pembawa air dari bendung menuju bangunan bagi dan sadap, sampai ke petak-petak sawah.",
+    satuan: "ruas",
   },
   {
     kunci: "sadap",
@@ -91,6 +101,7 @@ const DATA: Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah">[] =
     kunci: "pengaman",
     nama: "Pengaman saluran",
     fungsi: "Talud atau dinding penahan yang menjaga tebing saluran dari longsor dan gerusan air.",
+    satuan: "ruas",
   },
 ];
 
@@ -98,6 +109,7 @@ export const BANGUNAN: InfoBangunan[] = DATA.map((b) => ({
   ...b,
   ...ilustrasi(b.kunci),
   jumlah: jumlahDi(b.kunci),
+  satuan: b.satuan ?? "bangunan",
   peta: tautanPeta(b.kunci),
 }));
 

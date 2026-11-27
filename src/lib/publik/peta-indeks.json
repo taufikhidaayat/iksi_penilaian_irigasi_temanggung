@@ -60,12 +60,12 @@
       }
     },
     "saluran": {
-      "jumlah": 505,
+      "jumlah": 4613,
       "subjenis": {
-        "sekunder": 318,
-        "tersier": 49,
-        "primer": 60,
-        "lainnya": 78
+        "sekunder": 4471,
+        "tersier": 99,
+        "lainnya": 42,
+        "primer": 1
       }
     },
     "jembatan": {
@@ -89,12 +89,12 @@
       "luasHa": 17696
     }
   },
-  "versi": "531d2efbc2",
-  "diimpor": "2026-11-24",
-  "sumber": "PETA DATA Bangunan Irigasi",
+  "versi": "b7851293a9",
+  "diimpor": "2026-11-27",
+  "sumber": "PETA DATA Bangunan Irigasi baru",
   "batas": [
     109.9923,
-    -7.4019,
+    -7.3988,
     110.3252,
     -7.0972
   ]

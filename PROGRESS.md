@@ -1183,23 +1183,29 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
 | `src/app/(app)/dasbor/page.tsx` | Dashboard aplikasi IKSI (dulu `src/app/(app)/page.tsx`) |
 | `src/lib/data/beranda.ts` | Angka ringkasan dan koordinat titik, lewat klien service-role |
 | `src/lib/publik/tautan.ts` | Semua alamat tautan dan isi menu (peta lama, Google Drive, MATUR) |
-| `src/lib/publik/bangunan.ts` | Sembilan jenis bangunan: nama, fungsi, jumlah (dari GIS), ilustrasi biasa dan polos, tautan peta |
+| `src/lib/publik/bangunan.ts` | Sepuluh jenis bangunan (termasuk saluran irigasi, sama dengan 10 berkas GIS): nama, fungsi, jumlah dan satuan (bangunan/ruas), ilustrasi biasa dan polos, tautan peta |
 | `src/lib/publik/lapisan-peta.ts` | Lapisan halaman /peta, tiga kelompok warna titik, pembaca `?lapisan=` |
 | `src/lib/publik/peta-indeks.json` | DIBUAT `npm run peta:impor`: jumlah per lapisan, versi data, batas peta |
 | `src/app/(publik)/peta/page.tsx` | Halaman peta interaktif (publik, tanpa login) |
 | `src/components/publik/peta/` | `PetaInteraktif` (MapLibre), panel/lembar lapisan, kartu rincian, ikon penanda |
 | `public/data/peta/*.geojson` | DIBUAT `npm run peta:impor`: bangunan (titik), jaringan (garis), daerah irigasi (area) |
 | `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke GeoJSON ringkas (lihat "Peta interaktif" di bawah) |
-| `scripts/ilustrasi-bangunan.mjs` | Pembuat 18 SVG ilustrasi bangunan (9 jenis, biasa dan polos) |
+| `scripts/ilustrasi-bangunan.mjs` | Pembuat 20 SVG ilustrasi bangunan (10 jenis, biasa dan polos) |
 | `src/lib/publik/svg-sebaran.ts` | Proyeksi koordinat dan pembuat SVG peta, palet tiga kelompok |
 | `src/components/publik/` | Navbar, footer, tombol mengambang, dan bagian-bagian beranda |
 | `src/components/publik/ombak-air.tsx` | `OmbakAir`: pembatas bagian berupa lapis-lapis air yang bergerak, plus susunan `OMBAK_HERO`, `OMBAK_FOOTER`, `OMBAK_LATAR_FOOTER` |
+| `src/components/publik/cari-situs.tsx` | Kotak cari situs (dialog modal, combobox): halaman + fitur peta dari `cari.json` |
+| `src/components/publik/ikon-menu.ts` | Ikon tiap kunci menu publik, dipakai navbar dan kotak cari |
+| `src/components/publik/peta/cari-peta.ts` | Aturan cari bersama (`normal`, `awalanNama`, `entriPeta`, `cari`) untuk kotak cari /peta dan navbar |
+| `public/data/peta/cari.json` | DIBUAT `npm run peta:impor`: indeks ringkas kotak cari navbar (tanpa geometri) |
 | `src/components/publik/aksesibilitas.tsx` | Tombol Aksesibilitas mengambang (bisa digeser, menempel ke tepi kiri/kanan), pintasan Alt + A |
 | `src/components/publik/aksesibilitas-sidebar.tsx` | Sidebar Aksesibilitas: profil cepat, ukuran teks, ubin fitur |
 | `src/components/publik/aksesibilitas-terapkan.ts` | Menerapkan pengaturan ke `<html>` dan mode baca suara (Web Speech API) |
 | `src/components/publik/aksesibilitas-store.ts` | Pengaturan aksesibilitas dan posisi tombol, disimpan di localStorage |
 | `src/components/publik/gulir-melayang.tsx` | Jempol gulir melayang pengganti scrollbar halaman di perangkat bertetikus |
-| `public/img/jagateman/` | Logo (berwarna, putih, ikon J), pola kontur, ilustrasi 3D bangunan |
+| `public/img/jagateman/` | Logo (berwarna, putih, ikon J, `ikon-j.svg` vektor induk J), pola kontur, ilustrasi bangunan |
+| `src/lib/publik/logo.ts` | Logo sebagai static import (`LOGO.berwarna/putih/ikon`), supaya alamatnya ikut berubah saat berkasnya diganti |
+| `scripts/logo-j.mjs` | Pembuat tanda J (vektor dari gambar rujukan) dan penanamnya ke logo, ikon J, `src/app/icon.png`, `src/app/apple-icon.png` |
 
 - **Data publik lewat service-role**, pengecualian yang dicatat juga di
   `src/lib/supabase/admin.ts`: kueri tetap tanpa masukan pengunjung, dan yang
@@ -1266,10 +1272,57 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   lebar halaman tidak meloncat 12 px saat hidrasi. Uji perilakunya:
   `uji-gulir-melayang.mjs` (16 cek) di scratchpad sesi 17 November.
 - **Navbar publik**: di layar 1400 px ke atas lambang kabupaten menempel di
-  pojok kiri atas layar, sedangkan logo jagaTeman, menu, dan tombol Masuk
+  pojok kiri atas layar, sedangkan logo jagaTeman, menu, dan tombol cari
   sejajar dengan isi halaman (wadah `max-w-7xl`, logo lurus dengan teks hero).
   Di bawah 1400 px tidak ada ruang di pojok, jadi lambang tampil tepat di
   depan logo seperti semula.
+- **Menu navbar: dropdown terbuka saat DISOROT, panel lebar berkartu**
+  (27 November 2026, rujukan user: portal Pemda DIY, "di gambar itu aku ga
+  klik"). Sempat salah tafsir jadi "hanya klik"; yang benar sorotan membuka.
+  Jeda buka 90 ms (`JEDA_BUKA`) menyaring kursor yang sekadar lewat, jeda
+  tutup 200 ms (`JEDA_TUTUP`) memberi waktu turun ke panel; daftar menu
+  setinggi navbar (`self-stretch`) dan panel tetap anak `<li>`-nya, jadi
+  kursor tidak "keluar" saat turun. Klik mouse pada menu yang sudah terbuka
+  karena disorot tidak menutupnya (kebiasaan sorot lalu klik); papan ketik
+  dan sentuhan tetap membuka-tutup; Esc dan klik di luar menutup. Tombol
+  menu yang terbuka = kapsul putih di atas hero, biru embun di navbar putih
+  (user: "udah bagus"). Panel (`PanelMenu`): selebar wadah navbar, ilustrasi
+  bangunan di kiri (layar `xl`; `GrupMenu.gambar`: saluran, ukur, bendung),
+  judul + `GrupMenu.deskripsi` + tombol tutup X, lalu kartu (`KartuMenu`)
+  dalam grid 3 kolom (2 kolom bila bagiannya hanya 2 kartu). Kartu disorot
+  seperti gambar rujukan: bingkai menyala kobalt, judul kobalt, panah kecil
+  berlingkar muncul di kanan (hanya saat disorot). Kartu jenis bangunan
+  berketerangan jumlah ("585 bangunan"). Tautan luar TIDAK diberi ikon panah
+  miring (permintaan user; juga di laci ponsel dan kotak cari), cukup teks
+  pembaca layar "(membuka tab baru)".
+- **Garis bawah menu**: hanya untuk tautan biasa (Beranda, Tentang Kami) dan
+  menu halaman aktif (mis. Peta Irigasi di /peta): tumbuh dan menyusut dari
+  TENGAH, kuning padi di atas hero, kobalt di navbar putih. Versi pertama
+  tumbuh dari kiri dan menyusut ke kanan (`origin-left`/`origin-right`);
+  titik tumbuh yang berpindah membuat garis meloncat bila kursor keluar di
+  tengah animasi (keluhan user: "kadang besar kadang kecil"). Semuanya di
+  `kelasTautan()`. Catatan Tailwind v4: `scale-x-*` memakai properti CSS
+  `scale`, jadi transisinya `transition-[scale,opacity]`, bukan `transform`.
+- **Tombol Masuk dihapus** dari navbar dan dari laci menu ponsel (27 November
+  2026, permintaan user): petugas masuk lewat tombol "Masuk ke Penilaian
+  IKSI" di bagian IKSI beranda atau menu Layanan > Penilaian IKSI (keduanya
+  ke /dasbor, yang mengalihkan ke /masuk bila belum masuk).
+- **Kotak cari situs** (27 November 2026): ikon kaca pembesar di navbar,
+  pintasan Ctrl/⌘ + K atau "/". `cari-situs.tsx` (dimuat dinamis saat pertama
+  dibuka) memakai `<dialog>` modal bawaan browser (fokus terkunci, Esc
+  menutup) dan pola combobox (panah atas/bawah, Enter). Isinya: pintasan saat
+  kosong; hasil "Halaman" (menu + bagian beranda, termasuk deskripsi menu,
+  mis. "lapor" menemukan MATUR); hasil "Di peta irigasi" (6 teratas, membuka
+  `/peta?pilih=<i>`); dan "Lihat semua N hasil di peta" (`/peta?cari=<kueri>`,
+  kotak cari peta langsung terisi). Data peta dari `public/data/peta/cari.json`
+  (dibuat `peta:impor`, 10.645 fitur tanpa geometri, ±880 KB mentah / ±75 KB
+  brotli, diunduh sekali saat kotak dibuka). Aturan cari dipakai bersama
+  dengan kotak cari /peta (`src/components/publik/peta/cari-peta.ts`): semua
+  kata kueri harus ada; urutan jenis cocok (+2), nama diawali kueri (+1), tiap
+  kata kueri cocok di awal salah satu kata nama (+1, `awalanNama`: "DI Kali
+  Pacar" cocok untuk "kalipacar"), D.I. +0,5 supaya tampil sebelum bendung
+  bernama sama. Proxy kini melewatkan seluruh `/data/` (sebelumnya hanya
+  `.geojson`), karena `cari.json` akan dialihkan ke /masuk.
 - **Footer**: latar kontur diganti ombak samar (`OMBAK_LATAR_FOOTER`,
   opasitas 3 sampai 6 persen), tautan "Masuk petugas" dihapus, hak cipta di
   tengah dan menyebut Bidang Sumber Daya Air.
@@ -1293,10 +1346,16 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   sedang atau pernah tampil plus slide sesudahnya (state `dimuat` di
   HeroBeranda). Saat beranda dibuka hanya foto 1 dan 2 yang diunduh; foto
   berikutnya menyusul tiap slide berganti, atau langsung saat titiknya diklik.
-- **Titik slide** 6 px di kapsul kaca gelap setinggi 24 px, diletakkan
-  absolut 16 px di atas wadah ombak (`bottom-36 sm:bottom-44 lg:bottom-52`,
-  wadah ombak 128/160/192 px dan puncak gelombangnya bisa menyentuh tepi atas
-  wadah). Tiap tombol tetap 24 x 24 px (aktif 40 x 24) demi WCAG 2.5.8.
+- **Titik slide** gaya umum situs modern (27 November 2026; user menilai versi
+  lama "jaraknya terlalu lebar dan tidak familiar"): titik 8 px berjarak
+  8 px, yang aktif kapsul 28 px berisi bilah progres, langsung di atas foto
+  tanpa kapsul kaca (dulu titik 6 px berjarak 18 px di kapsul kaca gelap).
+  Bayangan gelap tipis (`shadow-[0_1px_5px_rgba(0,0,0,0.5)]`) menjaga titik
+  putih terlihat di bagian foto yang terang. Diletakkan absolut 16 px di atas
+  wadah ombak (`bottom-36 sm:bottom-44 lg:bottom-52`, wadah ombak 128/160/192
+  px). Tombolnya 24 px tinggi tetapi hanya selebar titik + 8 px; target
+  24 x 24 px WCAG 2.5.8 dipenuhi lewat pengecualian "equivalent": panah
+  kiri/kanan menjalankan fungsi yang sama.
 - **Lapis foto hero `.jt-lapis-foto` (globals.css) hitam netral, bukan biru**
   (permintaan user: birunya dihilangkan supaya fokus ke foto). Pita atas 0,6
   ke 0 dalam 300 px menjaga tulisan navbar transparan tetap terbaca di atas
@@ -1339,6 +1398,27 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   nyaris datar di monitor lebar dan di HP.
 - **Logo** dari berkas `logojagatemanbaru_redesign.png`; latar putihnya dibuang
   supaya bisa tampil di atas warna apa pun.
+- **Tanda J diganti bentuk resminya** (27 November 2026, gambar rujukan dari
+  user): J berpalang atas, palang dan batang hijau, lengkung bawah biru,
+  dipisah celah gelombang yang meruncing (±2 px di tepi kanan batang, ±25 px
+  di ekor hijau), ujung lengkung kiri terpotong lurus. J lama (batang + U, biru
+  semua) tidak dipakai lagi. Dibuat ulang sebagai vektor oleh
+  `node scripts/logo-j.mjs`: tepinya diukur per baris/kolom dari gambar
+  rujukan (843 x 842) lalu dicocokkan dengan Bezier kubik (galat terbesar
+  2,7 px pada tinggi ±790 px), jadi bersih dari derau JPEG. Warna disesuaikan
+  palet situs atas izin user: hijau dari `jt-daun` (#2cc884 ke #1ea86a), biru
+  dari `jt-azure` ke `jt-kobalt` (#4a9dff ke #1e5ae6, sama dengan "TEMAN"
+  di tulisan logo). Hanya J yang diganti: skrip membangun ulang kolom 0..149
+  logo (J lama di kolom 2..98) dan menyalin garis pemisah serta tulisan
+  JAGATEMAN apa adanya, kanvas tetap 778 x 133.
+  **J berwarna hanya di latar terang**: `logo.png` (navbar setelah digulir,
+  laci menu ponsel) dan `ikon.png` (kartu bagian Tentang). Di latar gelap
+  semuanya putih seperti semula, atas permintaan user setelah melihat versi
+  berwarna: `logo-putih.png` (navbar di atas hero, footer) putih semua
+  termasuk J, dan ikon tab (`src/app/icon.png`, 96 px, sudut membulat) serta
+  ikon ponsel (`apple-icon.png`, 180 px) memakai ubin semula (gradasi
+  diagonal `jt-kobalt` #1e50e6 ke `jt-malam` #0a1f5c) dengan J putih, tepi
+  14% dan 20%. Celah gelombang pada J putih tembus pandang.
 - **Peta interaktif sendiri di `/peta`** (24 November 2026), menggantikan peta
   qgis2web situs lama (Page1 sampai Page6) dan Google My Maps. Gratis tanpa
   kunci API dan tanpa Google Drive:
@@ -1349,14 +1429,51 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
     jalan). Citra disisipkan ke gaya yang sama sebagai lapisan raster di bawah
     label, jadi ganti peta dasar tanpa memuat ulang data. Kalau OpenFreeMap
     tidak terjangkau, peta jatuh ke citra satelit saja.
-  - **Data dari shapefile GIS Dinas** (folder "PETA DATA Bangunan Irigasi"),
+  - **Data dari shapefile GIS Dinas** (kini folder "PETA DATA Bangunan
+    Irigasi baru"; versi 24 November disimpan user sebagai "... lama"),
     diubah `npm run peta:impor -- "<folder>"` menjadi tiga berkas statis di
     `public/data/peta/` plus `peta-indeks.json`. Sebelas lapisan: bendung 585,
     sadap & bagi 3.173, bangunan ukur 6, talang 57, terjunan 516,
-    gorong-gorong 546, pelimpah & pembuang 517, saluran 505 ruas, jembatan 5,
+    gorong-gorong 546, pelimpah & pembuang 517, saluran 4.613 ruas, jembatan 5,
     pengaman saluran 50, daerah irigasi 577 (17.696 ha). Data diperbarui =
     jalankan ulang skrip lalu terbitkan; halaman meminta `?v=<versi>` jadi
     cache browser (sehari, `headers()` di next.config) langsung tergantikan.
+    Berkas dikenali dari kata di namanya, bukan nomor urutnya (nomor di folder
+    baru bergeser: saluran 2, sadap 3, pengaman 8, jembatan 9).
+  - **Saluran diganti berkas ruas per ruas** (27 November 2026,
+    `2.sdy Saluran Irigasi Kab`, PolyLineZ, derajat WGS84): 4.613 ruas
+    (sekunder 4.471, tersier 99, primer 1, tanpa fungsi 42), dulu 505 garis
+    panjang berkas 2018 yang cuma punya `Fungsi Sal` dan `Nama DI`. Tiap ruas
+    kini punya Nama Bang (`Sl.Sgr.02`), nomenklatur `NUM`, kode aset, panjang
+    (`panjang`, meter, cocok dengan garisnya: median rasio 0,998), ruas
+    `R_sal_bng` → `R_sal_bng2`, lebar, tipe profil/lining, kondisi. Jadi ruas
+    ikut pencarian, dan kartu memakai panjang Dinas (hitungan garis hanya
+    cadangan untuk 64 ruas yang kolomnya kosong/`****`). D.I. dari `NAME`
+    (19 ruas kosong); 25 ruas ber-Nomor DI 0. Semua lapisan lain identik
+    dengan versi 24 November (hash sama). Berkas jaringan 2,9 MB mentah,
+    ±228 KB brotli (Vercel mengirim `.geojson` terkompresi). `?pilih=` untuk
+    jembatan, pengaman, dan D.I. bergeser nomornya karena saluran bertambah.
+  - **Label kode ruas di peta** (permintaan user: "jadi ga harus di klik dlu"):
+    lapisan `saluran-label`, Nama Bang satu kali di tengah tiap ruas
+    (`symbol-placement: line-center`), miring biru di samping garis, mulai
+    zoom 15; bisa diklik untuk membuka kartunya. Data Dinas memang tidak punya
+    nama sebutan saluran, hanya kode. Ruas yang terlalu pendek atau berkelok
+    untuk tulisannya tidak berlabel (median ruas 79 m: ±31% berlabel di zoom
+    15, 54% di 16, 74% di 17, 85% di 18). Urutannya di bawah label D.I. dan
+    bangunan, jadi saat bertabrakan label bangunan yang didahulukan.
+  - Angka "ruas saluran" di bagian statistik beranda tetap dari register aset
+    (database), bukan dari berkas peta ini, jadi bisa berbeda sedikit dari
+    4.613: Excel yang dipakai register (6 November) memuat 4.578 ruas
+    ber-Nomor DI, shapefile 21 November memuat 4.588.
+  - **Temuan, bahan pertanyaan ke tim GIS:** sekitar 164 km dari 344 km garis
+    berkas lama tidak punya padanan dalam 30 m di berkas baru. 81 km di luar
+    batas 577 D.I. kabupaten (saluran primer Galeh dan Progo Manggis, garis
+    berlabel "Sungai", garis tanpa nama D.I.), wajar tidak ada di data BMD
+    kabupaten. 83 km sisanya di DALAM batas D.I., tersebar di 51 D.I.
+    (terpanjang Selilin 5,9 km, Tloyo (MA) 4,3 km, Gunungan 3 km, Sitalang
+    Jumo 2,7 km). Selain itu 46 Nomor DI punya lebih dari satu `NAME`
+    (beda ejaan, kadang nama D.I. lain, mis. 524 "Silingseng" dan "Semindi"),
+    dan 68 Nama Bang kembar dalam D.I. yang sama.
   - **Warna titik tiga kelompok** (sadap & bagi biru, bendung oranye, bangunan
     pelengkap toska), divalidasi skill dataviz `--pairs all` terhadap latar
     peta jalan `#f8f4f0` (langkah terang) dan rata-rata citra satelit
@@ -1367,7 +1484,7 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
     pengaman ungu putus-putus, jembatan biru malam, D.I. hijau tipis, sorotan
     pilihan kuning padi.
   - Panel kiri (desktop) atau lembar bawah (ponsel): cari nama/kode/D.I.
-    (mis. "sd blk 01"), peta dasar (paling atas, permintaan user), centang
+    (mis. "sd blk 01", ruas saluran "sl sgr 02"), peta dasar (paling atas, permintaan user), centang
     lapisan, kartu rincian dengan
     ilustrasi, atribut, koordinat, petunjuk arah Google Maps, **lapor kondisi
     ke MATUR** (pesan WhatsApp terisi nama bangunan dan koordinat), dan salin
@@ -1375,7 +1492,8 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
     `/peta?pilih=<i>` (i = nomor urut fitur di berkas data; berubah bila data
     diimpor ulang).
   - Footer disembunyikan di /peta (`[data-halaman-peta]`), proxy melewatkan
-    `.geojson`, `/peta` masuk `RUTE_PUBLIK`.
+    `.geojson` dan seluruh `/data/` (sejak 27 November 2026, untuk `cari.json`),
+    `/peta` masuk `RUTE_PUBLIK`. `?cari=<kueri>` mengisi kotak cari peta.
 - **Sembilan ilustrasi bangunan baru** (24 November 2026, gaya datar
   isometrik): bendung, sadap & bagi, bangunan ukur, talang, terjunan,
   gorong-gorong, pelimpah & pembuang, jembatan, pengaman saluran. Dibuat
@@ -1388,6 +1506,22 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   warna latar sendiri (`TEMA` di skrip) supaya mudah dibedakan, juga di menu
   dan daftar lapisan peta. Ilustrasi 3D lama (`*.webp` di folder
   yang sama) sudah tidak dipakai; boleh dihapus kalau tidak dibutuhkan lagi.
+- **Saluran irigasi jadi jenis ke-10** (27 November 2026, user: "di beranda
+  kok cuma 9? harusnya 10, kurang saluran irigasi"). Masuk `BANGUNAN` di urutan
+  kedua (urutan aliran air, sama dengan nomor berkas GIS), jadi otomatis ikut
+  kartu "Kenali bangunan", tombol jenis di bagian peta beranda, dan menu navbar
+  "Peta per jenis bangunan" (2 kolom, kini pas 5 baris). Entri "Saluran irigasi"
+  terpisah di kolom "Peta interaktif" navbar dihapus supaya tidak dobel. Kartu
+  beranda tetap 3 kolom; kartu ke-10 yang sendirian di baris terakhir
+  diletakkan di tengah (`lg:col-start-2`). Ilustrasinya saluran trapesium
+  berlapis pasangan batu yang dipotong di tepi depan supaya penampangnya
+  tampak, jalan inspeksi dengan petugas, patok, sawah, latar aprikot (`TEMA`,
+  sengaja hangat karena kartunya diapit bendung dan sadap yang berlatar
+  biru/hijau). Pelajaran mesin isometriknya: `B.tanah` bersisi atas hijau, jadi
+  potongan tanah yang permukaan atasnya ada di bawah air harus digambar
+  SEBELUM air (kalau tidak, muncul segitiga hijau menutupi air), dan muka
+  depan potongan berbahan sama digambar sebagai satu bidang di akhir
+  (`{ tutup: false }` lalu `{ sisi: false }`) supaya tidak ada garis sambungan.
 
 **Pemberitahuan diturunkan dari status penilaian, bukan tabel sendiri** (11
 November 2026). Satu angka "menunggu tindakan Anda" tampil di empat tempat:
@@ -1899,3 +2033,31 @@ satu halaman.
     folder OneDrive). Cara cek: cari nama kelasnya di berkas CSS yang dimuat
     halaman. Pemicunya: simpan `src/app/globals.css` dengan perubahan kecil
     (komentar pun cukup), atau mulai ulang `npm run dev`.
+46. **Berkas GIS Dinas bisa berganti susunan kolom tanpa berganti jenis.**
+    27 November 2026 berkas saluran berubah dari 3 kolom (`Fungsi Sal`,
+    `Nama DI`) menjadi 31 kolom (`Idt_salur`, `NAME`, `Nama Bang`, ...). Skrip
+    lama tetap jalan tanpa galat, tetapi akan menghasilkan 4.613 ruas tanpa
+    D.I. dan semuanya berfungsi "lainnya". Kini tiap lapisan di
+    `peta-impor.mjs` punya daftar `wajib`; kolom yang hilang menghentikan
+    skrip dengan pesan berisi kolom yang ada. Kalau skrip berhenti di sini,
+    sesuaikan `baca` lapisannya, jangan hapus pemeriksaannya.
+47. **Mengganti isi gambar di public/ tidak langsung terlihat lewat
+    `next/image`.** Next 16 menyimpan hasil optimasi 4 jam
+    (`images.minimumCacheTTL` bawaan 14400) dan tidak punya cara membatalkan
+    cache itu; alamat `/img/jagateman/logo.png` yang sama terus menyajikan
+    logo lama (terjadi saat J diganti, 27 November 2026). Gambar yang isinya
+    bisa berganti dipakai lewat static import (`src/lib/publik/logo.ts`):
+    alamatnya berisi hash isi berkas, jadi otomatis baru. Ikon `src/app/icon.png`
+    aman karena Next sudah menempelkan hash di alamatnya.
+48. **Next 16 tidak menggulir untuk tautan ke alamat yang sama persis.**
+    Navigasi dianggap pindah jangkar hanya bila #-nya BERBEDA
+    (`onlyHashChange` di `next/dist/client/components/segment-cache/navigation.js`).
+    Gejalanya (keluhan user "Tentang Kami kadang gamau diklik"): klik
+    "Tentang Kami" kedua kalinya setelah menggulir ke atas diam saja karena
+    alamat sudah `/#tentang`; "Beranda"/logo di tengah beranda diam saja, dan
+    bila alamat masih `/#tentang` malah melompat ke bagian Tentang. Kini klik
+    ke halaman yang sedang dibuka ditangani `gulir-jangkar.ts`
+    (`klikTautanHalamanSama` di onClick, `TautanJangkar` untuk komponen
+    server seperti footer, `gulirHalamanSama` di kotak cari): gulir ke
+    jangkar atau ke puncak, alamat diperbarui lewat `history.pushState`.
+    Tautan jangkar baru ke halaman yang sama wajib lewat salah satunya.
