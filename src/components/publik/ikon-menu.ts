@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import { ClipboardCheck, FileText, LandPlot, MapPinned, Scale } from "lucide-react";
+import { ClipboardCheck, FileText, Images, LandPlot, MapPinned, Scale } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import type { KunciIkonPublik } from "@/lib/publik/tautan";
@@ -17,4 +17,5 @@ export const IKON_MENU: Record<KunciIkonPublik, ComponentType<{ className?: stri
   dokumen: FileText,
   peraturan: Scale,
   google: MapPinned,
+  galeri: Images,
 };

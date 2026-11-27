@@ -9,6 +9,7 @@ export function JudulBagian({
   tengah = false,
   gelap = false,
   kelasDeskripsi,
+  className,
 }: {
   label: string;
   judul: string;
@@ -18,13 +19,15 @@ export function JudulBagian({
   gelap?: boolean;
   /** Kelas tambahan untuk deskripsi, mis. warna teks yang lebih gelap di latar berwarna. */
   kelasDeskripsi?: string;
+  /** Kelas tambahan untuk pembungkus, mis. `max-w-none` supaya judul muat satu baris. */
+  className?: string;
 }) {
   // Di latar gelap, label memakai kuning muda (#ffd27a), bukan kuning padi:
   // kuning padi hanya 3,6 : 1 di atas biru kobalt, jadi tidak aman kalau
   // label ini dipakai di bagian berlatar biru yang lebih terang.
   const garis = <span aria-hidden className={cn("h-px w-8", gelap ? "bg-[#ffd27a]/70" : "bg-jt-kobalt/50")} />;
   return (
-    <div className={cn("jt-muncul max-w-2xl", tengah && "mx-auto text-center")}>
+    <div className={cn("jt-muncul max-w-2xl", tengah && "mx-auto text-center", className)}>
       <p
         className={cn(
           "flex items-center gap-3 text-sm font-bold uppercase tracking-[0.16em]",

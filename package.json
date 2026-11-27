@@ -28,7 +28,8 @@
     "padukan-draf-baru": "node scripts/padukan-draf-baru.mjs",
     "ganti-aset-gis": "node scripts/ganti-aset-gis.mjs",
     "hapus-tautan-foto": "node scripts/hapus-tautan-foto.mjs",
-    "peta:impor": "node scripts/peta-impor.mjs"
+    "peta:impor": "node scripts/peta-impor.mjs",
+    "galeri:foto": "node scripts/galeri-foto.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

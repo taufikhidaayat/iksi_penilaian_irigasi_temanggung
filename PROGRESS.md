@@ -124,6 +124,7 @@ npm run hapus-tautan-foto -- --periksa  # kolom tautan foto/sketsa di Aset Draf 
 npm run hapus-tautan-foto               # hapus (dengan cadangan); aman diulang
 npm run tandai-aset-kembar -- --periksa  # daftar aset yang identik, tanpa menulis
 npm run tandai-aset-kembar            # tandai perlu_tinjau
+npm run galeri:foto -- "<folder>"     # foto kegiatan -> WebP di src/assets/galeri (lalu daftarkan di src/lib/publik/galeri.ts)
 ```
 
 > **`npm run uji-halaman` wajib dijalankan setiap kali menyentuh layout, Shell,
@@ -1147,8 +1148,9 @@ lewat `redirects()` di `next.config.ts`. Proxy mencocokkan `/` PERSIS, bukan
 awalan: pencocokan awalan akan membuka seluruh aplikasi IKSI tanpa login.
 
 Urutan beranda: hero, **Penilaian IKSI (langsung di bawah hero)**, Akses
-cepat, Statistik, Peta sebaran, Kenali bangunan, Tentang, Informasi publik,
-ajakan MATUR. Ombak kaki hero berakhir di hijau sangat muda
+cepat, Statistik, Peta sebaran, Kenali bangunan, Galeri kegiatan (pita biru
+selebar layar, memecah deretan bagian berlatar putih), Tentang, Informasi
+publik, ajakan MATUR. Ombak kaki hero berakhir di hijau sangat muda
 (`OMBAK_HERO_KE_IKSI`, lapis terakhirnya `WARNA_ATAS_IKSI` = `#e8f6ef`, juga
 titik awal gradasi section IKSI), jadi hijaunya mulai tepat di bawah garis
 ombak tanpa pita putih. Sambungan diukur: beda warna 0 sampai 1.
@@ -1285,8 +1287,9 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   kursor tidak "keluar" saat turun. Klik mouse pada menu yang sudah terbuka
   karena disorot tidak menutupnya (kebiasaan sorot lalu klik); papan ketik
   dan sentuhan tetap membuka-tutup; Esc dan klik di luar menutup. Tombol
-  menu yang terbuka = kapsul putih di atas hero, biru embun di navbar putih
-  (user: "udah bagus"). Panel (`PanelMenu`): selebar wadah navbar, ilustrasi
+  menu yang terbuka bergaris bawah seperti tautan lain (28 November 2026,
+  user: "jangan putih rounded gitu ... garis bawah aja"; dulu kapsul putih
+  di atas hero dan biru embun di navbar putih). Panel (`PanelMenu`): selebar wadah navbar, ilustrasi
   bangunan di kiri (layar `xl`; `GrupMenu.gambar`: saluran, ukur, bendung),
   judul + `GrupMenu.deskripsi` + tombol tutup X, lalu kartu (`KartuMenu`)
   dalam grid 3 kolom (2 kolom bila bagiannya hanya 2 kartu). Kartu disorot
@@ -1295,9 +1298,12 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   berketerangan jumlah ("585 bangunan"). Tautan luar TIDAK diberi ikon panah
   miring (permintaan user; juga di laci ponsel dan kotak cari), cukup teks
   pembaca layar "(membuka tab baru)".
-- **Garis bawah menu**: hanya untuk tautan biasa (Beranda, Tentang Kami) dan
-  menu halaman aktif (mis. Peta Irigasi di /peta): tumbuh dan menyusut dari
-  TENGAH, kuning padi di atas hero, kobalt di navbar putih. Versi pertama
+- **Garis bawah menu**: SEMUA tombol dan tautan navbar, termasuk menu
+  ber-dropdown (sejak 28 November 2026; sebelumnya dropdown memakai latar
+  tipis dan kapsul): muncul saat disorot atau difokus, dan tetap tampil untuk
+  menu halaman aktif (mis. Peta Irigasi di /peta) serta menu yang panelnya
+  sedang terbuka. Tumbuh dan menyusut dari TENGAH, kuning padi di atas hero,
+  kobalt di navbar putih. Versi pertama
   tumbuh dari kiri dan menyusut ke kanan (`origin-left`/`origin-right`);
   titik tumbuh yang berpindah membuat garis meloncat bila kursor keluar di
   tengah animasi (keluhan user: "kadang besar kadang kecil"). Semuanya di
@@ -1522,6 +1528,67 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   SEBELUM air (kalau tidak, muncul segitiga hijau menutupi air), dan muka
   depan potongan berbahan sama digambar sebagai satu bidang di akhir
   (`{ tutup: false }` lalu `{ sisi: false }`) supaya tidak ada garis sambungan.
+- **Galeri kegiatan** (28 November 2026, rujukan user: galeri portal Pemda
+  DIY, warnanya disesuaikan palet jagaTeman). Isi di `src/lib/publik/galeri.ts`:
+  26 album dari 35 foto folder `kegiatan`, diimpor statis dari
+  `src/assets/galeri` (dibuat `npm run galeri:foto`: WebP mutu 75, sisi
+  terpanjang 1600 px, metadata/GPS dibuang). Seri foto bernomor jadi satu album;
+  salah ketik nama berkas dibetulkan di judul. **Urutan album = urutan tampil,
+  teratas dianggap terbaru.** Tanggal belum ada (user: "gausah pake tanggal
+  dulu"), jadi `tanggal` dikosongkan dan tidak tampil di mana pun; Sidang II
+  Komisi Irigasi 2026 di paling atas (user: kegiatan terbaru; judulnya dari
+  tulisan di layar ruang sidang pada fotonya).
+  - Beranda: `GaleriKegiatan` setelah Kenali bangunan, pita biru malam selebar
+    layar (`LatarGaleri`) dengan ornamen kuda lumping di kanan dan keris di kiri
+    (`ornamen-budaya.tsx`, garis kuning muda 9% dan putih 6%; permintaan user:
+    vektor budaya Temanggung yang samar). Kuda lumpingnya bergoyang pelan
+    (`animate-jt-jaran`, mati bila gerakan dikurangi). Korsel 10 album terbaru
+    plus kartu "Lihat semua". Tata letaknya grid tiga kolom: celah kiri,
+    deretan (paling lebar 76rem = lebar isi halaman, jadi sejajar judul), celah
+    kanan. Panah bulat putih duduk di tengah celah kosong itu, tidak menumpang
+    di kartu (user: "jangan nempel konten tp di ruang kosong itu di tengah
+    tengah"); celahnya minimal 4,5rem, di layar sempit deretannya yang
+    mengalah. Panah tetap putih saat disorot, hanya membesar sedikit (user tidak
+    mau warna sorot biru muda), dan meredup di ujung deretan; di ponsel tanpa panah dan tanpa
+    celah, cukup digeser jari. Tombol "Lihat semua" berupa kapsul utuh yang
+    seluruhnya terisi kuning saat disorot (user protes versi pertama yang
+    berubah saat disorot hanya lingkaran panahnya). Bergeser sendiri tiap
+    3 detik pakai setTimeout (user: biar pengunjung tetap melihat kegiatan
+    lain tanpa menggeser; 5 lalu 3,5 detik dua kali dinilai "kurang cepet
+    dikit", sempat 2,5 detik, lalu user memilih 3 detik; angkanya di `DURASI`
+    korsel-galeri.tsx). Tidak bergeser selama kursor di atas kartu, fokus Tab
+    di dalam korsel, modal terbuka, atau korsel tidak terlihat; kursor dan
+    fokus diperiksa saat akan bergeser (`:hover`, `:focus-visible`), bukan
+    disimpan sebagai state dari pointerenter/leave dan focus/blur, jadi tidak
+    ada "berhenti" yang tertinggal (lihat gotcha 52). Tidak bergeser sama
+    sekali bila gerakan dikurangi;
+    sengaja TANPA tombol jeda (user: "gausah pakai pause"), sama dengan hero.
+    Judul dan deskripsinya masing-masing satu baris di layar lebar
+    (`JudulBagian` diberi `className="max-w-none"`) supaya pita tidak terlalu
+    tinggi (user: "biar ga terlalu lebar atas bawah"). Kelas `jt-muncul`
+    sengaja di pembungkus, bukan di kartu: deretan `overflow-x-auto` juga wadah
+    gulir tegak, jadi linimasa `view()` kartu di dalamnya akan mengacu ke
+    deretan itu, bukan ke halaman.
+  - `/galeri`: kepala ringkas sekitar 320 px termasuk navbar, berisi judul dan
+    jejak halaman (Beranda › Informasi Publik › Galeri kegiatan), berornamen,
+    tanpa ombak (rujukan user: kepala halaman Agenda Kegiatan DSDA Jakarta;
+    versi pertama yang setinggi hero dinilai "terlalu lebar"). Navbar
+    transparan di atasnya (`HALAMAN_HERO_GELAP`). Di bawahnya kalimat
+    penjelas, saring kategori + cari (urutan kata bebas), dan kisi kartu. Tanpa
+    geser otomatis (user: "kalo di detail gausah").
+  - Modal album (`modal-album.tsx`, `<dialog>` + showModal seperti kotak
+    cari): foto dalam deretan scroll-snap (geser jari, panah, ←/→, gambar
+    kecil), bagikan WhatsApp/Facebook/X/salin tautan, plus Web Share bila
+    peramban mendukung (Instagram tidak punya tautan bagikan untuk web), dan
+    tombol kegiatan sebelum/berikutnya. Dikendalikan `?album=<slug>`
+    (`alamat-album.ts`): pushState saat buka (tombol Kembali menutup modal),
+    replaceState saat pindah album, tutup = mundur satu langkah, atau cukup
+    menghapus parameter bila modal terbuka dari tautan langsung. Yang dibagikan
+    selalu `/galeri?album=<slug>`, jadi **slug jangan diubah setelah tayang**.
+  - Masuk menu Informasi Publik, footer, dan kotak cari situs (tiap album jadi
+    entri). `/galeri` didaftarkan di `RUTE_PUBLIK` (src/lib/supabase/middleware.ts):
+    **rute publik baru WAJIB didaftarkan di situ**, kalau tidak pengunjung
+    dilempar ke /masuk.
 
 **Pemberitahuan diturunkan dari status penilaian, bukan tabel sendiri** (11
 November 2026). Satu angka "menunggu tindakan Anda" tampil di empat tempat:
@@ -2061,3 +2128,45 @@ satu halaman.
     server seperti footer, `gulirHalamanSama` di kotak cari): gulir ke
     jangkar atau ke puncak, alamat diperbarui lewat `history.pushState`.
     Tautan jangkar baru ke halaman yang sama wajib lewat salah satunya.
+49. **Di Vercel, `usePathname()` beranda bisa bernilai `/index` saat render
+    server.** Build lokal merender beranda dengan alamat `/` (payload RSC
+    `"c":["",""]`), tetapi halaman yang dibuat ulang Vercel lewat ISR
+    (`revalidate` 1 jam) dirender dengan `/index` (`"c":["","index"]`).
+    Next mengambil alamat itu dari `req.url` (`prepareInitialCanonicalUrl`),
+    sedangkan browser membaca `window.location` = `/`. Gejalanya (keluhan user
+    28 November 2026, "kadang pas pertama buka navbarnya kayak sudah
+    digulir"): HTML berisi navbar putih, browser ingin transparan, dan React
+    TIDAK membetulkan atribut yang berbeda saat hidrasi, jadi navbar putih
+    tertinggal di puncak beranda sampai pengunjung menggulir lalu kembali ke
+    atas. "Kadang" karena selepas deploy HTML-nya masih hasil build (benar),
+    salah lagi setelah Vercel membuatnya ulang; masuk lewat klik logo dari
+    halaman lain dan `npm run dev` selalu benar. Navbar kini membaca alamat
+    lewat `useJalurHalaman()` (`/index` dianggap `/`). Komponen publik lain
+    yang menggambar sesuatu berdasarkan `usePathname()` wajib memakai
+    normalisasi yang sama.
+50. **`scroll-padding` berisi calc() berpersen tidak bisa dibaca sebagai
+    piksel.** `getComputedStyle(el).scrollPaddingInlineStart` mengembalikan
+    ekspresinya, jadi `parseFloat` menghasilkan NaN. Gejalanya (korsel galeri
+    beranda, 28 November 2026): geser otomatis diam di kartu pertama, karena
+    posisi tujuan meleset sejauh jarak tepi lalu di-snap balik ke kartu yang
+    sama. Posisi kartu kini diukur relatif terhadap kartu pertama, yang
+    menempel di posisi gulir 0 (`geser` di korsel-galeri.tsx).
+51. **Next 16 ikut menggulir halus saat PINDAH HALAMAN** bila `<html>`
+    ber-`scroll-behavior: smooth` (situs publik memasangnya untuk #jangkar).
+    Halaman baru tampil dari posisi gulir lama lalu meluncur ke atas, dan
+    navbar beranda sempat putih sebelum transparan. Next 15 dulu mematikannya
+    sendiri; Next 16 hanya bila `<html>` diberi `data-scroll-behavior="smooth"`
+    (kini dipasang di src/app/layout.tsx). Gulir ke #jangkar di halaman yang
+    sama tetap halus. Peringatan "Detected `scroll-behavior: smooth`" di konsol
+    dev menandai atribut ini hilang.
+52. **Dialog yang ditutup dengan Esc mengembalikan fokus ke pemicunya
+    lengkap dengan `:focus-visible`.** Esc dihitung interaksi papan ketik,
+    jadi kartu yang tadinya diklik tetikus kini tampak "difokus papan ketik".
+    Gejalanya (keluhan user "kadang berhenti sendiri", 28 November 2026):
+    korsel galeri beranda, yang berhenti selama fokus papan ketik ada di
+    dalamnya, diam terus setelah modal album ditutup dengan Esc sampai
+    pengunjung mengklik tempat lain. Fokus kini hanya dihitung bila tombol
+    Tab dipakai setelah klik/ketukan terakhir (`lewatPapanKetik` di
+    korsel-galeri.tsx). Catatan: dugaan awal bahwa menggulir halaman dengan
+    roda tetikus membuat pointerleave tidak terkirim TERNYATA SALAH; di
+    Chromium pointerleave tetap terkirim dan `:hover` ikut diperbarui.

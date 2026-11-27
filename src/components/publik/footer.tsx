@@ -10,6 +10,7 @@ import {
   NOMOR_MATUR_TAMPIL,
   PETA_GOOGLE,
   TAUTAN_BERANDA,
+  TAUTAN_GALERI,
   TAUTAN_MATUR,
   TAUTAN_PETA,
 } from "@/lib/publik/tautan";
@@ -20,6 +21,7 @@ import { TautanJangkar } from "./tautan-jangkar";
 const JELAJAHI = [
   { label: "Beranda", href: TAUTAN_BERANDA },
   { label: "Peta irigasi", href: TAUTAN_PETA },
+  { label: "Galeri kegiatan", href: TAUTAN_GALERI },
   { label: "Kenali bangunan irigasi", href: `${TAUTAN_BERANDA}#bangunan` },
   { label: "Penilaian IKSI", href: `${TAUTAN_BERANDA}#iksi` },
   { label: "Tentang kami", href: `${TAUTAN_BERANDA}#tentang` },

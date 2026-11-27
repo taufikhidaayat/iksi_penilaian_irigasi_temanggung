@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AjakanMatur } from "@/components/publik/beranda/ajakan-matur";
 import { AksesCepat } from "@/components/publik/beranda/akses-cepat";
+import { GaleriKegiatan } from "@/components/publik/beranda/galeri-kegiatan";
 import { HeroBeranda, type SlideHero } from "@/components/publik/beranda/hero";
 import { InformasiPublik } from "@/components/publik/beranda/informasi-publik";
 import { KenaliBangunan } from "@/components/publik/beranda/kenali-bangunan";
@@ -80,6 +81,7 @@ export default async function Beranda() {
       {statistik && <StatistikBerandaBagian statistik={statistik} />}
       <PetaSebaran titik={titik} />
       <KenaliBangunan />
+      <GaleriKegiatan />
       <Tentang jumlahUpt={statistik?.jumlahUpt ?? null} />
       <InformasiPublik />
       <AjakanMatur />

@@ -370,6 +370,8 @@ html.transisi-tema * {
      lewat style. */
   --animate-jt-ombak: jt-ombak 18s linear infinite;
   --animate-jt-alun: jt-alun 6s ease-in-out infinite alternate;
+  /* Ornamen kuda lumping di latar Galeri: terangkat dan bergoyang pelan. */
+  --animate-jt-jaran: jt-jaran 9s ease-in-out infinite;
 }
 
 /* `inline` wajib di sini. Variabel --font-plus-jakarta dipasang next/font pada
@@ -412,6 +414,24 @@ html.transisi-tema * {
   }
   to {
     transform: scaleY(var(--alun, 1.06));
+  }
+}
+
+/* Goyang jaran kepang: naik sambil condong ke belakang, turun, lalu condong
+   sedikit ke depan. Pangkal putarannya di tengah badan (kelas origin-*). */
+@keyframes jt-jaran {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-12px) rotate(-1.6deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(1deg);
   }
 }
 

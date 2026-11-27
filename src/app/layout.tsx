@@ -36,7 +36,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    // data-scroll-behavior: situs publik memasang scroll-behavior: smooth di
+    // <html> (untuk tautan #jangkar, globals.css). Tanpa atribut ini Next 16
+    // ikut menggulir halus saat PINDAH HALAMAN: halaman baru tampil dari posisi
+    // gulir lama lalu meluncur ke atas, dan navbar beranda sempat putih
+    // sebelum transparan. Dengan atribut ini Next mematikan gulir halus
+    // sebentar selama perpindahan halaman; gulir ke #jangkar tetap halus.
+    <html lang="id" data-scroll-behavior="smooth" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
         {/* Menyetel kelas tema sebelum halaman digambar, mencegah kedipan. */}
         <script dangerouslySetInnerHTML={{ __html: SKRIP_TEMA }} />

@@ -10,7 +10,7 @@ import { ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { LOGO } from "@/lib/publik/logo";
-import { type GrupMenu, type ItemMenu, MENU_PUBLIK, TAUTAN_BERANDA, TAUTAN_MATUR } from "@/lib/publik/tautan";
+import { type GrupMenu, type ItemMenu, MENU_PUBLIK, TAUTAN_BERANDA, TAUTAN_GALERI, TAUTAN_MATUR } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
 import { useGulirMelewati } from "./gerak";
@@ -20,8 +20,11 @@ import { IKON_MENU } from "./ikon-menu";
 /** Kotak cari dimuat saat pertama dibuka saja, supaya tidak memberati tiap halaman. */
 const CariSitus = dynamic(() => import("./cari-situs"), { ssr: false });
 
-/** Halaman yang diawali hero biru gelap: navbar transparan selama belum digulir. */
-const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA];
+/**
+ * Halaman yang diawali hero atau kepala halaman biru gelap: navbar transparan
+ * selama belum digulir.
+ */
+const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA, TAUTAN_GALERI];
 
 /**
  * Dropdown terbuka saat disorot, seperti portal rujukan user (27 November
@@ -35,8 +38,24 @@ const JEDA_TUTUP = 200;
 /** Jalur tautan tanpa ?query dan #pagar, untuk menandai menu halaman aktif. */
 const jalur = (href: string) => href.split(/[?#]/)[0];
 
-export function NavbarPublik() {
+/**
+ * usePathname() dengan "/index" dibaca sebagai beranda.
+ *
+ * HTML beranda yang disajikan Vercel dirender server dengan alamat "/index"
+ * (payload RSC-nya berisi "c":["","index"], dicek 28 November 2026), padahal
+ * browser membaca "/". Akibatnya server menggambar navbar versi putih,
+ * browser menginginkan versi transparan, dan React tidak membetulkan class
+ * yang berbeda saat hidrasi: navbar putih tertinggal di puncak beranda sampai
+ * pengunjung menggulir lalu kembali ke atas. Tanda "Beranda" sebagai halaman
+ * aktif ikut hilang karena sebab yang sama.
+ */
+function useJalurHalaman() {
   const pathname = usePathname();
+  return pathname === "/index" ? TAUTAN_BERANDA : pathname;
+}
+
+export function NavbarPublik() {
+  const pathname = useJalurHalaman();
   const tergulir = useGulirMelewati(24);
   const [buka, setBuka] = useState<string | null>(null);
   const [laci, setLaci] = useState(false);
@@ -234,28 +253,27 @@ export function NavbarPublik() {
 }
 
 /**
- * Gaya tautan dan tombol menu (27 November 2026, mengikuti portal rujukan user):
- *   - tautan biasa (Beranda, Tentang Kami): garis bawah tumbuh dan menyusut
- *     dari TENGAH saat disorot. Dulu tumbuh dari kiri dan menyusut ke kanan;
- *     titik tumbuh yang berpindah membuat garisnya meloncat ("kadang besar
- *     kadang kecil") bila kursor keluar di tengah animasi;
- *   - halaman aktif: garis bawah tetap (kuning padi di atas hero, kobalt di
- *     navbar putih);
- *   - menu ber-dropdown: latar tipis saat disorot, lalu kapsul (putih di atas
- *     hero, biru embun di navbar putih) begitu panelnya terbuka.
+ * Gaya tautan dan tombol menu. Semuanya, termasuk menu ber-dropdown, memakai
+ * garis bawah yang sama (28 November 2026, user: tombol dropdown yang terbuka
+ * "jangan putih rounded gitu, ttp sama kek yg lain garis bawah aja"; kapsul
+ * putih/embun dan latar tipis saat disorot dihapus):
+ *   - disorot atau difokus papan ketik: garis bawah tumbuh dan menyusut dari
+ *     TENGAH. Dulu tumbuh dari kiri dan menyusut ke kanan; titik tumbuh yang
+ *     berpindah membuat garisnya meloncat ("kadang besar kadang kecil") bila
+ *     kursor keluar di tengah animasi;
+ *   - halaman aktif, atau panel dropdown-nya sedang terbuka: garis bawah tetap
+ *     (kuning padi di atas hero, kobalt di navbar putih) dan teksnya terang
+ *     penuh, jadi menu yang terbuka tetap terlihat terpilih saat kursor sudah
+ *     pindah ke panelnya.
  */
-function kelasTautan(
-  terang: boolean,
-  { aktif = false, terbuka = false, dropdown = false }: { aktif?: boolean; terbuka?: boolean; dropdown?: boolean } = {},
-) {
+function kelasTautan(terang: boolean, { aktif = false, terbuka = false }: { aktif?: boolean; terbuka?: boolean } = {}) {
   return cn(
     "relative inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[0.94rem] font-semibold transition-colors duration-200",
-    "after:pointer-events-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-0.5 after:origin-center after:rounded-full after:transition-[scale,opacity] after:duration-300 after:ease-out",
+    "after:pointer-events-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-0.5 after:origin-center after:rounded-full after:transition-[scale] after:duration-300 after:ease-out",
     terang ? "text-white/90 hover:text-white after:bg-jt-padi" : "text-jt-tinta hover:text-jt-kobalt after:bg-jt-kobalt",
-    aktif ? cn("after:scale-x-100", terang ? "text-white" : "text-jt-kobalt") : "after:scale-x-0",
-    !dropdown && !aktif && "hover:after:scale-x-100 focus-visible:after:scale-x-100",
-    dropdown && !terbuka && (terang ? "hover:bg-white/10" : "hover:bg-jt-embun/60"),
-    terbuka && cn("after:opacity-0", terang ? "bg-white text-jt-malam hover:text-jt-malam" : "bg-jt-embun text-jt-kobalt"),
+    aktif || terbuka
+      ? cn("after:scale-x-100", terang ? "text-white" : "text-jt-kobalt")
+      : "after:scale-x-0 hover:after:scale-x-100 focus-visible:after:scale-x-100",
   );
 }
 
@@ -343,7 +361,7 @@ function DropdownNavbar({ grup, terang, terbuka, aktif, onSorot, onTinggal, onKl
         aria-expanded={terbuka}
         aria-controls={id}
         onClick={onKlik}
-        className={kelasTautan(terang, { aktif, terbuka, dropdown: true })}
+        className={kelasTautan(terang, { aktif, terbuka })}
       >
         {grup.label}
         <ChevronDown className={cn("size-4 transition-transform duration-200", terbuka && "rotate-180")} aria-hidden />
@@ -420,7 +438,7 @@ function KartuMenu({ item, onPilih }: { item: ItemMenu; onPilih: () => void }) {
     <>
       {item.gambar ? (
         <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white ring-1 ring-jt-garis transition-transform duration-200 group-hover/kartu:scale-105">
-          <Image src={item.gambar} alt="" width={48} height={36} className="h-9 w-11 object-contain" />
+          <Image src={item.gambar} alt="" width={44} height={36} className="h-9 w-11 object-contain" />
         </span>
       ) : Ikon ? (
         <span

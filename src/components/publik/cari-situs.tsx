@@ -4,8 +4,9 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ComponentType, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { ArrowRight, Building2, CornerDownLeft, House, Info, Loader2, MapPinned, Search, X } from "lucide-react";
+import { ArrowRight, Building2, CornerDownLeft, House, Images, Info, Loader2, MapPinned, Search, X } from "lucide-react";
 
+import { ALBUM_GALERI, labelKategori, tautanAlbum } from "@/lib/publik/galeri";
 import { INFO_DATA, type KunciLapisan } from "@/lib/publik/lapisan-peta";
 import { MENU_PUBLIK, TAUTAN_PETA } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,10 @@ const HALAMAN: Halaman[] = [
   halaman("Sebaran bangunan irigasi", "Beranda", "/#peta", { Ikon: MapPinned }, "peta titik"),
   halaman("Tentang penilaian IKSI", "Beranda", "/#iksi", { Ikon: IKON_MENU.iksi }, "indeks kinerja sistem irigasi"),
   halaman("Tentang kami", "Beranda", "/#tentang", { Ikon: Info }, "bidang sumber daya air dinas pupr"),
+  // Album galeri: membuka /galeri dengan modal album itu terbuka.
+  ...ALBUM_GALERI.map((a) =>
+    halaman(a.judul, `Galeri · ${labelKategori(a.kategori)}`, tautanAlbum(a.slug), { Ikon: Images }, `foto kegiatan ${a.lokasi ?? ""}`),
+  ),
 ];
 
 /** Isi kotak cari sebelum mengetik. */

@@ -32,6 +32,9 @@ export const TAUTAN_MASUK = "/masuk";
  */
 export const TAUTAN_IKSI = RUTE_DASBOR;
 
+/** Galeri foto kegiatan (isi di `galeri.ts`). */
+export const TAUTAN_GALERI = "/galeri";
+
 export { TAUTAN_PETA };
 
 export const DOKUMEN_OP =
@@ -62,7 +65,7 @@ export const PETA_GOOGLE = [
 /* Menu navigasi                                                       */
 /* ------------------------------------------------------------------ */
 
-export type KunciIkonPublik = "peta" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "google";
+export type KunciIkonPublik = "peta" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "google" | "galeri";
 
 export interface ItemMenu {
   label: string;
@@ -155,11 +158,17 @@ export const MENU_PUBLIK: GrupMenu[] = [
   },
   {
     label: "Informasi Publik",
-    deskripsi: "Dokumen operasi dan pemeliharaan serta regulasi irigasi yang terbuka untuk umum.",
+    deskripsi: "Galeri kegiatan, dokumen operasi dan pemeliharaan, serta regulasi irigasi yang terbuka untuk umum.",
     gambar: ilustrasi("bendung"),
     bagian: [
       {
         item: [
+          {
+            label: "Galeri kegiatan",
+            href: TAUTAN_GALERI,
+            deskripsi: "Foto kegiatan pengelolaan irigasi di lapangan.",
+            ikon: "galeri",
+          },
           {
             label: "O & P Irigasi",
             href: DOKUMEN_OP,

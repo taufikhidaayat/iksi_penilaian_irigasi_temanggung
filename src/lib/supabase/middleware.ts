@@ -16,7 +16,7 @@ import type { Database } from "./types";
  * Gambar peta `/sebaran.svg` tidak melewati proxy sama sekali (matcher di
  * src/proxy.ts melewatkan berkas .svg).
  */
-const RUTE_PUBLIK = ["/masuk", "/auth", "/beranda", "/peta"];
+const RUTE_PUBLIK = ["/masuk", "/auth", "/beranda", "/peta", "/galeri"];
 
 function rutePublik(pathname: string): boolean {
   if (pathname === "/") return true;
