@@ -71,7 +71,8 @@ export function InformasiPublik() {
             href={DOKUMEN_PERATURAN}
             target="_blank"
             rel="noopener noreferrer"
-            className="jt-muncul group flex flex-col items-center rounded-3xl bg-white p-8 text-center ring-1 ring-jt-garis transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(10,31,92,0.4)] sm:p-10"
+            // Bayangan tetap (seperti kartu logo di Tentang) supaya kartu putih tidak menyatu dengan latar putih.
+            className="jt-muncul group flex flex-col items-center rounded-3xl bg-white p-8 text-center shadow-[0_0_40px_-8px_rgba(10,31,92,0.14),0_30px_60px_-20px_rgba(10,31,92,0.32)] ring-1 ring-jt-malam/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_44px_-8px_rgba(10,31,92,0.18),0_36px_70px_-20px_rgba(10,31,92,0.42)] sm:p-10"
           >
             <span className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-24px_rgba(10,31,92,0.45)] ring-jt-garis`}>
               {/* Lambang lebih tinggi dari logo PUPR karena bentuknya ramping (320x487). */}

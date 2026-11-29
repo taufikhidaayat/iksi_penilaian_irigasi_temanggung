@@ -1492,7 +1492,9 @@ kolom kategori kartu bobot, dipisah garis tipis.
   `node -e "require('sharp')('../pupr logo.png').trim({background:'#ffffff',threshold:10}).png({palette:true,colours:128,dither:0}).toFile('public/img/logo-pupr.png')"`.
   Di bawah judul O & P ditulis kepanjangannya ("Operasi dan Pemeliharaan")
   dan deskripsinya menjelaskan kedua kata itu untuk orang awam; kartu
-  peraturan diberi baris "Dasar hukum" supaya kedua kartu sejajar.
+  peraturan diberi baris "Dasar hukum" supaya kedua kartu sejajar. Kartu
+  peraturan (putih) kini berbayangan tetap seperti kartu logo di Tentang
+  (user: "biar ga nyatu sama bg"); dulu bayangannya hanya muncul saat disorot.
 - **Peta /peta: boleh diputar, satelit berhenti di zoom 18** (29 November
   2026, keluhan user di HP). (1) Rotasi dinyalakan: dua jari di layar sentuh,
   klik kanan atau Ctrl + seret dengan tetikus, tombol kompas
