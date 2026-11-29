@@ -16,6 +16,5 @@ export const IKON_MENU: Record<KunciIkonPublik, ComponentType<{ className?: stri
   wa: FaWhatsapp,
   dokumen: FileText,
   peraturan: Scale,
-  google: MapPinned,
   galeri: Images,
 };

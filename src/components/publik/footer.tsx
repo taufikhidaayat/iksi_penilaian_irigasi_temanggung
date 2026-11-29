@@ -7,7 +7,6 @@ import { LOGO } from "@/lib/publik/logo";
 import {
   DOKUMEN_OP,
   DOKUMEN_PERATURAN,
-  PETA_GOOGLE,
   TAUTAN_BERANDA,
   TAUTAN_GALERI,
   TAUTAN_IKSI,
@@ -30,7 +29,6 @@ const JELAJAHI = [
 const INFORMASI = [
   { label: "O & P Irigasi", href: DOKUMEN_OP },
   { label: "Peraturan irigasi", href: DOKUMEN_PERATURAN },
-  ...PETA_GOOGLE.map((p) => ({ label: `${p.label} (Google Maps)`, href: p.href })),
 ];
 
 /**

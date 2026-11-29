@@ -1475,6 +1475,12 @@ kolom kategori kartu bobot, dipisah garis tipis.
   footer cukup memuat tombol chat. `NOMOR_MATUR` di `tautan.ts` tetap dipakai
   untuk tautan wa.me, `NOMOR_MATUR_TAMPIL` dihapus. Jangan menampilkan
   nomornya lagi tanpa ditanya.
+- **Tautan Google My Maps situs lama dihapus** (29 November 2026, user:
+  "udah ada itu semua di peta"): kartu "Peta di Google Maps" di Informasi
+  publik beranda (kini dua kartu dokumen, judul "Dokumen yang bisa dibuka
+  siapa saja") dan tiga tautannya di kolom Informasi publik footer.
+  `PETA_GOOGLE` dan kunci ikon `google` ikut dihapus. Peta Bendung, D.I. Aji
+  Jaya, dan D.I. Aji Watubuan sudah ada di /peta (dicek di data peta).
 - **Peta interaktif sendiri di `/peta`** (24 November 2026), menggantikan peta
   qgis2web situs lama (Page1 sampai Page6) dan Google My Maps. Gratis tanpa
   kunci API dan tanpa Google Drive:

@@ -51,30 +51,17 @@ export const DOKUMEN_OP =
 export const DOKUMEN_PERATURAN =
   "https://drive.google.com/drive/folders/1OzJBvHPZU722OlCfDiaSUXsSuS9BTK6b?usp=sharing";
 
-/** Google My Maps dari situs lama, memakai alamat tampilan (bukan alamat sunting). */
-export const PETA_GOOGLE = [
-  {
-    label: "Peta Bendung",
-    deskripsi: "Sebaran bendung se-Kabupaten Temanggung.",
-    href: "https://www.google.com/maps/d/viewer?mid=1hTG_4YZNYBRSQ7PqoJnoqqWcNusiDdA",
-  },
-  {
-    label: "D.I. Aji Jaya",
-    deskripsi: "Jaringan Daerah Irigasi Aji Jaya.",
-    href: "https://www.google.com/maps/d/viewer?mid=1aQ5d3mznibBKZv5D4gD1IDnINFhIfaA",
-  },
-  {
-    label: "D.I. Aji Watubuan",
-    deskripsi: "Jaringan Daerah Irigasi Aji Watubuan.",
-    href: "https://www.google.com/maps/d/viewer?mid=1erNJzISqC4byvjrN4s4wSWjcwltO-7Q",
-  },
-] as const;
+/*
+ * Tiga Google My Maps situs lama (Peta Bendung, D.I. Aji Jaya, D.I. Aji
+ * Watubuan) tidak lagi ditautkan sejak 29 November 2026 (user: "udah ada itu
+ * semua di peta"): bendung dan kedua D.I. itu sudah ada di /peta.
+ */
 
 /* ------------------------------------------------------------------ */
 /* Menu navigasi                                                       */
 /* ------------------------------------------------------------------ */
 
-export type KunciIkonPublik = "peta" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "google" | "galeri";
+export type KunciIkonPublik = "peta" | "wilayah" | "iksi" | "wa" | "dokumen" | "peraturan" | "galeri";
 
 export interface ItemMenu {
   label: string;
