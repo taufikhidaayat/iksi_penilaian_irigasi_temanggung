@@ -1492,9 +1492,16 @@ kolom kategori kartu bobot, dipisah garis tipis.
   `node -e "require('sharp')('../pupr logo.png').trim({background:'#ffffff',threshold:10}).png({palette:true,colours:128,dither:0}).toFile('public/img/logo-pupr.png')"`.
   Di bawah judul O & P ditulis kepanjangannya ("Operasi dan Pemeliharaan")
   dan deskripsinya menjelaskan kedua kata itu untuk orang awam; kartu
-  peraturan diberi baris "Dasar hukum" supaya kedua kartu sejajar. Kartu
-  peraturan (putih) kini berbayangan tetap seperti kartu logo di Tentang
-  (user: "biar ga nyatu sama bg"); dulu bayangannya hanya muncul saat disorot.
+  peraturan diberi baris "Dasar hukum" supaya kedua kartu sejajar.
+  Tepi kartu: mula-mula kartu putih diberi bayangan luar (user: "biar ga
+  nyatu sama bg"), lalu kartu O & P juga ("yg o dan p kok nggak?"), lalu user
+  minta "bukan menonjol tapi malah memiliki kesan kedalaman". Hasil akhirnya
+  kartu CEKUNG (`KARTU`): tanpa bayangan luar, bayangan dalam di tepi atas,
+  garis terang tipis di tepi bawah; kartu peraturan berlatar abu kebiruan
+  `#eef2f9` ke `jt-salju` supaya terpisah dari halaman putih. Kotak logo
+  tetap terangkat, jadi ada dua lapis kedalaman. Saat disorot atau difokus,
+  kartu tidak bergerak: cekungan sedikit lebih dalam, cahaya lembut dari atas
+  muncul (`CAHAYA`), kotak logo naik 6 px (hanya bila gerak tidak dikurangi).
 - **Peta /peta: boleh diputar, satelit berhenti di zoom 18** (29 November
   2026, keluhan user di HP). (1) Rotasi dinyalakan: dua jari di layar sentuh,
   klik kanan atau Ctrl + seret dengan tetikus, tombol kompas
