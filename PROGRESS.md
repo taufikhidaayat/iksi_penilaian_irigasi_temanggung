@@ -1184,6 +1184,28 @@ Riwayat: biru penuh ("biru semua, gaenak"); biru, toska, hijau, putih
 hijaunya mulai dari atas, tipis lalu tebal, dan kakinya tegas); hijau
 menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
 
+**Versi kelima (29 November 2026, halaman /iksi): kedua tepi memudar,
+hijau paling pekat di tengah.** Di /iksi pita itu tidak lagi menyambung
+ombak hero, jadi tepi atas yang lurus dan kaki hijau tua yang langsung
+bertemu putih (sebelum ombak footer) terasa "tiba-tiba pisah" bagi user.
+Seluruh latar pita (gradasi, semburat, kontur) kini satu lapis bertopeng
+`TOPENG_PITA_IKSI`: pudar masuk 12rem di atas dan pudar keluar 12rem di
+bawah, lengkung smoothstep sembilan titik henti supaya ujung pudaran tidak
+tampak sebagai garis. `GRADASI_IKSI` kini menebal ke tengah (`#22b573` di
+60%, di belakang kartu bobot) lalu kembali muda di kaki (`#dff3e9`), jadi
+pudaran bawah sehalus pudaran atas. Dua percobaan yang DITOLAK user hari
+itu: (1) kaki hijau tua dipudarkan 18rem ke putih ("aneh yg bawah"), (2)
+pita disambung ke footer lewat `-mb-32 sm:-mb-40` sehingga ombak footer
+menumpang di atas hijau ("aneh kalo bawahnya nempel footer"). Aturan "kaki
+tegas" di atas berlaku untuk versi beranda dulu, bukan /iksi.
+
+Hari yang sama: kartu biru "Aplikasi Penilaian IKSI" di samping pengantar
+/iksi dihapus (tombolnya kembar dengan tombol di kartu bobot) dan tempatnya
+diisi ilustrasi penilaian dari sorotan beranda (`ILUSTRASI_IKSI`, kini
+diekspor dari rincian-iksi.tsx untuk kedua tempat). Judul dan keterangan
+kartu itu pindah menjadi ajakan (CTA) di atas tombol "Mulai menilai" di
+kolom kategori kartu bobot, dipisah garis tipis.
+
 | Berkas | Isi |
 |---|---|
 | `src/app/(publik)/layout.tsx` | Kerangka publik: Plus Jakarta Sans, navbar, footer, tombol mengambang. Selalu terang |
@@ -1430,13 +1452,29 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   logo (J lama di kolom 2..98) dan menyalin garis pemisah serta tulisan
   JAGATEMAN apa adanya, kanvas tetap 778 x 133.
   **J berwarna hanya di latar terang**: `logo.png` (navbar setelah digulir,
-  laci menu ponsel) dan `ikon.png` (kartu bagian Tentang). Di latar gelap
+  laci menu ponsel) dan logo tegak bagian Tentang (lihat di bawah). Di latar gelap
   semuanya putih seperti semula, atas permintaan user setelah melihat versi
   berwarna: `logo-putih.png` (navbar di atas hero, footer) putih semua
   termasuk J, dan ikon tab (`src/app/icon.png`, 96 px, sudut membulat) serta
   ikon ponsel (`apple-icon.png`, 180 px) memakai ubin semula (gradasi
   diagonal `jt-kobalt` #1e50e6 ke `jt-malam` #0a1f5c) dengan J putih, tepi
   14% dan 20%. Celah gelombang pada J putih tembus pandang.
+- **Bagian Tentang memakai logo tegak di kartu putih** (29 November 2026,
+  permintaan user, pengganti foto sawah `ilustrasi-masuk.png` yang tetap
+  dipakai halaman /masuk): J vektor (`LOGO.ikonVektor`, dari `ikon-j.svg`) di
+  atas, tulisan logo (`LOGO.tulisan`: `tulisan.png` 572 x 94 px, dipotong
+  `node scripts/logo-j.mjs` dari `logo.png` tanpa J dan garis pemisah) di
+  bawahnya. Tulisan disajikan `unoptimized` supaya tepi hurufnya tidak
+  berbercak WebP. Kartu melayang kini lambang Kabupaten dengan "Dinas PUPR
+  Kabupaten Temanggung / Bidang Sumber Daya Air" (dulu J dengan "Bersama 6 UPT
+  Regional"; jumlah UPT sudah tampil di Statistik, jadi prop `jumlahUpt`
+  dihapus). Di ponsel logo dinaikkan (`pb-12`) supaya tidak bersentuhan
+  dengan kartu melayang di layar 360 px.
+- **Nomor WhatsApp MATUR tidak ditulis di halaman** (29 November 2026,
+  permintaan user): kartu ajakan MATUR di beranda dan kotak "Hubungi kami" di
+  footer cukup memuat tombol chat. `NOMOR_MATUR` di `tautan.ts` tetap dipakai
+  untuk tautan wa.me, `NOMOR_MATUR_TAMPIL` dihapus. Jangan menampilkan
+  nomornya lagi tanpa ditanya.
 - **Peta interaktif sendiri di `/peta`** (24 November 2026), menggantikan peta
   qgis2web situs lama (Page1 sampai Page6) dan Google My Maps. Gratis tanpa
   kunci API dan tanpa Google Drive:
@@ -2261,3 +2299,14 @@ satu halaman.
     korsel-galeri.tsx). Catatan: dugaan awal bahwa menggulir halaman dengan
     roda tetikus membuat pointerleave tidak terkirim TERNYATA SALAH; di
     Chromium pointerleave tetap terkirim dan `:hover` ikut diperbarui.
+53. **Server dev kadang tidak membuat kelas Tailwind yang baru ditulis.**
+    HTML-nya sudah memuat kelas baru, tetapi CSS yang disajikan masih versi
+    lama, jadi kelasnya tidak berefek (29 November 2026: `-mb-32`,
+    `sm:-mb-40`, `sm:pb-44` di /iksi terhitung 0 px, padahal kelas dari edit
+    sebelumnya ada). Diduga pemantau berkas melewatkan perubahan (folder
+    proyek ada di OneDrive). `touch src/app/globals.css` TIDAK cukup karena
+    isinya tidak berubah. Yang berhasil: ubah isi globals.css sebentar (mis.
+    tambah satu baris komentar), tunggu CSS terbangun ulang, lalu kembalikan
+    persis; atau mulai ulang `npm run dev`. Cara memeriksa: cari kelasnya di
+    berkas CSS `[root-of-the-server]` yang dirujuk HTML. Build produksi tidak
+    terkena karena selalu memindai ulang semua berkas.

@@ -1,6 +1,6 @@
 import { FaWhatsapp } from "react-icons/fa6";
 
-import { NOMOR_MATUR_TAMPIL, TAUTAN_MATUR } from "@/lib/publik/tautan";
+import { TAUTAN_MATUR } from "@/lib/publik/tautan";
 
 /** Pita ajakan menghubungi MATUR, penutup beranda sebelum footer. */
 export function AjakanMatur() {
@@ -23,7 +23,8 @@ export function AjakanMatur() {
           </p>
         </div>
 
-        <div className="mt-8 flex shrink-0 flex-col items-start gap-3 lg:mt-0 lg:items-end">
+        {/* Nomor WhatsApp sengaja tidak ditulis, cukup tombolnya (permintaan user, 29 November 2026). */}
+        <div className="mt-8 flex shrink-0 flex-col items-start lg:mt-0 lg:items-end">
           <a
             href={TAUTAN_MATUR}
             target="_blank"
@@ -34,7 +35,6 @@ export function AjakanMatur() {
             Chat MATUR
             <span className="sr-only"> (membuka WhatsApp di tab baru)</span>
           </a>
-          <p className="text-sm text-white/70">{NOMOR_MATUR_TAMPIL}</p>
         </div>
       </div>
     </section>

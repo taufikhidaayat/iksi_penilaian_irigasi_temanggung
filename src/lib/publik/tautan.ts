@@ -16,9 +16,12 @@ import { RUTE_DASBOR } from "@/lib/nav";
 import { BANGUNAN, TAUTAN_PETA, tautanPeta } from "./bangunan";
 import indeks from "./peta-indeks.json";
 
-/** Nomor WhatsApp MATUR, dari situs jagaTeman lama. */
+/**
+ * Nomor WhatsApp MATUR, dari situs jagaTeman lama. Hanya dipakai di tautan
+ * wa.me; nomornya sengaja tidak ditampilkan sebagai teks di halaman
+ * (permintaan user, 29 November 2026).
+ */
 export const NOMOR_MATUR = "6285199661300";
-export const NOMOR_MATUR_TAMPIL = "+62 851-9966-1300";
 export const TAUTAN_MATUR = `https://wa.me/${NOMOR_MATUR}?text=${encodeURIComponent(
   "Halo MATUR Bidang SDA Temanggung, ",
 )}`;

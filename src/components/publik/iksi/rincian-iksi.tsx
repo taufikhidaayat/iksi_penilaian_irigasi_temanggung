@@ -52,16 +52,50 @@ export const KATEGORI_IKSI: { kunci: KategoriIksi; rentang: string; warna: strin
 export const labelKategoriIksi = (kunci: KategoriIksi) => INFO_KATEGORI_IKSI[kunci].singkat;
 
 /**
- * Latar pita rincian: hijau daun (#22b573, palet jagaTeman) yang menebal dari
- * atas ke bawah. Tepi atasnya hijau sangat muda (WARNA_ATAS_IKSI), tipis di
- * sekitar judul, hijau sedang di deretan kartu langkah, pekat mulai kartu
- * bobot, dan sedikit lebih tua di kaki pita yang berakhir tegas.
+ * Ilustrasi penilaian IKSI buatan sendiri (29 November 2026, user minta
+ * vektor khusus pengganti gambar bangunan ukur): papan penilaian raksasa
+ * berisi pengukur empat warna kategori IKSI dan daftar periksa, penilai
+ * mencatat, saluran dengan pintu air, di atas latar gumpalan kuning dan biru
+ * muda. Dibuat `scripts/ilustrasi-bangunan.mjs penilaian-iksi` dengan gaya
+ * isometrik yang sama dengan ilustrasi bangunan. Dipakai sorotan IKSI di
+ * beranda dan pengantar halaman /iksi.
+ */
+export const ILUSTRASI_IKSI = { src: "/img/jagateman/ilustrasi/penilaian-iksi.svg", width: 480, height: 360 };
+
+/**
+ * Latar pita rincian: hijau daun (#22b573, palet jagaTeman) yang menebal ke
+ * tengah lalu menipis lagi. Tepi atasnya hijau sangat muda (WARNA_ATAS_IKSI),
+ * tipis di sekitar judul, hijau sedang di deretan kartu langkah, paling pekat
+ * di belakang kartu bobot, lalu kembali muda di kaki pita. Kedua tepinya
+ * dipudarkan TOPENG_PITA_IKSI; karena kakinya sudah muda, pudaran bawah
+ * sehalus pudaran atas (versi kaki hijau tua yang dipudarkan ke putih, dan
+ * versi yang menyambung ke footer, sama-sama terasa aneh bagi user).
  *
  * Titik henti bagian atas memakai rem, bukan persen: tinggi judul hampir sama
  * di semua ukuran layar, dan rem ikut membesar bersama judul saat ukuran teks
  * dinaikkan lewat menu Aksesibilitas.
  */
-export const GRADASI_IKSI = `linear-gradient(180deg, ${WARNA_ATAS_IKSI} 0, #d9f2e6 9rem, #b8e8d1 17rem, #7cd2aa 25rem, #3fbf84 50%, #22b573 70%, #1aa065 100%)`;
+export const GRADASI_IKSI = `linear-gradient(180deg, ${WARNA_ATAS_IKSI} 0, #d9f2e6 9rem, #b8e8d1 17rem, #7cd2aa 25rem, #3fbf84 46%, #22b573 60%, #3fbf84 74%, #92d9b8 87%, #dff3e9 100%)`;
+
+/** Lengkung smoothstep: landai di awal dan akhir, jadi ujung pudaran tidak tampak sebagai garis. */
+const halus = (t: number) => t * t * (3 - 2 * t);
+const LANGKAH_PUDAR = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+const PUDAR_ATAS_REM = 12;
+const PUDAR_BAWAH_REM = 12;
+
+/**
+ * Topeng latar pita rincian: dari tembus pandang menjadi penuh sepanjang
+ * 12rem di tepi atas, lalu kembali tembus pandang sepanjang 12rem di tepi
+ * bawah. Pita hijau jadi muncul dan hilang perlahan dari latar putih halaman,
+ * tanpa garis batas (permintaan user, 29 November 2026: dulu tepi atasnya
+ * terpotong lurus dan kakinya langsung bertemu putih).
+ */
+export const TOPENG_PITA_IKSI = `linear-gradient(to bottom, ${[
+  ...LANGKAH_PUDAR.map((t) => `rgb(0 0 0 / ${halus(t).toFixed(3)}) ${+(t * PUDAR_ATAS_REM).toFixed(2)}rem`),
+  ...LANGKAH_PUDAR.map(
+    (t) => `rgb(0 0 0 / ${halus(1 - t).toFixed(3)}) calc(100% - ${+((1 - t) * PUDAR_BAWAH_REM).toFixed(2)}rem)`,
+  ),
+].join(", ")})`;
 
 const ALUR = [
   {
@@ -110,7 +144,7 @@ export function AlurIksi({ className }: { className?: string }) {
 
 /**
  * Kartu bobot komponen (daftar batang terhadap 100%) dan kategori kinerja,
- * ditutup tombol "Mulai menilai" ke aplikasi.
+ * ditutup ajakan (CTA) "Mulai menilai" ke aplikasi.
  */
 export function BobotKategoriIksi({ className }: { className?: string }) {
   return (
@@ -160,8 +194,23 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
           ))}
         </ul>
 
-        <div className="mt-8 lg:mt-auto lg:pt-8">
-          <TombolMasukIksi />
+        {/* Ajakan Mulai menilai: satu-satunya jalan ke aplikasi di /iksi sejak
+            kartu "Aplikasi Penilaian IKSI" di samping pengantar dihapus (user,
+            29 November 2026: "button bawahnya kasih cta"). Judul dan
+            keterangannya pindahan dari kartu itu. */}
+        <div className="mt-8 border-t border-jt-garis pt-6 lg:mt-auto">
+          <div className="flex items-start gap-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-jt-embun text-jt-kobalt">
+              <ClipboardCheck className="size-5.5" aria-hidden />
+            </span>
+            <div>
+              <h3 className="text-lg font-bold">Aplikasi Penilaian IKSI</h3>
+              <p className="mt-1 text-sm leading-relaxed text-jt-kabut">
+                UPT Regional mengisi penilaian dan Administrator memeriksanya langsung di jagaTeman.
+              </p>
+            </div>
+          </div>
+          <TombolMasukIksi className="mt-5" />
           <p className="mt-3 text-center text-sm text-jt-kabut">Perlu akun UPT Regional atau Administrator.</p>
         </div>
       </div>

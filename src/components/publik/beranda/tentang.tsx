@@ -13,32 +13,49 @@ const LAYANAN = [
   "Penilaian kinerja (IKSI) tiap triwulan",
 ];
 
-export function Tentang({ jumlahUpt }: { jumlahUpt: number | null }) {
+export function Tentang() {
   return (
     <section id="tentang" aria-labelledby="judul-tentang" className="scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
       <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2 lg:gap-16">
         <div className="jt-muncul relative">
-          <div className="relative aspect-4/3 overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-40px_rgba(10,31,92,0.55)]">
+          {/* Logo tegak di kartu putih (permintaan user, 29 November 2026, pengganti
+              foto sawah): J vektor di atas, tulisan logo di bawahnya. Di ponsel
+              kartunya pendek dan kartu melayang memakan bagian bawah, jadi logo
+              dinaikkan sedikit (pb-12) supaya tidak bersentuhan. Tulisan tanpa
+              pengoptimal: PNG aslinya cuma 5 KB dan tepi hurufnya tetap tajam
+              (WebP lossy bisa memberi bercak di tepi warna rata). Bayangan dua
+              lapis supaya kartu putih tidak menyatu dengan latar putih: lingkar
+              tipis di semua sisi, lalu bayangan lebar di bawah (permintaan user). */}
+          <div
+            role="img"
+            aria-label="Logo jagaTeman, Jaringan Irigasi Temanggung"
+            className="flex aspect-4/3 flex-col items-center justify-center rounded-[2rem] bg-white px-8 pb-12 shadow-[0_0_40px_-8px_rgba(10,31,92,0.14),0_30px_60px_-20px_rgba(10,31,92,0.32)] ring-1 ring-jt-malam/10 sm:pb-0"
+          >
+            <Image src={LOGO.ikonVektor} alt="" data-a11y-tetap data-a11y-logo className="h-24 w-auto sm:h-32" />
             <Image
-              src="/img/ilustrasi-masuk.png"
-              alt="Saluran irigasi kecil mengalir di antara hamparan sawah hijau"
-              fill
-              sizes="(min-width: 1024px) 45vw, 92vw"
-              className="object-cover"
+              src={LOGO.tulisan}
+              alt=""
+              unoptimized
+              data-a11y-tetap
+              data-a11y-logo
+              className="mt-6 h-auto w-56 sm:mt-8 sm:w-80"
             />
-            <div aria-hidden className="absolute inset-0 bg-linear-to-t from-jt-malam/70 via-jt-malam/10 to-transparent" />
-            <p className="absolute inset-x-6 bottom-6 max-w-xs text-lg font-bold leading-snug text-white">
-              Air yang terjaga, sawah yang terairi.
-            </p>
           </div>
 
+          {/* Kartu melayang: identitas resmi pengelola. J sudah besar di kartu
+              logo, jadi di sini lambang Kabupaten. */}
           <div className="absolute -bottom-8 -right-3 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis sm:-right-6">
-            <Image src={LOGO.ikon} alt="" data-a11y-logo className="h-10 w-auto" />
+            <Image
+              src="/img/lambang-temanggung.png"
+              alt=""
+              width={320}
+              height={487}
+              data-a11y-tetap
+              className="h-11 w-auto"
+            />
             <div>
-              <p className="text-sm font-bold text-jt-tinta">Bidang Sumber Daya Air</p>
-              <p className="text-xs text-jt-kabut">
-                {jumlahUpt ? `Bersama ${jumlahUpt} UPT Regional` : "Dinas PUPR Kabupaten Temanggung"}
-              </p>
+              <p className="text-sm font-bold text-jt-tinta">Dinas PUPR Kabupaten Temanggung</p>
+              <p className="text-xs text-jt-kabut">Bidang Sumber Daya Air</p>
             </div>
           </div>
         </div>

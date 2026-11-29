@@ -7,7 +7,6 @@ import { LOGO } from "@/lib/publik/logo";
 import {
   DOKUMEN_OP,
   DOKUMEN_PERATURAN,
-  NOMOR_MATUR_TAMPIL,
   PETA_GOOGLE,
   TAUTAN_BERANDA,
   TAUTAN_GALERI,
@@ -36,8 +35,9 @@ const INFORMASI = [
 
 /**
  * Footer situs publik. Kontak sengaja hanya WhatsApp MATUR: itu satu-satunya
- * kontak resmi yang tercantum di jagaTeman lama. Alamat kantor, surel, dan
- * media sosial ditambahkan setelah datanya diberikan Dinas.
+ * kontak resmi yang tercantum di jagaTeman lama. Nomornya tidak ditulis,
+ * cukup tombol chat (permintaan user, 29 November 2026). Alamat kantor, surel,
+ * dan media sosial ditambahkan setelah datanya diberikan Dinas.
  */
 export function FooterPublik() {
   const tahun = new Date().getFullYear();
@@ -120,7 +120,6 @@ export function FooterPublik() {
                   <p className="text-sm text-white/60">WhatsApp Bidang SDA</p>
                 </div>
               </div>
-              <p className="mt-4 text-lg font-semibold tracking-wide">{NOMOR_MATUR_TAMPIL}</p>
               <a
                 href={TAUTAN_MATUR}
                 target="_blank"

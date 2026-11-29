@@ -17,6 +17,7 @@
  *   public/img/jagateman/logo-putih.png  logo untuk latar gelap (putih semua, J juga)
  *   public/img/jagateman/ikon.png        J saja
  *   public/img/jagateman/ikon-j.svg      vektor induk J
+ *   public/img/jagateman/tulisan.png     tulisan logo saja (tanpa J dan garis pemisah), untuk logo tegak
  *   src/app/icon.png                     ikon tab browser
  *   src/app/apple-icon.png               ikon layar utama ponsel
  *
@@ -225,8 +226,11 @@ export function pngJ(opsi) {
 /* Aset                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Letak J di logo 778 x 133: kolom 2..98, baris 2..130 (J lama). Tulisan mulai kolom 150 ke kanan disalin apa adanya. */
-const LOGO = { lebar: 778, tinggi: 133, kananJ: 98, atasJ: 2, tinggiJ: 129, salinMulai: 150 };
+/**
+ * Letak J di logo 778 x 133: kolom 2..98, baris 2..130 (J lama). Tulisan mulai kolom 150 ke kanan disalin apa adanya.
+ * Garis pemisah di kolom 170..175, huruf pertama tulisan mulai kolom 204; `tulisanMulai` ada di sela keduanya.
+ */
+const LOGO = { lebar: 778, tinggi: 133, kananJ: 98, atasJ: 2, tinggiJ: 129, salinMulai: 150, tulisanMulai: 190 };
 
 /** `opsiJ` diteruskan ke `svgJ` (mis. `{ warna: "#ffffff" }`). */
 async function gantiJDiLogo(berkas, opsiJ) {
@@ -246,6 +250,30 @@ async function gantiJDiLogo(berkas, opsiJ) {
     .toBuffer();
   writeFileSync(berkas, hasil);
   return lebarJ;
+}
+
+/**
+ * Tulisan logo saja (JAGATEMAN dan JARINGAN IRIGASI TEMANGGUNG), tanpa J dan
+ * garis pemisah, dipotong pas sampai piksel terluar. Dipakai logo tegak di
+ * bagian Tentang kami beranda: J vektor di atas, tulisan ini di bawahnya
+ * (permintaan user, 29 November 2026).
+ */
+async function potongTulisan(asal, keluar) {
+  const area = { left: LOGO.tulisanMulai, top: 0, width: LOGO.lebar - LOGO.tulisanMulai, height: LOGO.tinggi };
+  const { data, info } = await sharp(asal).extract(area).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let [kiri, atas, kanan, bawah] = [info.width, info.height, -1, -1];
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * 4 + 3] === 0) continue;
+      kiri = Math.min(kiri, x);
+      kanan = Math.max(kanan, x);
+      atas = Math.min(atas, y);
+      bawah = Math.max(bawah, y);
+    }
+  }
+  const pas = { left: area.left + kiri, top: atas, width: kanan - kiri + 1, height: bawah - atas + 1 };
+  writeFileSync(keluar, await sharp(asal).extract(pas).png({ compressionLevel: 9 }).toBuffer());
+  return pas;
 }
 
 /**
@@ -289,7 +317,9 @@ async function utama() {
   );
   writeFileSync(keluar("src/app/icon.png"), await ikonPersegi(96, { radius: 0.22, tepi: 0.14 }));
   writeFileSync(keluar("src/app/apple-icon.png"), await ikonPersegi(180, { tepi: 0.2 }));
+  const tulisan = await potongTulisan(keluar("public/img/jagateman/logo.png"), keluar("public/img/jagateman/tulisan.png"));
   console.log(`J di logo selebar ${lebarJ} px (tinggi ${LOGO.tinggiJ}); logo, logo-putih, ikon, icon, apple-icon ditulis.`);
+  console.log(`tulisan.png ${tulisan.width} x ${tulisan.height} px (kolom ${tulisan.left}, baris ${tulisan.top} di logo).`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await utama();

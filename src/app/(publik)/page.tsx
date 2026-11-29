@@ -80,7 +80,7 @@ export default async function Beranda() {
       {statistik && <StatistikBerandaBagian statistik={statistik} />}
       <SorotanIksi />
       <GaleriKegiatan />
-      <Tentang jumlahUpt={statistik?.jumlahUpt ?? null} />
+      <Tentang />
       <InformasiPublik />
       <AjakanMatur />
     </>

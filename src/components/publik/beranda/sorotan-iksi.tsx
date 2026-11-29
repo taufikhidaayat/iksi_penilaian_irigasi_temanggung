@@ -7,18 +7,13 @@ import { ChevronRight } from "lucide-react";
 import { TAUTAN_IKSI } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
-import { JUMLAH_INDIKATOR_IKSI, KATEGORI_IKSI, KOMPONEN_IKSI } from "../iksi/rincian-iksi";
+import { ILUSTRASI_IKSI as ILUSTRASI, JUMLAH_INDIKATOR_IKSI, KATEGORI_IKSI, KOMPONEN_IKSI } from "../iksi/rincian-iksi";
 
-/**
- * Ilustrasi penilaian IKSI buatan sendiri (29 November 2026, user minta
- * vektor khusus pengganti gambar bangunan ukur): papan penilaian raksasa
- * berisi pengukur empat warna kategori IKSI dan daftar periksa, penilai
- * mencatat, saluran dengan pintu air. Dibuat `scripts/ilustrasi-bangunan.mjs
- * penilaian-iksi` dengan gaya isometrik yang sama dengan ilustrasi bangunan.
- * Papan dan penilai sengaja di kanan atas: kiri bawah gambar ditumpangi
+/*
+ * Ilustrasi penilaian (ILUSTRASI_IKSI, dipakai juga di halaman /iksi): papan
+ * dan penilai sengaja di kanan atas, karena kiri bawah gambar ditumpangi
  * DasborMini di layar lebar.
  */
-const ILUSTRASI = { src: "/img/jagateman/ilustrasi/penilaian-iksi.svg", width: 480, height: 360 };
 
 /**
  * Sorotan Penilaian IKSI di beranda (29 November 2026). User: IKSI bukan
