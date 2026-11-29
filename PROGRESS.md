@@ -1481,6 +1481,18 @@ kolom kategori kartu bobot, dipisah garis tipis.
   siapa saja") dan tiga tautannya di kolom Informasi publik footer.
   `PETA_GOOGLE` dan kunci ikon `google` ikut dihapus. Peta Bendung, D.I. Aji
   Jaya, dan D.I. Aji Watubuan sudah ada di /peta (dicek di data peta).
+- **Kartu dokumen Informasi publik memakai logo** (29 November 2026,
+  permintaan user): ikon map dan timbangan diganti logo di tengah atas kartu,
+  di kotak putih yang sama (`BINGKAI_LOGO`; di kartu biru kotak ini wajib
+  karena tepi biru tua logo PUPR menyatu dengan latar). Logo PUPR untuk
+  O & P, lambang Kabupaten untuk Peraturan irigasi, isi kartu rata tengah.
+  `public/img/logo-pupr.png` = berkas user `pupr logo.png` di folder induk
+  dengan pinggiran putihnya dipotong (600 x 600 jadi 540 x 535), dipakai lewat
+  static import. Kalau logonya diganti, potong ulang dari folder iksi-web:
+  `node -e "require('sharp')('../pupr logo.png').trim({background:'#ffffff',threshold:10}).png({palette:true,colours:128,dither:0}).toFile('public/img/logo-pupr.png')"`.
+  Di bawah judul O & P ditulis kepanjangannya ("Operasi dan Pemeliharaan")
+  dan deskripsinya menjelaskan kedua kata itu untuk orang awam; kartu
+  peraturan diberi baris "Dasar hukum" supaya kedua kartu sejajar.
 - **Peta /peta: boleh diputar, satelit berhenti di zoom 18** (29 November
   2026, keluhan user di HP). (1) Rotasi dinyalakan: dua jari di layar sentuh,
   klik kanan atau Ctrl + seret dengan tetikus, tombol kompas
