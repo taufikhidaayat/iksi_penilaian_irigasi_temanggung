@@ -11,28 +11,30 @@ import logoPupr from "../../../../public/img/logo-pupr.png";
 import { JudulBagian } from "./judul-bagian";
 
 /**
- * Kartu "cekung" (permintaan user: "bukan menonjol tapi malah memiliki kesan
- * kedalaman"). Tidak ada bayangan luar: bayangan dalam di tepi atas dan garis
- * terang tipis di tepi bawah membuat kartu tampak masuk ke halaman. Kotak logo
- * di dalamnya justru terangkat, jadi ada dua lapis kedalaman.
+ * Kartu datar bergaris luar. Keputusan user 29 November 2026 setelah mencoba
+ * bayangan luar lalu kartu cekung ("kok kayak aneh yaa. yaudah datar aja deh
+ * kayak awal tadi, tapi dengan garis luar"). Tanpa bayangan dan kartu tidak
+ * bergerak; saat disorot muncul garis kuning emas di sisi dalam tepi kartu dan
+ * panahnya bergeser.
  *
- * Saat disorot (atau difokus keyboard), kartu tidak bergerak: cekungannya
- * sedikit lebih dalam, cahaya lembut turun dari atas, dan kotak logo naik.
+ * Kuningnya kuning logo PUPR (#ffcd00), yang memang berpasangan dengan biru;
+ * `jt-padi` (#ffb524) dinilai user "aneh" karena condong ke oranye.
+ *
+ * Garis tepi dan garis sorot adalah SATU garis di sisi dalam tepi kartu
+ * (inset-ring): saat disorot ia menebal dan berganti warna. Dulu garis tepi
+ * (ring, di luar) dan garis kuning (di dalam) terpisah sehingga tampak dobel
+ * (keluhan user). Di sisi dalam pula garis kuning di kartu biru menempel pada
+ * biru, bukan pada latar putih.
  */
 const KARTU =
-  "jt-muncul group relative isolate flex flex-col items-center overflow-hidden rounded-3xl p-8 text-center ring-1 transition-shadow duration-500 ease-out sm:p-10";
-
-/** Cahaya dari atas yang muncul saat kartu disorot (warnanya diisi per kartu). */
-const CAHAYA =
-  "pointer-events-none absolute inset-x-0 top-0 -z-10 h-3/4 opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100";
+  "jt-muncul group relative isolate flex flex-col items-center overflow-hidden rounded-3xl p-8 text-center inset-ring-1 inset-ring-jt-malam/15 transition-shadow duration-300 hover:inset-ring-2 hover:inset-ring-[#ffcd00] sm:p-10";
 
 /**
- * Kotak putih tempat logo. Di kartu biru kotak ini wajib: tepi biru tua logo
- * PUPR menyatu dengan latar biru kartu. Kartu putih memakai kotak yang sama
- * supaya kedua kartu seragam.
+ * Kotak putih di tengah atas kartu, tempat logo. Di kartu biru kotak ini wajib:
+ * tepi biru tua logo PUPR menyatu dengan latar biru kartu. Kartu putih memakai
+ * kotak yang sama supaya kedua kartu seragam.
  */
-const BINGKAI_LOGO =
-  "grid size-24 place-items-center rounded-3xl bg-white ring-1 transition-[translate,box-shadow] duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5 sm:size-28";
+const BINGKAI_LOGO = "grid size-24 place-items-center rounded-3xl bg-white ring-1 sm:size-28";
 
 /**
  * Informasi publik: dua dokumen di Google Drive Dinas. Kartu "Peta di Google
@@ -62,16 +64,10 @@ export function InformasiPublik() {
             href={DOKUMEN_OP}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${KARTU} bg-linear-to-br from-jt-kobalt to-jt-malam text-white shadow-[inset_0_3px_10px_rgba(6,19,59,0.5),inset_0_28px_56px_-28px_rgba(6,19,59,0.75),inset_0_-1px_0_rgba(255,255,255,0.12)] ring-jt-malam/30 hover:shadow-[inset_0_4px_14px_rgba(6,19,59,0.6),inset_0_40px_72px_-28px_rgba(6,19,59,0.85),inset_0_-1px_0_rgba(255,255,255,0.14)]`}
+            className={`${KARTU} bg-linear-to-br from-jt-kobalt to-jt-malam text-white`}
           >
             <div aria-hidden className="jt-kontur absolute inset-0 -z-10 opacity-10" />
-            <span
-              aria-hidden
-              className={`${CAHAYA} bg-[radial-gradient(55%_70%_at_50%_0%,rgba(255,255,255,0.16),transparent)]`}
-            />
-            <span
-              className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-18px_rgba(0,0,0,0.55)] ring-white/40 group-hover:shadow-[0_30px_50px_-20px_rgba(0,0,0,0.6)]`}
-            >
+            <span className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-18px_rgba(0,0,0,0.55)] ring-white/40`}>
               <Image src={logoPupr} alt="" data-a11y-tetap className="h-16 w-auto sm:h-20" />
             </span>
             <h3 className="mt-6 text-2xl font-bold">O & P irigasi</h3>
@@ -94,15 +90,9 @@ export function InformasiPublik() {
             href={DOKUMEN_PERATURAN}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${KARTU} bg-linear-to-b from-[#eef2f9] to-jt-salju shadow-[inset_0_2px_6px_rgba(10,31,92,0.07),inset_0_24px_48px_-28px_rgba(10,31,92,0.2),inset_0_-1px_0_#fff] ring-jt-malam/8 hover:shadow-[inset_0_3px_8px_rgba(10,31,92,0.09),inset_0_36px_64px_-28px_rgba(10,31,92,0.26),inset_0_-1px_0_#fff]`}
+            className={`${KARTU} bg-white`}
           >
-            <span
-              aria-hidden
-              className={`${CAHAYA} bg-[radial-gradient(55%_70%_at_50%_0%,rgba(255,255,255,0.95),transparent)]`}
-            />
-            <span
-              className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-24px_rgba(10,31,92,0.45)] ring-jt-garis group-hover:shadow-[0_30px_50px_-24px_rgba(10,31,92,0.5)]`}
-            >
+            <span className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-24px_rgba(10,31,92,0.45)] ring-jt-garis`}>
               {/* Lambang lebih tinggi dari logo PUPR karena bentuknya ramping (320x487). */}
               <Image
                 src="/img/lambang-temanggung.png"
