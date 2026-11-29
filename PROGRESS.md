@@ -1481,6 +1481,20 @@ kolom kategori kartu bobot, dipisah garis tipis.
   siapa saja") dan tiga tautannya di kolom Informasi publik footer.
   `PETA_GOOGLE` dan kunci ikon `google` ikut dihapus. Peta Bendung, D.I. Aji
   Jaya, dan D.I. Aji Watubuan sudah ada di /peta (dicek di data peta).
+- **Peta /peta: boleh diputar, satelit berhenti di zoom 18** (29 November
+  2026, keluhan user di HP). (1) Rotasi dinyalakan: dua jari di layar sentuh,
+  klik kanan atau Ctrl + seret dengan tetikus, tombol kompas
+  ("Kembalikan arah utara") di NavigationControl. Kemiringan 3D tetap mati
+  (`pitchWithRotate: false`, `touchPitch: false`). Sebelumnya rotasi sengaja
+  dimatikan tanpa catatan alasan. (2) "Kalo kebesaran malah not found": Esri
+  World Imagery belum punya citra zoom 19 di sebagian besar pedesaan
+  Temanggung dan mengirim ubin abu-abu "Map data not yet available" (8 dari
+  12 titik bendung contoh; zoom 18 tersedia di 60 dari 60 titik). Sumber
+  satelit kini `maxzoom: 18` (`ZOOM_MAKS_SATELIT`); lewat itu ubin zoom 18
+  diperbesar, peta sendiri tetap sampai zoom 19. (3) Lapisan gedung gaya
+  Liberty (`building`, `building-3d`) ternyata di atas lapisan satelit, jadi
+  kotak putihnya menutupi atap asli saat diperbesar; kini disembunyikan di
+  mode Satelit (`terapkanDasar`).
 - **Peta interaktif sendiri di `/peta`** (24 November 2026), menggantikan peta
   qgis2web situs lama (Page1 sampai Page6) dan Google My Maps. Gratis tanpa
   kunci API dan tanpa Google Drive:

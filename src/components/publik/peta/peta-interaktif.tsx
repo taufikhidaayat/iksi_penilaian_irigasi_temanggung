@@ -42,6 +42,14 @@ const GAYA_DASAR = "https://tiles.openfreemap.org/styles/liberty";
 const UBIN_SATELIT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATRIBUSI_SATELIT = 'Citra &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics';
 const ATRIBUSI_DATA = "Data irigasi &copy; Bidang SDA DPUPR Kab. Temanggung";
+/**
+ * Zoom terdalam ubin citra satelit yang diminta. Di sebagian besar pedesaan
+ * Temanggung, Esri belum punya citra zoom 19 dan mengirim ubin abu-abu
+ * "Map data not yet available" (user, 29 November 2026: "kalo kebesaran malah
+ * not found"; 8 dari 12 titik bendung contoh kosong di zoom 19, 0 dari 60 di
+ * zoom 18). Lewat zoom 18 peta cukup memperbesar ubin zoom 18.
+ */
+const ZOOM_MAKS_SATELIT = 18;
 
 const KOSONG: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const BATAS_HASIL = 40;
@@ -66,7 +74,13 @@ const LOKAL = {
 /* ------------------------------------------------------------------ */
 
 async function muatGaya(): Promise<StyleSpecification> {
-  const satelit = { type: "raster" as const, tiles: [UBIN_SATELIT], tileSize: 256, maxzoom: 19, attribution: ATRIBUSI_SATELIT };
+  const satelit = {
+    type: "raster" as const,
+    tiles: [UBIN_SATELIT],
+    tileSize: 256,
+    maxzoom: ZOOM_MAKS_SATELIT,
+    attribution: ATRIBUSI_SATELIT,
+  };
   try {
     const r = await fetch(GAYA_DASAR);
     if (!r.ok) throw new Error(String(r.status));
@@ -313,6 +327,13 @@ function terapkanDasar(peta: PetaMaplibre, dasar: Dasar) {
   const gelap = dasar === "satelit" || cadangan;
   const tema: Tema = gelap ? "gelap" : "terang";
   if (peta.getLayer("satelit")) peta.setLayoutProperty("satelit", "visibility", gelap ? "visible" : "none");
+  // Gedung gaya Liberty (building, building-3d) terletak di atas lapisan
+  // satelit, jadi di citra satelit kotak putihnya menutupi atap asli saat
+  // diperbesar. Di citra satelit gedung disembunyikan; jembatan dan batas
+  // wilayah yang juga di atasnya tetap tampil.
+  for (const id of ["building", "building-3d"]) {
+    if (peta.getLayer(id)) peta.setLayoutProperty(id, "visibility", gelap ? "none" : "visible");
+  }
   peta.setPaintProperty("bangunan-titik", "circle-color", warnaKelompok(tema));
   peta.setLayoutProperty("bangunan-ikon", "icon-image", ["concat", "ikon-", ["get", "l"], `-${tema}`]);
   peta.setPaintProperty("bangunan-label", "text-color", gelap ? "#ffffff" : "#0c1a3d");
@@ -427,16 +448,17 @@ export function PetaInteraktif({
         fitBoundsOptions: { padding: { top: 40, bottom: 40, left: lebarRef.current ? 420 : 20, right: 40 } },
         minZoom: 8,
         maxZoom: 19,
-        dragRotate: false,
+        // Peta boleh diputar (user, 29 November 2026: "kok mapnya gabisa
+        // diputar putar"): dua jari di layar sentuh, klik kanan atau Ctrl +
+        // seret dengan tetikus. Kemiringan 3D tetap mati supaya peta tidak
+        // miring tanpa sengaja; tombol kompas mengembalikan arah utara.
         pitchWithRotate: false,
         touchPitch: false,
         attributionControl: { compact: true, customAttribution: ATRIBUSI_DATA },
         locale: LOKAL,
       });
       petaRef.current = peta;
-      peta.touchZoomRotate.disableRotation();
-      peta.keyboard.disableRotation();
-      peta.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      peta.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "top-right");
       peta.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "top-right");
       peta.addControl(new maplibregl.FullscreenControl({ container: wadahLuar.current ?? undefined }), "top-right");
       peta.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
