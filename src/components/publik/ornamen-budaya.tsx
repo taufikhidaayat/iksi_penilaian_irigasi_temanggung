@@ -2,13 +2,14 @@ import { cn } from "@/lib/utils";
 
 /**
  * Ornamen budaya Temanggung untuk latar bagian berwarna gelap (Galeri di
- * beranda dan kepala halaman /galeri): kuda lumping (jaran kepang) dan keris.
- * Permintaan user 28 November 2026: vektor budaya di belakang isi, samar
- * tetapi tetap terlihat.
+ * beranda dan kepala halaman /galeri, /iksi): kuda lumping (jaran kepang) dan
+ * keris. Permintaan user 28 November 2026: vektor budaya di belakang isi,
+ * samar tetapi tetap terlihat.
  *
- * Gaya garis (stroke, tanpa isi) berwarna `currentColor`, jadi warna dan
- * kesamarannya diatur pemakai lewat kelas teks, mis. `text-white/[0.07]`.
- * Keduanya hiasan murni: aria-hidden dan tidak menangkap klik.
+ * Keris bergaya garis (stroke, tanpa isi), kuda lumping berupa masker gambar;
+ * keduanya berwarna `currentColor`, jadi warna dan kesamarannya diatur pemakai
+ * lewat kelas teks, mis. `text-white/[0.07]`. Keduanya hiasan murni:
+ * aria-hidden dan tidak menangkap klik.
  *
  * Komponen server: jalurnya dihitung sekali di server. Jangan dijadikan
  * komponen klien (alasan yang sama dengan OmbakAir: hasil Math.sin bisa
@@ -43,95 +44,26 @@ function kurva(titik: readonly Titik[], tutup = false): string {
 /* ------------------------------------------------------------------ */
 
 /**
- * Garis luar kuda lumping menghadap kiri (viewBox 1000 x 720), searah jarum
- * jam dari moncong: batang hidung dan dahi, puncak leher sampai gumba,
- * punggung dan pantat, perut dan dada, leher bawah, lalu pipi, rahang, dan
- * dagu. Badannya pipih memanjang seperti anyaman bambu jaran kepang.
+ * Kuda lumping (jaran kepang) menghadap kiri: desain buatan user (29 November
+ * 2026) bergaya kertas potong, dengan surai berkibar, badan anyaman berhias
+ * deret segitiga, dan ekor berumbai. Menggantikan versi garis buatan sendiri.
+ *
+ * Bentuknya masker gambar (public/img/jagateman/ornamen/kuda-lumping.webp,
+ * dibuat `npm run ornamen:kuda`) dengan tiga tingkat: isi siluet samar, helai
+ * surai dan ekor sedang, garis hias penuh. Elemennya diisi `currentColor`
+ * (bg-current), jadi warna dan kesamarannya diatur pemakai lewat kelas teks,
+ * sama seperti keris. Rasio sisinya mengikuti berkas masker (UKURAN_KUDA).
  */
-const GARIS_KUDA: readonly Titik[] = [
-  [104, 238], [110, 216], [124, 198], [150, 168], [184, 136], [216, 114], [244, 102], [268, 102],
-  [306, 112], [350, 140], [390, 188], [418, 244], [446, 294],
-  [520, 312], [620, 318], [730, 304], [826, 280], [862, 290], [876, 320], [858, 354],
-  [800, 382], [690, 402], [560, 410], [440, 402], [394, 380],
-  [358, 330], [328, 280], [302, 244], [282, 232],
-  [256, 248], [224, 260], [186, 264], [144, 266], [120, 260], [107, 250],
-];
-
-const KUDA = {
-  garis: kurva(GARIS_KUDA, true),
-  telinga: "M240 104 C236 78 242 56 254 36 C266 56 272 80 270 102 M251 94 C250 78 252 64 255 54",
-  jambul: "M246 102 C232 88 210 88 194 102 M238 108 C224 102 208 108 200 122",
-  /** Surai yang berkibar ke belakang. */
-  surai: [
-    "M290 104 C340 40 430 32 480 90",
-    "M276 102 C312 58 378 54 420 96",
-    "M306 112 C350 78 418 86 456 136",
-    "M346 136 C392 112 452 128 484 178",
-    "M382 176 C426 160 478 182 504 228",
-    "M406 222 C446 212 490 236 512 278",
-  ],
-  wajah: "M132 214 C120 208 114 226 128 232 M108 250 C124 252 140 250 154 244",
-  mata: "M196 158 C204 145 222 142 234 150 C226 162 208 166 196 158 Z",
-  /** Kekang, tali kendali, dan kalung berklinting. */
-  kekang:
-    "M154 244 C180 206 214 150 248 106 M142 180 C158 204 166 236 166 262 " +
-    "M156 246 C206 330 330 352 444 300 M420 258 C398 290 364 306 330 298",
-  bulatan: [
-    [196, 186, 10],
-    [410, 272, 9],
-    [388, 292, 9],
-    [362, 302, 9],
-  ] as const,
-  /** Rumbai yang menggantung di bawah leher. */
-  rumbai: [
-    "M302 268 L298 300 C284 318 286 342 298 352 C310 342 312 318 298 300",
-    "M326 302 L324 338 C310 356 312 380 324 390 C336 380 338 356 324 338",
-    "M352 338 L350 372 C336 390 338 414 350 424 C362 414 364 390 350 372",
-  ],
-  /** Bingkai dan deret wajik, hiasan cat di badan anyaman. */
-  bingkai: "M452 322 C560 338 700 330 818 300 C840 296 850 312 846 330 C842 346 830 352 812 358 C700 386 560 394 446 382",
-  wajik: Array.from({ length: 9 }, (_, i) => {
-    const x = 500 + i * 38;
-    const y = 352 - i * 2.2;
-    return `M${x} ${r1(y - 16)} L${x + 13} ${r1(y)} L${x} ${r1(y + 16)} L${x - 13} ${r1(y)} Z`;
-  }).join(" "),
-  ekor:
-    "M858 286 C866 296 868 314 862 330 M868 296 C912 282 952 302 970 344 M870 306 C916 310 946 346 950 396 " +
-    "M868 318 C906 338 922 380 912 428 M860 330 C886 358 890 400 872 444",
-};
+const UKURAN_KUDA = { lebar: 1000, tinggi: 675 };
+const MASKER_KUDA = "url(/img/jagateman/ornamen/kuda-lumping.webp) center / contain no-repeat";
 
 export function OrnamenKudaLumping({ className }: { className?: string }) {
   return (
-    <svg
+    <div
       aria-hidden
-      focusable="false"
-      viewBox="0 0 1000 720"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn("pointer-events-none select-none", className)}
-    >
-      <path d={KUDA.garis} />
-      <path d={KUDA.telinga} />
-      <path d={KUDA.jambul} />
-      {KUDA.surai.map((d) => (
-        <path key={d} d={d} />
-      ))}
-      <path d={KUDA.wajah} />
-      <path d={KUDA.mata} fill="currentColor" />
-      <path d={KUDA.kekang} />
-      {KUDA.bulatan.map(([x, y, r]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
-      ))}
-      {KUDA.rumbai.map((d) => (
-        <path key={d} d={d} />
-      ))}
-      <path d={KUDA.bingkai} />
-      <path d={KUDA.wajik} />
-      <path d={KUDA.ekor} />
-    </svg>
+      className={cn("pointer-events-none select-none bg-current", className)}
+      style={{ aspectRatio: `${UKURAN_KUDA.lebar} / ${UKURAN_KUDA.tinggi}`, mask: MASKER_KUDA, WebkitMask: MASKER_KUDA }}
+    />
   );
 }
 

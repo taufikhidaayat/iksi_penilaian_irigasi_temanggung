@@ -1147,16 +1147,23 @@ pengguna mendarat di `/dasbor`. Alamat lama `/beranda` dialihkan permanen (308)
 lewat `redirects()` di `next.config.ts`. Proxy mencocokkan `/` PERSIS, bukan
 awalan: pencocokan awalan akan membuka seluruh aplikasi IKSI tanpa login.
 
-Urutan beranda: hero, **Penilaian IKSI (langsung di bawah hero)**, Akses
-cepat, Statistik, Peta sebaran, Kenali bangunan, Galeri kegiatan (pita biru
-selebar layar, memecah deretan bagian berlatar putih), Tentang, Informasi
-publik, ajakan MATUR. Ombak kaki hero berakhir di hijau sangat muda
-(`OMBAK_HERO_KE_IKSI`, lapis terakhirnya `WARNA_ATAS_IKSI` = `#e8f6ef`, juga
-titik awal gradasi section IKSI), jadi hijaunya mulai tepat di bawah garis
-ombak tanpa pita putih. Sambungan diukur: beda warna 0 sampai 1.
+Urutan beranda (sejak 29 November 2026): hero, **Kenali bangunan (sepuluh
+jenis, tepat di bawah hero)**, Peta sebaran, Statistik, **sorotan Penilaian
+IKSI** (kartu hijau tua, rinciannya di halaman /iksi), Galeri kegiatan (pita
+biru selebar layar), Tentang, Informasi publik, ajakan MATUR. Ombak kaki hero
+berakhir putih (`OMBAK_HERO`), warna latar Kenali bangunan; section itu
+ditarik naik ke bagian putih ombak (`diBawahHero`: `-mt-6 pt-4`, plus
+`relative` supaya judulnya digambar di atas hero). Lihat "Penilaian IKSI
+pindah ke halaman /iksi" di bawah.
 
-Latar section IKSI, versi keempat (17 November 2026): hijau daun (`#22b573`)
-yang **menebal dari atas ke bawah** (`GRADASI_IKSI` di penilaian-iksi.tsx).
+Sebelumnya (17 sampai 28 November 2026): Penilaian IKSI langsung di bawah
+hero, lalu Akses cepat, Statistik, Peta sebaran, Kenali bangunan. Ombak hero
+dulu berakhir di hijau sangat muda (`WARNA_ATAS_IKSI` = `#e8f6ef`, titik awal
+gradasi section IKSI) supaya hijaunya mulai tepat di bawah garis ombak.
+
+Latar pita IKSI, versi keempat (17 November 2026, kini di halaman /iksi):
+hijau daun (`#22b573`) yang **menebal dari atas ke bawah** (`GRADASI_IKSI`
+di src/components/publik/iksi/rincian-iksi.tsx).
 Tepi atasnya putih (menyambung lapis putih ombak hero), tipis sekali di
 belakang judul, makin pekat ke bawah, lalu **berakhir tegas**: garis lurus,
 tanpa ombak dan tanpa memudar, meniru section Layanan di situs DSDA yang
@@ -1192,7 +1199,9 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
 | `src/components/publik/peta/` | `PetaInteraktif` (MapLibre), panel/lembar lapisan, kartu rincian, ikon penanda |
 | `public/data/peta/*.geojson` | DIBUAT `npm run peta:impor`: bangunan (titik), jaringan (garis), daerah irigasi (area) |
 | `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke GeoJSON ringkas (lihat "Peta interaktif" di bawah) |
-| `scripts/ilustrasi-bangunan.mjs` | Pembuat 20 SVG ilustrasi bangunan (10 jenis, biasa dan polos) |
+| `scripts/ilustrasi-bangunan.mjs` | Pembuat 20 SVG ilustrasi bangunan (10 jenis, biasa dan polos) dan ilustrasi lain di `public/img/jagateman/ilustrasi/` (penilaian IKSI) |
+| `scripts/gambar-menu.mjs` | `npm run menu:gambar`: tokoh panel dropdown navbar dari `iconmenu_*.png` buatan user (latar putih jadi transparan, dipotong rapat) |
+| `scripts/ornamen-kuda.mjs` | `npm run ornamen:kuda`: masker ornamen kuda lumping dari `kuda_lumpingbaru.png` buatan user |
 | `src/lib/publik/svg-sebaran.ts` | Proyeksi koordinat dan pembuat SVG peta, palet tiga kelompok |
 | `src/components/publik/` | Navbar, footer, tombol mengambang, dan bagian-bagian beranda |
 | `src/components/publik/ombak-air.tsx` | `OmbakAir`: pembatas bagian berupa lapis-lapis air yang bergerak, plus susunan `OMBAK_HERO`, `OMBAK_FOOTER`, `OMBAK_LATAR_FOOTER` |
@@ -1289,8 +1298,11 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   dan sentuhan tetap membuka-tutup; Esc dan klik di luar menutup. Tombol
   menu yang terbuka bergaris bawah seperti tautan lain (28 November 2026,
   user: "jangan putih rounded gitu ... garis bawah aja"; dulu kapsul putih
-  di atas hero dan biru embun di navbar putih). Panel (`PanelMenu`): selebar wadah navbar, ilustrasi
-  bangunan di kiri (layar `xl`; `GrupMenu.gambar`: saluran, ukur, bendung),
+  di atas hero dan biru embun di navbar putih). Panel (`PanelMenu`): selebar wadah navbar, tokoh
+  penari jathilan buatan user di kiri (layar `xl`; `GrupMenu.gambar` =
+  `public/img/jagateman/menu/<kunci>.webp` dari `npm run menu:gambar`, sejak
+  29 November 2026; dulu ilustrasi bangunan saluran, ukur, bendung; panel
+  minimal 16rem di `xl` supaya tokoh di panel satu baris tidak mengecil),
   judul + `GrupMenu.deskripsi` + tombol tutup X, lalu kartu (`KartuMenu`)
   dalam grid 3 kolom (2 kolom bila bagiannya hanya 2 kartu). Kartu disorot
   seperti gambar rujukan: bingkai menyala kobalt, judul kobalt, panah kecil
@@ -1398,8 +1410,8 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   dianimasikan elemen `<svg>` dan pembungkusnya (dikerjakan GPU), bukan
   `<path>`. Mati total saat "kurangi gerakan" aktif. Komponen server, dikirim ke
   hero (komponen klien) sebagai prop `ombak`.
-  Kartu Akses Cepat kini ada di bawah section IKSI (lihat di atas), tidak lagi
-  menempel ke ombak hero.
+  Kartu Akses cepat sempat di bawah section IKSI; sejak 29 November 2026
+  dihapus dari beranda (lihat "Penilaian IKSI pindah ke halaman /iksi").
   Frekuensi utama gelombang sengaja 2 atau 3: dengan frekuensi 1 ombaknya
   nyaris datar di monitor lebar dan di HP.
 - **Logo** dari berkas `logojagatemanbaru_redesign.png`; latar putihnya dibuang
@@ -1540,8 +1552,11 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
   tulisan di layar ruang sidang pada fotonya).
   - Beranda: `GaleriKegiatan` setelah Kenali bangunan, pita biru malam selebar
     layar (`LatarGaleri`) dengan ornamen kuda lumping di kanan dan keris di kiri
-    (`ornamen-budaya.tsx`, garis kuning muda 9% dan putih 6%; permintaan user:
-    vektor budaya Temanggung yang samar). Kuda lumpingnya bergoyang pelan
+    (`ornamen-budaya.tsx`; permintaan user: vektor budaya Temanggung yang
+    samar). Sejak 29 November 2026 kuda lumpingnya desain user (siluet kertas
+    potong): masker gambar `public/img/jagateman/ornamen/kuda-lumping.webp`
+    dari `npm run ornamen:kuda`, diisi kuning muda 12% (isi siluet 30% dari
+    itu, garis hias penuh); keris tetap garis putih 6%. Kuda lumpingnya bergoyang pelan
     (`animate-jt-jaran`, mati bila gerakan dikurangi). Korsel 10 album terbaru
     plus kartu "Lihat semua". Tata letaknya grid tiga kolom: celah kiri,
     deretan (paling lebar 76rem = lebar isi halaman, jadi sejajar judul), celah
@@ -1589,6 +1604,82 @@ menebal dengan bagian tipis sampai sepertiga section (kurang naik ke atas).
     entri). `/galeri` didaftarkan di `RUTE_PUBLIK` (src/lib/supabase/middleware.ts):
     **rute publik baru WAJIB didaftarkan di situ**, kalau tidak pengunjung
     dilempar ke /masuk.
+
+- **Panah seragam: chevron** (29 November 2026, user: "biar konsisten gunakan
+  panah yg sama", rujukan panah tombol geser hero). Semua panah di situs
+  publik memakai ChevronRight/ChevronLeft/ChevronUp lucide seperti tombol
+  geser hero dan korsel galeri: tombol dan tautan ajakan (Pelajari penilaian
+  IKSI, Lihat di peta, Lihat semua, Mulai menilai), tautan Google Drive di
+  Informasi Publik dan footer (dulu panah miring), dan tombol kembali ke atas.
+  Jangan memakai ArrowRight/ArrowUpRight lagi. Pengecualian: petunjuk tombol
+  papan ketik di kotak cari (↑ ↓ dan ↵), karena itu gambar tombolnya.
+- **Penilaian IKSI pindah ke halaman /iksi** (29 November 2026). User: "penilaian
+  iksi itu bukan yg utama di jagaTeman", jadi beranda hanya memuat sekilasnya
+  dan sepuluh jenis bangunan naik tepat di bawah hero.
+  - Beranda: `SorotanIksi` (sorotan-iksi.tsx) di bawah Statistik, dengan desain
+    sendiri supaya tetap terlihat walau di bawah (user: "walaupun dibawah tpi
+    ttp tau user"): kartu hijau tua (warna IKSI di situs ini), tiga angka dari
+    katalog (6 komponen, jumlah indikator, 4 kategori), satu tombol "Pelajari
+    penilaian IKSI" ke /iksi (tombol "Masuk petugas" dihapus 29 November 2026:
+    user ingin pengunjung masuk ke halaman /iksi dulu), ilustrasi
+    penilaian buatan sendiri (lihat di bawah), dan kartu dasbor mini hiasan (`DasborMini` di
+    sorotan-iksi.tsx): kerangka (skeleton) abu-abu sebagai ganti judul dan
+    angka, donat berwarna, legenda berupa titik warna dan garis kerangka, dan
+    tujuh batang hijau yang naik turun (animasi `jt-batang` yang menggeser
+    batang, bukan mengubah tingginya; diam bila gerakan dikurangi). Rujukan
+    user: gambar kartu dasbor berisi angka besar, donat, dan grafik batang
+    ("kyk gini ni maksudnya"), setelah versi kartu skala nilai dan versi
+    lencana ikon dinilai belum pas; lalu "gausah kata kata beneran", cukup
+    kerangka, dan batang hijaunya bergerak. Versi sebelumnya sempat berisi
+    bobot komponen IKSI. Karena tidak membawa informasi, kartunya aria-hidden.
+    **Jangan diisi angka IKSI karangan** seperti "87%" di gambar rujukan:
+    pengunjung akan mengiranya hasil penilaian, padahal menampilkan hasil IKSI
+    ke publik belum diputuskan. Palet donat tetap yang lolos pemeriksa buta
+    warna panduan visualisasi data. Layar lebar: menumpang di
+    pojok kiri bawah ilustrasi dan melayang pelan (geser ke kiri hanya mulai
+    1280 px; di bawahnya kolom kanan terlalu sempit dan kartu akan menimpa
+    kotak angka). Pada 1024 sampai 1279 px kartu diperkecil (`scale-80`,
+    pangkal kiri bawah) dan diturunkan (`-bottom-16`), karena di ukuran asli
+    kartu menutupi hampir seluruh ilustrasi. Ponsel dan tablet: di bawah ilustrasi. Teks putih
+    hanya di bagian gradien yang gelap (kontras minimal 4,9 : 1). `id="iksi"`
+    dipertahankan, jadi tautan lama /#iksi tetap mendarat di sorotan ini.
+    Donat di sini hiasan dasbor mini atas permintaan user; untuk membaca bobot
+    dengan teliti, halaman /iksi memakai daftar batang terhadap 100%.
+  - Ilustrasi sorotan: `public/img/jagateman/ilustrasi/penilaian-iksi.svg`,
+    dibuat `node scripts/ilustrasi-bangunan.mjs penilaian-iksi` (mesin dan
+    gaya isometrik yang sama dengan ilustrasi bangunan; adegan
+    `penilaianIksi()` dan objek `ILUSTRASI` di skrip). Isinya papan penilaian
+    raksasa (pengukur setengah lingkaran empat warna kategori IKSI, sama
+    dengan token `kat-*`, jarum di "sangat baik", daftar periksa dua centang
+    dan satu kosong), petugas berpapan catatan, saluran dengan pintu air di
+    hulu, sawah. User minta vektor sendiri pengganti gambar bangunan ukur
+    ("buat sendiri vektor yg menggambarkan penilaian iksi"). Papan dan petugas
+    sengaja di kanan atas gambar, karena kiri bawahnya ditumpangi DasborMini;
+    kalau adegan diubah, cek lagi di 1024, 1280, dan 1440 px.
+  - Halaman /iksi (app/(publik)/iksi/page.tsx): KepalaHalaman (jejak Beranda ›
+    Layanan › Penilaian IKSI), pengantar "Apa itu IKSI?" dengan angka kunci,
+    kartu "Aplikasi Penilaian IKSI" berisi tombol "Mulai menilai", lalu pita hijau berisi alur
+    empat langkah serta kartu bobot dan kategori (AlurIksi dan
+    BobotKategoriIksi di iksi/rincian-iksi.tsx, isi section lama). Alamatnya
+    sengaja /iksi, bukan /penilaian, yang sudah dipakai aplikasi (wajib masuk).
+  - Tautan: `TAUTAN_IKSI` kini halaman publik /iksi; aplikasi menjadi
+    `TAUTAN_MASUK_IKSI` (= RUTE_DASBOR). Menu Layanan > Penilaian IKSI, footer,
+    dan sorotan beranda menuju /iksi; kotak cari punya entri "Mulai menilai
+    IKSI" untuk yang mengetik "masuk" atau "login". /iksi terdaftar di
+    `RUTE_PUBLIK` dan `HALAMAN_HERO_GELAP`.
+  - **Tanpa kata "petugas" di teks publik IKSI** (29 November 2026, user:
+    "masuk petugas" terasa aneh, pakai misalnya "mulai menilai"). Yang menilai
+    disebut UPT Regional; tombol ke aplikasi berlabel "Mulai menilai" (kartu
+    aplikasi di /iksi, kartu bobot, entri cari situs) dengan catatan "Perlu
+    akun UPT Regional atau Administrator". Kata itu masih ada di alt foto
+    galeri dan fungsi jembatan, karena di sana artinya orang di lapangan,
+    bukan peran akun; kata kunci tersembunyi cari situs juga tetap memuatnya.
+  - Kartu Akses cepat dihapus dari beranda: setelah sepuluh kartu bangunan
+    naik ke atas, letaknya jauh di bawah sehingga tidak lagi "cepat", dan
+    keempat tautannya (peta, IKSI, O & P, MATUR) sudah ada di navbar, sorotan
+    IKSI, Informasi publik, ajakan MATUR, dan tombol WhatsApp melayang.
+  - `KepalaHalaman` (kepala-halaman.tsx) kini dipakai /galeri dan /iksi;
+    latarnya `LatarOrnamen` (dulu `LatarGaleri`, pindah dari folder galeri).
 
 **Pemberitahuan diturunkan dari status penilaian, bukan tabel sendiri** (11
 November 2026). Satu angka "menunggu tindakan Anda" tampil di empat tempat:

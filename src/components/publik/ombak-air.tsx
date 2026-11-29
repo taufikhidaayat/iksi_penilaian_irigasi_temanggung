@@ -180,16 +180,11 @@ export const OMBAK_HERO: LapisOmbak[] = [
 ];
 
 /**
- * Warna tepi atas section Penilaian IKSI: hijau sangat muda, titik awal
- * GRADASI_IKSI di penilaian-iksi.tsx. Lapis terakhir ombak hero memakai warna
- * yang sama, jadi hijaunya sudah mulai tepat di bawah garis ombak.
+ * Hijau sangat muda, titik awal GRADASI_IKSI (pita rincian di halaman /iksi,
+ * src/components/publik/iksi/rincian-iksi.tsx). Dulu juga warna lapis
+ * terakhir ombak hero, saat section IKSI masih tepat di bawah hero beranda.
  */
 export const WARNA_ATAS_IKSI = "#e8f6ef";
-
-/** Kaki hero di beranda: sama dengan OMBAK_HERO, lapis terakhirnya WARNA_ATAS_IKSI. */
-export const OMBAK_HERO_KE_IKSI: LapisOmbak[] = OMBAK_HERO.map((lapis, i, semua) =>
-  i === semua.length - 1 ? { ...lapis, warna: WARNA_ATAS_IKSI } : lapis,
-);
 
 /**
  * Latar di dalam footer: tiga lapis sangat samar (opasitas 3 sampai 6 persen)

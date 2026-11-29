@@ -27,10 +27,16 @@ export const TAUTAN_MATUR = `https://wa.me/${NOMOR_MATUR}?text=${encodeURICompon
 export const TAUTAN_BERANDA = "/";
 export const TAUTAN_MASUK = "/masuk";
 /**
+ * Halaman publik Penilaian IKSI: cara kerja, alur, bobot, dan kategori, plus
+ * tombol "Mulai menilai" ke aplikasi. Sejak 29 November 2026 beranda hanya
+ * memuat sorotan singkatnya (user: IKSI bukan bagian utama jagaTeman).
+ */
+export const TAUTAN_IKSI = "/iksi";
+/**
  * Aplikasi Penilaian IKSI (dashboardnya). Pengunjung yang belum masuk
  * otomatis diarahkan ke halaman Masuk lebih dulu, lalu kembali ke sini.
  */
-export const TAUTAN_IKSI = RUTE_DASBOR;
+export const TAUTAN_MASUK_IKSI = RUTE_DASBOR;
 
 /** Galeri foto kegiatan (isi di `galeri.ts`). */
 export const TAUTAN_GALERI = "/galeri";
@@ -90,19 +96,22 @@ export interface GrupMenu {
   bagian?: BagianMenu[];
   /** Kalimat di bawah judul panel dropdown. */
   deskripsi?: string;
-  /** Ilustrasi di sisi kiri panel dropdown (layar lebar). */
+  /**
+   * Tokoh di sisi kiri panel dropdown (layar lebar). Gambar buatan user
+   * (penari jathilan, 29 November 2026), disiapkan `npm run menu:gambar`.
+   */
   gambar?: string;
 }
 
 const fmt = new Intl.NumberFormat("id-ID");
-const ilustrasi = (kunci: string) => `/img/jagateman/bangunan/${kunci}.svg`;
+const gambarMenu = (kunci: string) => `/img/jagateman/menu/${kunci}.webp`;
 
 export const MENU_PUBLIK: GrupMenu[] = [
   { label: "Beranda", href: TAUTAN_BERANDA },
   {
     label: "Peta Irigasi",
     deskripsi: "Peta bangunan dan jaringan irigasi se-Kabupaten Temanggung dari berkas GIS Dinas.",
-    gambar: ilustrasi("saluran"),
+    gambar: gambarMenu("peta-irigasi"),
     bagian: [
       {
         judul: "Peta interaktif",
@@ -134,15 +143,15 @@ export const MENU_PUBLIK: GrupMenu[] = [
   },
   {
     label: "Layanan",
-    deskripsi: "Penilaian kinerja irigasi untuk petugas, dan saluran tanya-lapor untuk masyarakat.",
-    gambar: ilustrasi("ukur"),
+    deskripsi: "Penilaian kinerja daerah irigasi, dan saluran tanya-lapor untuk masyarakat.",
+    gambar: gambarMenu("layanan"),
     bagian: [
       {
         item: [
           {
             label: "Penilaian IKSI",
             href: TAUTAN_IKSI,
-            deskripsi: "Penilaian kinerja daerah irigasi. Khusus petugas yang punya akun.",
+            deskripsi: "Cara kerja penilaian kinerja daerah irigasi, sekaligus tempat mulai menilai.",
             ikon: "iksi",
           },
           {
@@ -159,7 +168,7 @@ export const MENU_PUBLIK: GrupMenu[] = [
   {
     label: "Informasi Publik",
     deskripsi: "Galeri kegiatan, dokumen operasi dan pemeliharaan, serta regulasi irigasi yang terbuka untuk umum.",
-    gambar: ilustrasi("bendung"),
+    gambar: gambarMenu("informasi-publik"),
     bagian: [
       {
         item: [

@@ -1,4 +1,4 @@
-import { ArrowUpRight, FolderOpen, MapPinned, Scale } from "lucide-react";
+import { ChevronRight, FolderOpen, MapPinned, Scale } from "lucide-react";
 
 import { DOKUMEN_OP, DOKUMEN_PERATURAN, PETA_GOOGLE } from "@/lib/publik/tautan";
 
@@ -28,8 +28,8 @@ export function InformasiPublik() {
             <p className="mt-2 flex-1 text-white/75">Dokumen operasi dan pemeliharaan jaringan irigasi Kabupaten Temanggung.</p>
             <span className="mt-6 inline-flex items-center gap-1.5 font-semibold">
               Buka di Google Drive
-              <ArrowUpRight
-                className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              <ChevronRight
+                className="size-4 transition-transform group-hover:translate-x-1"
                 aria-hidden
               />
             </span>
@@ -49,8 +49,8 @@ export function InformasiPublik() {
             <p className="mt-2 flex-1 text-jt-kabut">Kumpulan peraturan dan regulasi yang menjadi acuan pengelolaan irigasi.</p>
             <span className="mt-6 inline-flex items-center gap-1.5 font-semibold text-jt-kobalt">
               Buka di Google Drive
-              <ArrowUpRight
-                className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              <ChevronRight
+                className="size-4 transition-transform group-hover:translate-x-1"
                 aria-hidden
               />
             </span>
@@ -75,7 +75,7 @@ export function InformasiPublik() {
                       <span className="block font-semibold text-jt-tinta group-hover:text-jt-kobalt">{p.label}</span>
                       <span className="block text-xs text-jt-kabut">{p.deskripsi}</span>
                     </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-jt-kabut group-hover:text-jt-kobalt" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-jt-kabut group-hover:text-jt-kobalt" aria-hidden />
                     <span className="sr-only"> (membuka tab baru)</span>
                   </a>
                 </li>

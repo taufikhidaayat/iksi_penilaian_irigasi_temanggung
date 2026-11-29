@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { BANGUNAN } from "@/lib/publik/bangunan";
 import { cn } from "@/lib/utils";
@@ -11,12 +11,25 @@ import { JudulBagian } from "./judul-bagian";
 /**
  * Kartu sepuluh jenis bangunan: ilustrasi, fungsi, jumlah di berkas GIS
  * terbaru, dan tautan ke peta dengan hanya lapisan itu yang tampil.
+ *
+ * Sejak 29 November 2026 inilah bagian pertama di bawah hero (permintaan
+ * user). `diBawahHero`: margin negatif menarik judulnya naik ke bagian putih
+ * ombak hero, supaya jarak dari ombak ke judul tidak terlalu renggang; kelas
+ * `relative` membuat section ini digambar di atas hero (yang juga relative),
+ * jadi judulnya tidak tertutup ombak.
  */
-export function KenaliBangunan() {
+export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean }) {
   const fmt = new Intl.NumberFormat("id-ID");
 
   return (
-    <section id="bangunan" aria-labelledby="judul-bangunan" className="scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+    <section
+      id="bangunan"
+      aria-labelledby="judul-bangunan"
+      className={cn(
+        "relative scroll-mt-20 px-4 sm:px-6 lg:px-8",
+        diBawahHero ? "-mt-6 pt-4 sm:-mt-8 lg:pt-6" : "pt-24 lg:pt-28",
+      )}
+    >
       <div className="mx-auto max-w-7xl">
         <JudulBagian
           tengah
@@ -59,7 +72,7 @@ export function KenaliBangunan() {
                   >
                     Lihat di peta
                     <span className="sr-only"> {b.nama.toLowerCase()}</span>
-                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                    <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
                   </Link>
                 </div>
               </article>

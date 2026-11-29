@@ -9,6 +9,8 @@
  * warna latar khas tiap jenis (TEMA). Keluaran per jenis:
  *   public/img/jagateman/bangunan/<kunci>.svg        dengan latar gumpalan berwarna
  *   public/img/jagateman/bangunan/<kunci>-polos.svg  tanpa latar (untuk hero gelap)
+ * Ilustrasi lain dengan mesin yang sama (ILUSTRASI, mis. penilaian-iksi untuk
+ * sorotan IKSI di beranda): public/img/jagateman/ilustrasi/<kunci>.svg.
  *
  * Sistem koordinat dunia: x ke kanan-bawah layar, y ke kiri-bawah, z ke atas.
  * Sisi yang terlihat: atas (+z), "kiri" (menghadap +y, tampak di kiri bawah),
@@ -23,6 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KELUAR = path.join(AKAR, "public", "img", "jagateman", "bangunan");
+const KELUAR_ILUSTRASI = path.join(AKAR, "public", "img", "jagateman", "ilustrasi");
 const LEBAR = 480;
 const TINGGI = 360;
 /** Skala proyeksi dasar; ukuran akhir diatur otomatis saat SVG dirakit. */
@@ -923,6 +926,125 @@ const ADEGAN = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Ilustrasi lain (bukan jenis bangunan)                               */
+/* ------------------------------------------------------------------ */
+
+/** Warna kategori IKSI di situs (token kat-* di globals.css), urut dari jelek sampai sangat baik. */
+const WARNA_KATEGORI = ["#e11d48", "#d97706", "#0284c7", "#059669"];
+
+/**
+ * Papan penilaian raksasa di atas alas beton, mukanya menghadap +y: papan
+ * biru, kertas putih, penjepit logam, pengukur setengah lingkaran empat warna
+ * kategori IKSI dengan jarum di "sangat baik", lalu daftar periksa (dua sudah
+ * dicentang, satu masih kosong: penilaian sedang berjalan). Isi kertas
+ * digambar di bidang muka papan, jadi ikut miring isometrik.
+ */
+function papanPenilaian(a, { x, y, lebar = 46, tinggi = 66, tebal = 3 }) {
+  const alas = 3;
+  const atas = alas + tinggi;
+  a.kotak(x - 4, y - 3, 0, lebar + 8, tebal + 7, alas, B.beton);
+  a.kotak(x, y, alas, lebar, tebal, tinggi, B.besi);
+  // Titik pada bidang tegak y = yb: u sepanjang x, v = ketinggian.
+  const bidang = (yb) => (u, v) => [u, yb, v];
+  const t = bidang(y + tebal + 0.05);
+  const persegi = (u0, v0, u1, v1, warna) => a.poli([t(u0, v0), t(u1, v0), t(u1, v1), t(u0, v1)], warna);
+  const busur = (titik, cu, cv, r, s0, s1, n = 10) =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const s = s0 + ((s1 - s0) * i) / n;
+      return titik(cu + r * Math.cos(s), cv + r * Math.sin(s));
+    });
+  persegi(x + 3.5, alas + 3.5, x + lebar - 3.5, atas - 5, "#ffffff");
+
+  // Pengukur: empat busur bercelah tipis, kiri (jelek) sampai kanan (sangat baik).
+  const gu = x + lebar / 2;
+  const gv = atas - 25;
+  const r = 14;
+  const cincin = 4.8;
+  const celah = 0.05;
+  WARNA_KATEGORI.forEach((warna, i) => {
+    const s0 = Math.PI - (i * Math.PI) / 4 - celah;
+    const s1 = Math.PI - ((i + 1) * Math.PI) / 4 + celah;
+    a.poli([...busur(t, gu, gv, r, s0, s1), ...busur(t, gu, gv, r - cincin, s1, s0)], warna);
+  });
+  const sudut = Math.PI * 0.16;
+  const [nu, nv] = [-Math.sin(sudut) * 1.5, Math.cos(sudut) * 1.5];
+  a.poli([t(gu + nu, gv + nv), t(gu + (r - 2.5) * Math.cos(sudut), gv + (r - 2.5) * Math.sin(sudut)), t(gu - nu, gv - nv)], P.malam);
+  a.poli(busur(t, gu, gv, 2.6, 0, Math.PI * 2, 16), P.malam);
+
+  // Daftar periksa: kotak centang dan garis kerangka.
+  const ku = x + 7;
+  [
+    [true, 17],
+    [true, 13],
+    [false, 19],
+  ].forEach(([centang, panjang], i) => {
+    const v = gv - 12 - i * 9.5;
+    if (centang) {
+      persegi(ku, v, ku + 6.5, v + 6.5, "#10b981");
+      a.garis([t(ku + 1.5, v + 3.4), t(ku + 2.9, v + 1.8), t(ku + 5.2, v + 5)], "#ffffff", 1.3);
+    } else {
+      persegi(ku, v, ku + 6.5, v + 6.5, "#c5cee3");
+      persegi(ku + 1, v + 1, ku + 5.5, v + 5.5, "#ffffff");
+    }
+    persegi(ku + 10, v + 2, ku + 10 + panjang, v + 4.6, "#dfe5f0");
+  });
+
+  // Penjepit logam di tepi atas kertas, dengan lubang gantungan.
+  a.kotak(gu - 7, y + tebal, atas - 7, 14, 2.2, 9, B.batu);
+  a.poli(busur(bidang(y + tebal + 2.25), gu, atas - 0.5, 1.6, 0, Math.PI * 2, 12), "#98a9cd");
+}
+
+/**
+ * Penilaian IKSI (sorotan IKSI di beranda): papan penilaian raksasa di
+ * tanggul saluran, petugas mencatat di sebelahnya, dan pintu air pada
+ * saluran yang dinilai. Saluran sepanjang x; tanggul jauh (kanan atas
+ * gambar) memuat papan dan petugas supaya tetap tampak walau kiri bawah
+ * gambar ditutupi kartu dasbor mini di beranda.
+ *
+ * Urutan pelukis: tanggul jauh beserta isinya, lalu dinding jauh, dasar, dan
+ * air (saluran() tanpa tanah seberang), tanggul dekat, pintu air.
+ */
+function penilaianIksi() {
+  const a = new Adegan();
+  const bawah = -34;
+  const X0 = 40;
+  const X1 = 196;
+  const Y0 = 10;
+  const YD = 124;
+  const yDalam = 72;
+  const dinding = 6;
+  const lebar = 30;
+
+  tanah(a, X0, Y0, X1 - X0, yDalam - dinding - Y0, { bawah });
+  a.pohon(54, 20, 0, 0.95);
+  for (const [x, y] of [[66, 40], [78, 34], [70, 54], [84, 48], [90, 60]]) a.padi(x, y, 0, 0.9);
+  papanPenilaian(a, { x: 104, y: 26 });
+  orang(a, 174, 44, 0, { papan: true, besar: 1.25 });
+  a.semak(188, 20, 0, 0.8);
+
+  const s = saluran(a, { x0: X0, x1: X1, yAwal: yDalam - dinding, yDalam, lebar, dinding, bawah });
+  for (const [x, y] of [[84, 92], [112, 80], [146, 92], [176, 80]]) a.riak(x, y, s.muka, 13);
+  tepiDekat(a, s, { sampaiY: YD });
+  pintuAir(a, { x: 58, y: s.yDalam, sepanjang: "y", lebar, bawah: s.muka, atas: 26, bukaan: 6 });
+  a.buih(66, 88, s.muka, 6, 10, 2);
+  a.semak(52, 116, 0, 0.85);
+  for (const [x, y] of [[76, 114], [90, 120], [104, 114], [118, 120]]) a.padi(x, y, 0, 0.85);
+  return a;
+}
+
+/**
+ * Ilustrasi selain jenis bangunan, dengan mesin dan gaya yang sama.
+ * Keluaran: public/img/jagateman/ilustrasi/<kunci>.svg (berlatar gumpalan).
+ */
+const ILUSTRASI = {
+  "penilaian-iksi": {
+    buat: penilaianIksi,
+    tema: { utama: "#fff0c2", kedua: "#d9e8ff" },
+    judul: "Ilustrasi penilaian kinerja sistem irigasi",
+  },
+};
+
+/* ------------------------------------------------------------------ */
 /* Tulis berkas                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -947,5 +1069,12 @@ for (const [kunci, buat] of Object.entries(ADEGAN)) {
   const opsi = { tema: TEMA[kunci], judul: JUDUL[kunci] };
   writeFileSync(path.join(KELUAR, `${kunci}.svg`), adegan.svg({ ...opsi, latar: true }));
   writeFileSync(path.join(KELUAR, `${kunci}-polos.svg`), adegan.svg({ ...opsi, latar: false }));
+  console.log(`${kunci}: ok`);
+}
+
+mkdirSync(KELUAR_ILUSTRASI, { recursive: true });
+for (const [kunci, { buat, tema, judul }] of Object.entries(ILUSTRASI)) {
+  if (pilihan.length && !pilihan.includes(kunci)) continue;
+  writeFileSync(path.join(KELUAR_ILUSTRASI, `${kunci}.svg`), buat().svg({ latar: true, tema, judul }));
   console.log(`${kunci}: ok`);
 }

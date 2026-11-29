@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { LOGO } from "@/lib/publik/logo";
@@ -11,6 +11,7 @@ import {
   PETA_GOOGLE,
   TAUTAN_BERANDA,
   TAUTAN_GALERI,
+  TAUTAN_IKSI,
   TAUTAN_MATUR,
   TAUTAN_PETA,
 } from "@/lib/publik/tautan";
@@ -23,7 +24,7 @@ const JELAJAHI = [
   { label: "Peta irigasi", href: TAUTAN_PETA },
   { label: "Galeri kegiatan", href: TAUTAN_GALERI },
   { label: "Kenali bangunan irigasi", href: `${TAUTAN_BERANDA}#bangunan` },
-  { label: "Penilaian IKSI", href: `${TAUTAN_BERANDA}#iksi` },
+  { label: "Penilaian IKSI", href: TAUTAN_IKSI },
   { label: "Tentang kami", href: `${TAUTAN_BERANDA}#tentang` },
 ];
 
@@ -96,8 +97,8 @@ export function FooterPublik() {
                     className="group inline-flex items-center gap-1 text-white/80 transition-colors hover:text-white"
                   >
                     {t.label}
-                    <ArrowUpRight
-                      className="size-3.5 text-white/40 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    <ChevronRight
+                      className="size-3.5 text-white/40 transition-transform group-hover:translate-x-0.5"
                       aria-hidden
                     />
                     <span className="sr-only"> (membuka tab baru)</span>

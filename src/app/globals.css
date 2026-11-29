@@ -372,6 +372,8 @@ html.transisi-tema * {
   --animate-jt-alun: jt-alun 6s ease-in-out infinite alternate;
   /* Ornamen kuda lumping di latar Galeri: terangkat dan bergoyang pelan. */
   --animate-jt-jaran: jt-jaran 9s ease-in-out infinite;
+  /* Batang hijau dasbor mini di sorotan IKSI beranda: naik turun. */
+  --animate-jt-batang: jt-batang 2.6s ease-in-out infinite;
 }
 
 /* `inline` wajib di sini. Variabel --font-plus-jakarta dipasang next/font pada
@@ -432,6 +434,21 @@ html.transisi-tema * {
   }
   75% {
     transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+/* Batang grafik hiasan (dasbor mini sorotan IKSI): bergeser naik turun di
+   antara --dari dan --ke, yaitu bagian batang yang tersembunyi di bawah garis
+   dasar. Lama dan jedanya diatur per batang lewat style. Menggeser batang
+   (translate) dan bukan mengubah tingginya, supaya sudut membulatnya tidak
+   ikut gepeng dan tidak memicu tata letak ulang tiap bingkai. */
+@keyframes jt-batang {
+  0%,
+  100% {
+    transform: translateY(var(--dari, 30%));
+  }
+  50% {
+    transform: translateY(var(--ke, 10%));
   }
 }
 
@@ -526,6 +543,12 @@ html.transisi-tema * {
 
   .jt-pudar-masuk {
     animation: jt-pudar-masuk 200ms ease-out both;
+  }
+
+  /* Posisi diam batang dasbor mini bila animasinya mati (gerakan dikurangi,
+     "Hentikan animasi"). */
+  .jt-batang {
+    transform: translateY(var(--dari, 30%));
   }
 
   /* Pola garis kontur ala peta topografi, dipakai sebagai latar biru. */

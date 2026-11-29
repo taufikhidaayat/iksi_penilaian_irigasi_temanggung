@@ -4,11 +4,11 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ComponentType, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { ArrowRight, Building2, CornerDownLeft, House, Images, Info, Loader2, MapPinned, Search, X } from "lucide-react";
+import { Building2, ChevronRight, CornerDownLeft, House, Images, Info, Loader2, MapPinned, Search, X } from "lucide-react";
 
 import { ALBUM_GALERI, labelKategori, tautanAlbum } from "@/lib/publik/galeri";
 import { INFO_DATA, type KunciLapisan } from "@/lib/publik/lapisan-peta";
-import { MENU_PUBLIK, TAUTAN_PETA } from "@/lib/publik/tautan";
+import { MENU_PUBLIK, TAUTAN_MASUK_IKSI, TAUTAN_PETA } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
 import { gulirHalamanSama } from "./gulir-jangkar";
@@ -67,7 +67,11 @@ const HALAMAN: Halaman[] = [
   ),
   halaman("Kenali bangunan irigasi", "Beranda", "/#bangunan", { Ikon: Building2 }, "fungsi jenis bangunan"),
   halaman("Sebaran bangunan irigasi", "Beranda", "/#peta", { Ikon: MapPinned }, "peta titik"),
-  halaman("Tentang penilaian IKSI", "Beranda", "/#iksi", { Ikon: IKON_MENU.iksi }, "indeks kinerja sistem irigasi"),
+  // Halaman /iksi sudah masuk lewat menu Layanan; entri ini untuk penilai yang
+  // mencari "masuk" atau "login". Kata kunci tersembunyi tetap memuat "petugas"
+  // supaya pencarian lama tetap kena, tetapi teks tampilnya tanpa kata itu
+  // (user, 29 November 2026).
+  halaman("Mulai menilai IKSI", "Layanan · aplikasi Penilaian IKSI", TAUTAN_MASUK_IKSI, { Ikon: IKON_MENU.iksi }, "masuk login akun petugas penilai upt administrator aplikasi"),
   halaman("Tentang kami", "Beranda", "/#tentang", { Ikon: Info }, "bidang sumber daya air dinas pupr"),
   // Album galeri: membuka /galeri dengan modal album itu terbuka.
   ...ALBUM_GALERI.map((a) =>
@@ -366,7 +370,7 @@ function Kelompok({ judul, children }: { judul: string; children: ReactNode }) {
 }
 
 function IsiHalaman({ halaman: h }: { halaman: Halaman }) {
-  const Ikon = h.Ikon ?? ArrowRight;
+  const Ikon = h.Ikon ?? ChevronRight;
   return (
     <>
       {h.gambar ? (

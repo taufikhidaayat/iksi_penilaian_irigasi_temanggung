@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
-import { ArrowRight, ChevronLeft, ChevronRight, Images } from "lucide-react";
+import { ChevronLeft, ChevronRight, Images } from "lucide-react";
 
 import type { AlbumGaleri } from "@/lib/publik/galeri";
 import { TAUTAN_GALERI } from "@/lib/publik/tautan";
@@ -244,7 +244,7 @@ export function KorselGaleri({
                 <span className="mt-2 block text-white/75">{jumlahSemua} album foto kegiatan di lapangan</span>
                 <span className="mt-5 inline-flex items-center gap-2 font-semibold text-[#ffd27a]">
                   Buka galeri
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                  <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
                 </span>
               </span>
             </Link>

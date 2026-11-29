@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { ALBUM_GALERI } from "@/lib/publik/galeri";
 import { TAUTAN_GALERI } from "@/lib/publik/tautan";
 
 import { KorselGaleri } from "../galeri/korsel-galeri";
-import { LatarGaleri } from "../galeri/latar-galeri";
+import { LatarOrnamen } from "../latar-ornamen";
 import { JudulBagian } from "./judul-bagian";
 
 /** Album terbaru yang tampil di korsel beranda; selebihnya lewat "Lihat semua". */
@@ -31,7 +31,7 @@ export function GaleriKegiatan() {
       aria-labelledby="judul-galeri"
       className="relative isolate mt-24 scroll-mt-20 overflow-hidden py-16 text-white lg:mt-28 lg:py-20"
     >
-      <LatarGaleri />
+      <LatarOrnamen />
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
         <JudulBagian
@@ -50,7 +50,7 @@ export function GaleriKegiatan() {
         >
           Lihat semua
           <span className="grid size-9 place-items-center rounded-full bg-[#ffd27a]/15 transition-colors duration-200 group-hover:bg-jt-malam group-hover:text-[#ffd27a]">
-            <ArrowRight
+            <ChevronRight
               className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
               aria-hidden
             />

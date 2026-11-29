@@ -29,7 +29,9 @@
     "ganti-aset-gis": "node scripts/ganti-aset-gis.mjs",
     "hapus-tautan-foto": "node scripts/hapus-tautan-foto.mjs",
     "peta:impor": "node scripts/peta-impor.mjs",
-    "galeri:foto": "node scripts/galeri-foto.mjs"
+    "galeri:foto": "node scripts/galeri-foto.mjs",
+    "menu:gambar": "node scripts/gambar-menu.mjs",
+    "ornamen:kuda": "node scripts/ornamen-kuda.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

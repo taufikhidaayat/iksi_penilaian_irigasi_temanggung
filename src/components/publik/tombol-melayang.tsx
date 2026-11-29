@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { TAUTAN_MATUR } from "@/lib/publik/tautan";
@@ -26,7 +26,7 @@ export function TombolMelayang() {
           tampilKeAtas ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
         )}
       >
-        <ArrowUp className="size-5" aria-hidden />
+        <ChevronUp className="size-5" aria-hidden />
       </button>
 
       {/* Label "Chat MATUR" melebar saat disorot; tetap terbaca pembaca layar

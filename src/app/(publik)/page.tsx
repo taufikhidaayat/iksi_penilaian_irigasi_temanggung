@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 
 import { AjakanMatur } from "@/components/publik/beranda/ajakan-matur";
-import { AksesCepat } from "@/components/publik/beranda/akses-cepat";
 import { GaleriKegiatan } from "@/components/publik/beranda/galeri-kegiatan";
 import { HeroBeranda, type SlideHero } from "@/components/publik/beranda/hero";
 import { InformasiPublik } from "@/components/publik/beranda/informasi-publik";
 import { KenaliBangunan } from "@/components/publik/beranda/kenali-bangunan";
-import { PenilaianIksi } from "@/components/publik/beranda/penilaian-iksi";
 import { PetaSebaran } from "@/components/publik/beranda/peta-sebaran";
+import { SorotanIksi } from "@/components/publik/beranda/sorotan-iksi";
 import { StatistikBerandaBagian } from "@/components/publik/beranda/statistik";
 import { Tentang } from "@/components/publik/beranda/tentang";
-import { OMBAK_HERO_KE_IKSI, OmbakAir } from "@/components/publik/ombak-air";
+import { OMBAK_HERO, OmbakAir } from "@/components/publik/ombak-air";
 import { ambilStatistikBeranda, ambilTitikSebaran } from "@/lib/data/beranda";
-import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
 
 export const metadata: Metadata = {
   title: { absolute: "jagaTeman · Jaringan Irigasi Kabupaten Temanggung" },
@@ -22,9 +20,6 @@ export const metadata: Metadata = {
 
 /** Angka dan peta dibangun ulang paling sering sekali per jam. */
 export const revalidate = 3600;
-
-/** Indikator yang benar-benar diisi petugas (daun katalog), bukan node induknya. */
-const JUMLAH_INDIKATOR = KATALOG_INDIKATOR.filter((n) => n.agregasi === "leaf").length;
 
 export default async function Beranda() {
   const [statistik, titik] = await Promise.all([ambilStatistikBeranda(), ambilTitikSebaran()]);
@@ -68,19 +63,22 @@ export default async function Beranda() {
 
   return (
     <>
-      {/* Ombak hero berakhir di hijau sangat muda, warna tepi atas section
-          IKSI, jadi gradasi hijaunya mulai tepat di bawah garis ombak.
+      {/* Urutan sejak 29 November 2026 (user: IKSI bukan bagian utama
+          jagaTeman; sepuluh jenis bangunan tepat di bawah hero): bangunan,
+          peta sebaran, angka, sorotan IKSI (rinciannya di /iksi), galeri,
+          tentang, informasi publik, ajakan MATUR.
+
+          Ombak hero berakhir putih, warna latar bagian Kenali bangunan.
           -bottom-px: lapis terakhir menutup sampai baris piksel terakhir hero,
           jadi sambungannya tidak bergaris. */}
       <HeroBeranda
         slide={slide}
-        ombak={<OmbakAir lapis={OMBAK_HERO_KE_IKSI} className="absolute inset-x-0 -bottom-px h-32 sm:h-40 lg:h-48" />}
+        ombak={<OmbakAir lapis={OMBAK_HERO} className="absolute inset-x-0 -bottom-px h-32 sm:h-40 lg:h-48" />}
       />
-      <PenilaianIksi jumlahIndikator={JUMLAH_INDIKATOR} />
-      <AksesCepat />
-      {statistik && <StatistikBerandaBagian statistik={statistik} />}
+      <KenaliBangunan diBawahHero />
       <PetaSebaran titik={titik} />
-      <KenaliBangunan />
+      {statistik && <StatistikBerandaBagian statistik={statistik} />}
+      <SorotanIksi />
       <GaleriKegiatan />
       <Tentang jumlahUpt={statistik?.jumlahUpt ?? null} />
       <InformasiPublik />

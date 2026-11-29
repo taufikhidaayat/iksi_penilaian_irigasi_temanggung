@@ -10,7 +10,15 @@ import { ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { LOGO } from "@/lib/publik/logo";
-import { type GrupMenu, type ItemMenu, MENU_PUBLIK, TAUTAN_BERANDA, TAUTAN_GALERI, TAUTAN_MATUR } from "@/lib/publik/tautan";
+import {
+  type GrupMenu,
+  type ItemMenu,
+  MENU_PUBLIK,
+  TAUTAN_BERANDA,
+  TAUTAN_GALERI,
+  TAUTAN_IKSI,
+  TAUTAN_MATUR,
+} from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
 import { useGulirMelewati } from "./gerak";
@@ -24,7 +32,7 @@ const CariSitus = dynamic(() => import("./cari-situs"), { ssr: false });
  * Halaman yang diawali hero atau kepala halaman biru gelap: navbar transparan
  * selama belum digulir.
  */
-const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA, TAUTAN_GALERI];
+const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA, TAUTAN_GALERI, TAUTAN_IKSI];
 
 /**
  * Dropdown terbuka saat disorot, seperti portal rujukan user (27 November
@@ -373,21 +381,23 @@ function DropdownNavbar({ grup, terang, terbuka, aktif, onSorot, onTinggal, onKl
 }
 
 /**
- * Panel dropdown gaya portal rujukan user: selebar wadah menu, ilustrasi di
- * kiri (layar lebar), judul + keterangan + tombol tutup, lalu kartu-kartu
- * menu dalam grid tiga kolom.
+ * Panel dropdown gaya portal rujukan user: selebar wadah menu, tokoh di kiri
+ * (layar lebar; gambar penari jathilan buatan user per menu), judul +
+ * keterangan + tombol tutup, lalu kartu-kartu menu dalam grid tiga kolom.
+ * Tinggi minimal 16rem saat kolom tokoh tampil: panel Layanan dan Informasi
+ * Publik hanya berisi satu baris kartu, dan tanpa itu tokohnya mengecil.
  */
 function PanelMenu({ id, grup, onTutup }: { id: string; grup: GrupMenu; onTutup: () => void }) {
   const bagian = grup.bagian ?? [];
   return (
     <div id={id} className="absolute inset-x-4 top-full z-10 pt-2 sm:inset-x-6 lg:inset-x-8">
-      <div className="jt-turun flex max-h-[calc(100dvh-6.5rem)] overflow-hidden rounded-[1.75rem] bg-white shadow-[0_40px_90px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis">
+      <div className="jt-turun flex max-h-[calc(100dvh-6.5rem)] overflow-hidden rounded-[1.75rem] bg-white shadow-[0_40px_90px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis xl:min-h-64">
         {grup.gambar && (
           <div
             aria-hidden
             className="relative hidden w-64 shrink-0 border-r border-jt-garis bg-[radial-gradient(90%_70%_at_50%_60%,#e6f0ff_0%,#f5f8ff_55%,#ffffff_100%)] xl:block"
           >
-            <Image src={grup.gambar} alt="" fill sizes="256px" className="object-contain p-6" />
+            <Image src={grup.gambar} alt="" fill sizes="256px" className="object-contain p-4" />
           </div>
         )}
         <div className="jt-gulir min-w-0 flex-1 overflow-y-auto p-6 lg:px-7">

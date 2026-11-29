@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { ArrowRight, MapPinned } from "lucide-react";
+import { ChevronRight, MapPinned } from "lucide-react";
 
 import { hitungPerKelompok, type TitikSebaran } from "@/lib/data/beranda";
 import { BANGUNAN, TAUTAN_PETA } from "@/lib/publik/bangunan";
@@ -64,7 +64,7 @@ export function PetaSebaran({ titik }: { titik: TitikSebaran[] | null }) {
             >
               <MapPinned className="size-5" aria-hidden />
               Buka peta interaktif
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+              <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
 
             <div className="mt-8">

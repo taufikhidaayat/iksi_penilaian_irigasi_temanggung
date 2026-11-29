@@ -1,21 +1,24 @@
 import { cn } from "@/lib/utils";
 
-import { OrnamenKeris, OrnamenKudaLumping } from "../ornamen-budaya";
+import { OrnamenKeris, OrnamenKudaLumping } from "./ornamen-budaya";
 
 /**
- * Latar biru malam bagian galeri (beranda dan kepala /galeri): gradien,
+ * Latar biru malam berornamen: bagian Galeri di beranda dan kepala halaman
+ * publik (KepalaHalaman: /galeri, /iksi). Isinya gradien,
  * dua cahaya lembut, dan ornamen budaya Temanggung yang samar. Kuda lumping
  * di kanan bergoyang pelan (dimatikan bila pengunjung meminta gerakan
  * dikurangi), keris miring di kiri.
  *
- * Kesamarannya diukur di layar: garis kuning muda 9% dan putih 6% tetap
- * terlihat di atas biru malam tanpa mengganggu teks putih di depannya.
+ * Kesamarannya diukur di layar: kuda lumping kuning muda 12% (desain user
+ * sejak 29 November 2026, siluet kertas potong; isi siluetnya hanya 30% dari
+ * itu, garis hiasnya penuh) dan keris putih 6% tetap terlihat di atas biru
+ * malam tanpa mengganggu teks putih di depannya.
  *
- * `kepalaHalaman`: pita pendek di puncak /galeri (sekitar 300 px termasuk
+ * `kepalaHalaman`: pita pendek di puncak halaman (sekitar 300 px termasuk
  * navbar), jadi ornamennya diperkecil dan diletakkan di bawah navbar; bagian
  * bawah kuda lumping boleh terpotong tepi pita.
  */
-export function LatarGaleri({ kepalaHalaman = false }: { kepalaHalaman?: boolean }) {
+export function LatarOrnamen({ kepalaHalaman = false }: { kepalaHalaman?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div className="absolute inset-0 bg-[linear-gradient(160deg,#06133b_0%,#0a1f5c_48%,#13398f_100%)]" />
@@ -24,7 +27,7 @@ export function LatarGaleri({ kepalaHalaman = false }: { kepalaHalaman?: boolean
 
       <div
         className={cn(
-          "absolute origin-[40%_70%] text-[#ffd27a]/9 motion-safe:animate-jt-jaran",
+          "absolute origin-[40%_70%] text-[#ffd27a]/12 motion-safe:animate-jt-jaran",
           kepalaHalaman
             ? "-right-20 top-20 w-72 sm:-right-6 sm:w-80 lg:right-[5%] lg:top-[4.5rem] lg:w-104"
             : "-right-32 top-4 w-120 sm:-right-24 lg:-right-10 lg:top-6 lg:w-184",
