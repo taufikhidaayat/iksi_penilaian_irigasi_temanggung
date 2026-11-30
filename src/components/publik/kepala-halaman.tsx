@@ -23,13 +23,16 @@ export interface JejakHalaman {
  * HALAMAN_HERO_GELAP di navbar.tsx.
  *
  * `jejak` = jejak sesudah "Beranda"; butir terakhir adalah halaman ini.
+ * `deskripsi` (opsional, mis. /peta): satu kalimat di bawah judul.
  */
 export function KepalaHalaman({
   judul,
+  deskripsi,
   jejak,
   idJudul = "judul-halaman",
 }: {
   judul: string;
+  deskripsi?: string;
   jejak: JejakHalaman[];
   idJudul?: string;
 }) {
@@ -43,7 +46,12 @@ export function KepalaHalaman({
       <h1 id={idJudul} className="jt-naik text-4xl font-extrabold leading-tight tracking-[-0.02em] sm:text-5xl lg:text-6xl">
         {judul}
       </h1>
-      <nav aria-label="Jejak halaman" className="jt-naik mt-4" style={{ animationDelay: "80ms" }}>
+      {deskripsi && (
+        <p className="jt-naik mx-auto mt-4 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg" style={{ animationDelay: "60ms" }}>
+          {deskripsi}
+        </p>
+      )}
+      <nav aria-label="Jejak halaman" className={deskripsi ? "jt-naik mt-5" : "jt-naik mt-4"} style={{ animationDelay: "80ms" }}>
         <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-semibold text-white/80 sm:text-base">
           <li>
             <Link href={TAUTAN_BERANDA} className={KELAS_TAUTAN}>

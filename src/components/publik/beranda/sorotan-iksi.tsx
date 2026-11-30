@@ -8,6 +8,7 @@ import { TAUTAN_IKSI } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
 import { ILUSTRASI_IKSI as ILUSTRASI, JUMLAH_INDIKATOR_IKSI, KATEGORI_IKSI, KOMPONEN_IKSI } from "../iksi/rincian-iksi";
+import { JudulBagian } from "./judul-bagian";
 
 /*
  * Ilustrasi penilaian (ILUSTRASI_IKSI, dipakai juga di halaman /iksi): papan
@@ -47,20 +48,15 @@ export function SorotanIksi() {
 
         <div className="grid items-center gap-10 px-6 py-12 sm:px-10 lg:grid-cols-12 lg:gap-6 lg:px-14 lg:py-14">
           <div className="lg:col-span-7">
-            <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.16em] text-[#ffd27a]">
-              <span aria-hidden className="h-px w-8 bg-[#ffd27a]/70" />
-              Penilaian kinerja (IKSI)
-            </p>
-            <h2
-              id="judul-sorotan-iksi"
-              className="mt-4 max-w-xl text-3xl font-extrabold leading-[1.15] tracking-[-0.015em] sm:text-[2.6rem]"
-            >
-              Seberapa baik jaringan irigasi bekerja?
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-              Setiap daerah irigasi dinilai UPT Regional tiap triwulan dengan Indeks Kinerja Sistem Irigasi (IKSI),
-              mengikuti Permen PUPR Nomor 12/PRT/M/2015.
-            </p>
+            <JudulBagian
+              gelap
+              label="Penilaian kinerja (IKSI)"
+              judul="Seberapa baik jaringan irigasi bekerja?"
+              deskripsi="Setiap daerah irigasi dinilai UPT Regional tiap triwulan dengan Indeks Kinerja Sistem Irigasi (IKSI), mengikuti Permen PUPR Nomor 12/PRT/M/2015."
+              idJudul="judul-sorotan-iksi"
+              kelasDeskripsi="text-base sm:text-lg"
+              className="max-w-xl"
+            />
 
             <dl className="mt-8 grid max-w-lg grid-cols-3 gap-3">
               {angka.map((a) => (
@@ -72,10 +68,12 @@ export function SorotanIksi() {
             </dl>
 
             {/* Satu tombol saja (user, 29 November 2026): pengunjung dibawa ke
-                halaman /iksi dulu; tombol masuk aplikasi ada di sana. */}
+                halaman /iksi dulu; tombol masuk aplikasi ada di sana. Saat
+                disorot tetap putih, cuma terangkat dan panahnya bergeser (user,
+                30 November 2026: putih yang berubah hijau muda "kayak aneh"). */}
             <Link
               href={TAUTAN_IKSI}
-              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#0d6a43] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#eafaf2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd27a]"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#0d6a43] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-12px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd27a]"
             >
               Pelajari penilaian IKSI
               <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />

@@ -66,7 +66,7 @@ const HALAMAN: Halaman[] = [
     ),
   ),
   halaman("Kenali bangunan irigasi", "Beranda", "/#bangunan", { Ikon: Building2 }, "fungsi jenis bangunan"),
-  halaman("Sebaran bangunan irigasi", "Beranda", "/#peta", { Ikon: MapPinned }, "peta titik"),
+  halaman("Peta interaktif", "Beranda", "/#peta", { Ikon: MapPinned }, "sebaran bangunan peta titik"),
   // Halaman /iksi sudah masuk lewat menu Layanan; entri ini untuk penilai yang
   // mencari "masuk" atau "login". Kata kunci tersembunyi tetap memuat "petugas"
   // supaya pencarian lama tetap kena, tetapi teks tampilnya tanpa kata itu

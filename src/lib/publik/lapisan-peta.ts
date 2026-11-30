@@ -88,6 +88,18 @@ export const LAPISAN_JARINGAN: InfoLapisan[] = [
 export const SEMUA_LAPISAN: InfoLapisan[] = [...LAPISAN_BANGUNAN, ...LAPISAN_JARINGAN];
 export const KUNCI_TITIK = LAPISAN_BANGUNAN.map((l) => l.kunci as KunciTitik);
 
+const namaKelompok = (k: KelompokWarna) =>
+  LAPISAN_BANGUNAN.filter((l) => l.kelompok === k).map((l) => l.nama.toLowerCase());
+const daftarKata = (kata: string[]) => (kata.length < 2 ? kata.join("") : `${kata.slice(0, -1).join(", ")}, dan ${kata.at(-1)}`);
+const awalKapital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Keterangan tiga kelompok warna titik, untuk kartu Legenda peta. */
+export const KELOMPOK_LEGENDA: { kunci: KelompokWarna; label: string; isi?: string }[] = [
+  { kunci: "bendung", label: bangunan("bendung").nama },
+  { kunci: "sadap", label: bangunan("sadap").nama },
+  { kunci: "pelengkap", label: "Bangunan pelengkap", isi: awalKapital(daftarKata(namaKelompok("pelengkap"))) },
+];
+
 export function infoLapisan(kunci: KunciLapisan): InfoLapisan {
   const l = SEMUA_LAPISAN.find((x) => x.kunci === kunci);
   if (!l) throw new Error(`Lapisan tidak dikenal: ${kunci}`);

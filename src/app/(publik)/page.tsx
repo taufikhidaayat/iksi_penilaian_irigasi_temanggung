@@ -5,12 +5,12 @@ import { GaleriKegiatan } from "@/components/publik/beranda/galeri-kegiatan";
 import { HeroBeranda, type SlideHero } from "@/components/publik/beranda/hero";
 import { InformasiPublik } from "@/components/publik/beranda/informasi-publik";
 import { KenaliBangunan } from "@/components/publik/beranda/kenali-bangunan";
-import { PetaSebaran } from "@/components/publik/beranda/peta-sebaran";
+import { PetaBeranda } from "@/components/publik/beranda/peta-beranda";
 import { SorotanIksi } from "@/components/publik/beranda/sorotan-iksi";
 import { StatistikBerandaBagian } from "@/components/publik/beranda/statistik";
 import { Tentang } from "@/components/publik/beranda/tentang";
 import { OMBAK_HERO, OmbakAir } from "@/components/publik/ombak-air";
-import { ambilStatistikBeranda, ambilTitikSebaran } from "@/lib/data/beranda";
+import { ambilStatistikBeranda } from "@/lib/data/beranda";
 
 export const metadata: Metadata = {
   title: { absolute: "jagaTeman · Jaringan Irigasi Kabupaten Temanggung" },
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
     "Portal informasi jaringan irigasi Kabupaten Temanggung: peta bangunan irigasi, dokumen O & P, peraturan, dan penilaian kinerja sistem irigasi (IKSI).",
 };
 
-/** Angka dan peta dibangun ulang paling sering sekali per jam. */
+/** Angka dibangun ulang paling sering sekali per jam. */
 export const revalidate = 3600;
 
 export default async function Beranda() {
-  const [statistik, titik] = await Promise.all([ambilStatistikBeranda(), ambilTitikSebaran()]);
+  const statistik = await ambilStatistikBeranda();
   const fmt = new Intl.NumberFormat("id-ID");
 
   /*
@@ -65,7 +65,7 @@ export default async function Beranda() {
     <>
       {/* Urutan sejak 29 November 2026 (user: IKSI bukan bagian utama
           jagaTeman; sepuluh jenis bangunan tepat di bawah hero): bangunan,
-          peta sebaran, angka, sorotan IKSI (rinciannya di /iksi), galeri,
+          peta interaktif, angka, sorotan IKSI (rinciannya di /iksi), galeri,
           tentang, informasi publik, ajakan MATUR.
 
           Ombak hero berakhir putih, warna latar bagian Kenali bangunan.
@@ -76,7 +76,7 @@ export default async function Beranda() {
         ombak={<OmbakAir lapis={OMBAK_HERO} className="absolute inset-x-0 -bottom-px h-32 sm:h-40 lg:h-48" />}
       />
       <KenaliBangunan diBawahHero />
-      <PetaSebaran titik={titik} />
+      <PetaBeranda />
       {statistik && <StatistikBerandaBagian statistik={statistik} />}
       <SorotanIksi />
       <GaleriKegiatan />

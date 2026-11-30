@@ -13,8 +13,8 @@ import type { Database } from "./types";
  * Beranda publik jagaTeman ada di `/` dan sengaja TIDAK masuk daftar ini:
  * semua path diawali "/", jadi pencocokan awalan akan membuka seluruh
  * aplikasi IKSI tanpa login. `/` dicocokkan persis di `rutePublik()`.
- * Gambar peta `/sebaran.svg` tidak melewati proxy sama sekali (matcher di
- * src/proxy.ts melewatkan berkas .svg).
+ * Data peta (`/data/...`) dan gambar tidak melewati proxy sama sekali
+ * (lihat matcher di src/proxy.ts).
  */
 const RUTE_PUBLIK = ["/masuk", "/auth", "/beranda", "/peta", "/galeri", "/iksi"];
 

@@ -360,6 +360,13 @@ html.transisi-tema * {
   --color-jt-tinta: #0c1a3d;
   --color-jt-kabut: #56668a;
   --color-jt-garis: #e2e8f4;
+  /* Kuning emas judul bagian: bingkai medali tugu di lencana dan garis hias
+     di bawah judul (latar terang). Paduan kuning dan biru permintaan user
+     (30 November 2026): lencana biru dinilai "kesannya kayak biru semua",
+     merah "tiba-tiba merah, ga sesuai color palet". Sedikit lebih tua dari
+     kuning logo PUPR (#ffcd00) supaya garis 2 px tetap tampak di latar
+     putih. Gradasi kapsul lencananya ditulis langsung di judul-bagian.tsx. */
+  --color-jt-emas: #f5ac00;
   /* Hijau WhatsApp yang digelapkan: hijau aslinya (#25d366) hanya 2 : 1
      terhadap teks putih. */
   --color-jt-wa: #0d7c46;
@@ -728,15 +735,11 @@ html.transisi-tema * {
 }
 
 /* ------------------------------------------------------------------
-   Halaman peta (/peta)
+   Peta interaktif (/peta dan bagian peta beranda)
    ------------------------------------------------------------------ */
 
-/* Peta memenuhi layar di bawah navbar; footer tidak ditampilkan. */
-.situs-publik:has([data-halaman-peta]) > footer {
-  display: none;
-}
-
-/* Kontrol MapLibre bergaya jagaTeman. */
+/* Kontrol MapLibre bergaya jagaTeman, di pojok kanan bawah kartu peta
+   (pojok atas sudah berisi kotak cari dan pilihan Peta | Satelit). */
 .peta-jt .maplibregl-ctrl-group {
   overflow: hidden;
   border-radius: 14px;
@@ -747,32 +750,25 @@ html.transisi-tema * {
   width: 38px;
   height: 38px;
 }
-.peta-jt .maplibregl-ctrl-top-right {
-  top: 6px;
-  right: 6px;
+.peta-jt .maplibregl-ctrl-bottom-right {
+  right: 4px;
+  bottom: 4px;
+}
+.peta-jt .maplibregl-ctrl-bottom-left {
+  left: 6px;
+  bottom: 4px;
 }
 .peta-jt .maplibregl-ctrl-scale {
   border-color: #56668a;
   background: rgb(255 255 255 / 0.85);
   color: #0c1a3d;
 }
-/* Atribusi dan skala di atas tombol mengambang (WhatsApp di kanan, Aksesibilitas di kiri). */
-.peta-jt .maplibregl-ctrl-bottom-right,
-.peta-jt .maplibregl-ctrl-bottom-left {
-  bottom: 84px;
-}
-@media (max-width: 1023.98px) {
-  /* Ponsel: kontrol turun di bawah kotak cari. */
-  .peta-jt .maplibregl-ctrl-top-right {
-    top: 64px;
-  }
-}
-@media (min-width: 1024px) {
-  /* Desktop: skala di kanan panel peta. */
-  .peta-jt .maplibregl-ctrl-bottom-left {
-    bottom: 8px;
-    left: 404px;
-  }
+/* Pesan gestur kooperatif peta beranda ("Tekan Ctrl sambil menggulir ..."). */
+.peta-jt .maplibregl-cooperative-gesture-screen {
+  background: rgb(10 31 92 / 0.55);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 /* Gulir halus untuk tautan jangkar (#peta, #tentang) hanya di situs publik. */
@@ -803,6 +799,7 @@ html.jt-a11y-kontras-tinggi .situs-publik {
   --color-jt-embun: #c9dcff;
   --color-jt-kobalt: #1640c8;
   --color-jt-malam: #050f33;
+  --color-jt-emas: #b87d00;
 }
 /* Teks putih tembus pandang di area gelap (text-white/70 dan sejenisnya)
    dijadikan putih penuh. */

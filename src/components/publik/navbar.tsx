@@ -18,6 +18,7 @@ import {
   TAUTAN_GALERI,
   TAUTAN_IKSI,
   TAUTAN_MATUR,
+  TAUTAN_PETA,
 } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ const CariSitus = dynamic(() => import("./cari-situs"), { ssr: false });
  * Halaman yang diawali hero atau kepala halaman biru gelap: navbar transparan
  * selama belum digulir.
  */
-const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA, TAUTAN_GALERI, TAUTAN_IKSI];
+const HALAMAN_HERO_GELAP = [TAUTAN_BERANDA, TAUTAN_GALERI, TAUTAN_IKSI, TAUTAN_PETA];
 
 /**
  * Dropdown terbuka saat disorot, seperti portal rujukan user (27 November
@@ -476,8 +477,11 @@ function KartuMenu({ item, onPilih }: { item: ItemMenu; onPilih: () => void }) {
       {item.eksternal && <span className="sr-only"> (membuka tab baru)</span>}
     </>
   );
+  // Kartu tetap putih saat disorot: hanya bingkainya yang menyala (user, 30
+  // November 2026: tombol/kartu putih yang berubah warna saat disorot "kayak
+  // aneh", "mending gausah pakai warna").
   const kelas =
-    "group/kartu flex h-full items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-jt-garis transition-[background-color,box-shadow] duration-200 hover:bg-jt-salju hover:ring-jt-kobalt/45 focus-visible:bg-jt-salju focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt";
+    "group/kartu flex h-full items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-jt-garis transition-shadow duration-200 hover:ring-jt-kobalt/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt";
 
   if (item.eksternal) {
     return (

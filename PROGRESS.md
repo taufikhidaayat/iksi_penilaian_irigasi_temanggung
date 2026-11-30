@@ -1138,6 +1138,77 @@ npm test     →  181 passed
 
 ## Keputusan desain
 
+**Judul bagian, pita MATUR, dan peta bergaya baru** (30 November 2026, tiga
+rujukan user: portal Pemda DIY jogjaprov.go.id dan halaman Peta Wilayah
+Sungai situs BWS Sumatera VI; plus "warna yang menarik dan sesuai UI UX web
+modern"):
+
+- **Judul bagian ala "Pengumuman Terbaru" Pemda DIY** (`JudulBagian`, dipakai
+  semua bagian beranda, /iksi, dan sorotan IKSI yang dulu berlabel sendiri):
+  lencana kapsul bertint berisi ikon tugu Temanggung + label kapital, judul,
+  garis hias (dua garis memudar ke luar + titik bercincin di tengah; di judul
+  rata kiri garis kirinya pendek dan tegas), lalu deskripsi. Ikon tugu
+  buatan user (`tugu_tmg_tanpabg_icon.png`, 30 November 2026; versi
+  `..._denganbg_...` berlingkaran pink tidak dipakai). PNG sumbernya sudah
+  transparan: pendar merah yang tampak di pratinjau hanya sisa warna di
+  piksel beralfa 0. `npm run ikon:tugu` memotongnya rapat dan mewarnai ulang
+  per bagian (`BAGIAN` di skrip, proporsi tinggi tugu) meniru foto Tugu Jam
+  Temanggung yang ditunjukkan user, dalam paduan biru dan kuning: mahkota
+  kuning emas, badan putih bergaris biru tua, jam emas, pelataran alas beraksen
+  emas, cincin kotak-kotak biru tua dan putih (`tugu.webp`). **Lencana
+  akhir: "medali menyembul"** (pilihan D dari empat contoh yang digambar,
+  user: "bagus bgt"): kapsul kuning bergradasi setinggi 32 px bertulisan biru
+  malam, medali putih 46 px berbingkai `jt-emas` dan bercincin pemisah putih
+  yang menyembul 12 px di atas dan bawah kapsul (`my-3` memesan ruangnya),
+  senada dengan tokoh MATUR yang keluar dari kartu. Kapsulnya sama di latar
+  gelap (penanda bagian seragam), hanya cincin pemisahnya tembus pandang. Di
+  judul rata kiri kapsul digeser 9 px supaya tepi medali lurus dengan judul.
+  Garis hias `jt-emas` #f5ac00 dengan titik biru malam (latar gelap: #ffd27a).
+  Yang DITOLAK user hari itu: lencana biru kobalt polos ("kesannya kayak biru
+  semua", lencana harus langsung terlihat sebagai penanda bagian), merah
+  seperti rujukan Pemda DIY ("tiba-tiba merah, ga sesuai color palet"), dan
+  kapsul kuning polos ("terlalu simple"). Pilihan lain yang sempat digambar:
+  medali di dalam kapsul, dan tutup biru berpotongan miring + badan kuning.
+- **Pita MATUR ala spanduk "SiBakul Jogja"**: kartu bergradasi terang (teks
+  gelap di kiri) ke biru kobalt berkontur (kanan), tokoh penari "Layanan"
+  buatan user (`npm run ilustrasi:matur`: label pitanya dibuang dengan
+  memotong tepat di garis atas pita, jadi kakinya terpotong lurus; bayangan
+  abu-abu ikut dibuang) duduk tepat di tepi bawah kartu dan menjulang
+  ±70 px melewati garis atasnya, menyodorkan tangan ke ponsel obrolan MATUR
+  hiasan (em-based, kerangka tanpa kata seperti dasbor mini IKSI). Wadah
+  ilustrasinya `overflow-hidden` dengan tepi atas 6rem di atas kartu dan tepi
+  bawah = tepi bawah kartu; latar kartu di lapis sendiri yang terpotong sudut,
+  jadi kartunya sendiri tidak memotong. lg: tokoh saja; xl: tokoh + ponsel;
+  di bawah lg ilustrasinya jadi baris bawah kartu (tokoh dan ponsel muncul dari
+  tepi bawah). Tombol "Chat MATUR" hijau WhatsApp.
+- **Peta beranda disederhanakan** (user: tombol "buka peta", "bendung",
+  "sebaran", dll. "terlalu banyak"): gambar SVG sebaran (`/sebaran.svg`,
+  `svg-sebaran.ts`, `ambilTitikSebaran`) beserta daftar kelompok dan sepuluh
+  tombol jenis DIHAPUS. Gantinya `PetaInteraktif varian="beranda"`: peta
+  sungguhan bergaya halaman BWS (kotak cari, Peta | Satelit), kartu Lapisan
+  berisi tiga kelompok saja (bangunan, saluran dan jembatan, batas D.I.) dan
+  Legenda, satu tombol "Buka peta lengkap" di kanan atas peta (posisi "Lihat
+  Semua" Pemda DIY). Tombolnya `TautanLihatSemua`, bentuknya sama dengan
+  "Lihat semua" di Galeri (tautan teks polos dinilai user "terlalu simple"):
+  tulisan biru malam, lingkaran panah kuning emas, disorot terisi biru malam. Peta dibuat saat kartunya < 600 px dari layar
+  (IntersectionObserver), jadi MapLibre dan GeoJSON tidak memberati
+  pembukaan beranda; gestur kooperatif (Ctrl + gulir untuk zoom, dua jari di
+  ponsel) supaya pengunjung yang menggulir tidak terjebak di peta. Klik fitur
+  = kartu singkat dengan tautan `/peta?pilih=<i>`; alamat beranda tidak
+  diubah. Di layar lebar tinggi kartu peta mengikuti kolom Lapisan + Legenda
+  (sel grid meregang, kartu `flex-1`, minimal 34rem), jadi tepi atas dan
+  bawahnya rata (user minta "disejajarin"; dulu peta 38rem tetap dan kolom
+  kanan lebih panjang). Halaman /peta ikut berganti tata letak, lihat "Peta
+  interaktif".
+- Aksen kartu panel peta (bilah kecil di judul LAPISAN/LEGENDA) memakai
+  kuning logo PUPR `#ffcd00`, bukan `jt-padi` yang pernah dinilai user oranye.
+- **Tombol dan kartu putih tidak berubah warna latar saat disorot** (user:
+  putih yang jadi hijau muda "kayak aneh, mending gausah pakai warna"): cukup
+  terangkat, bayangan menebal, atau bingkai menyala. Diterapkan di tombol
+  "Pelajari penilaian IKSI", "Salin tautan" kartu rincian peta, dan kartu
+  panel menu navbar (dulu `hover:bg-jt-salju`; bingkai kobalt yang diminta
+  user tetap).
+
 **Beranda publik jagaTeman di akar situs `/`** (17 November 2026). Proyek ini
 menjadi website SDA Temanggung (jagaTeman) dengan IKSI sebagai salah satu
 bagiannya. Beranda ada di grup rute `(publik)`; **dashboard IKSI pindah dari
@@ -1148,7 +1219,7 @@ lewat `redirects()` di `next.config.ts`. Proxy mencocokkan `/` PERSIS, bukan
 awalan: pencocokan awalan akan membuka seluruh aplikasi IKSI tanpa login.
 
 Urutan beranda (sejak 29 November 2026): hero, **Kenali bangunan (sepuluh
-jenis, tepat di bawah hero)**, Peta sebaran, Statistik, **sorotan Penilaian
+jenis, tepat di bawah hero)**, Peta interaktif (dulu Peta sebaran), Statistik, **sorotan Penilaian
 IKSI** (kartu hijau tua, rinciannya di halaman /iksi), Galeri kegiatan (pita
 biru selebar layar), Tentang, Informasi publik, ajakan MATUR. Ombak kaki hero
 berakhir putih (`OMBAK_HERO`), warna latar Kenali bangunan; section itu
@@ -1210,7 +1281,12 @@ kolom kategori kartu bobot, dipisah garis tipis.
 |---|---|
 | `src/app/(publik)/layout.tsx` | Kerangka publik: Plus Jakarta Sans, navbar, footer, tombol mengambang. Selalu terang |
 | `src/app/(publik)/page.tsx` | Beranda: isi slide hero dan susunan bagian; `revalidate = 3600` |
-| `src/app/(publik)/sebaran.svg/route.ts` | Peta sebaran titik bangunan sebagai SVG terpisah (`/sebaran.svg`), di-cache per jam |
+| `src/components/publik/beranda/judul-bagian.tsx` | `JudulBagian` (lencana bermedali tugu, judul, garis hias bertitik, deskripsi) dan `LencanaBagian` |
+| `src/components/publik/beranda/peta-beranda.tsx` | Bagian peta beranda: judul, tombol "Buka peta lengkap", `PetaInteraktif varian="beranda"` |
+| `src/components/publik/beranda/tautan-lihat-semua.tsx` | `TautanLihatSemua`: kapsul bergaris tepi + chevron berlingkar ("Lihat semua" Galeri, varian `gelap`; "Buka peta lengkap", varian terang biru malam + lingkaran emas) |
+| `src/components/publik/beranda/ajakan-matur.tsx` | Pita ajakan MATUR: kartu bergradasi, tokoh penari menjulang di atas kartu, ponsel obrolan hiasan |
+| `scripts/ikon-tugu.mjs` | `npm run ikon:tugu`: ikon tugu medali lencana (diwarnai seperti Tugu Jam Temanggung, paduan biru-kuning) dari `tugu_tmg_tanpabg_icon.png` buatan user |
+| `scripts/tokoh-matur.mjs` | `npm run ilustrasi:matur`: tokoh "Layanan" tanpa label untuk pita MATUR dari `iconmenu_layanan.png` |
 | `src/app/(app)/dasbor/page.tsx` | Dashboard aplikasi IKSI (dulu `src/app/(app)/page.tsx`) |
 | `src/lib/data/beranda.ts` | Angka ringkasan dan koordinat titik, lewat klien service-role |
 | `src/lib/publik/tautan.ts` | Semua alamat tautan dan isi menu (peta lama, Google Drive, MATUR) |
@@ -1218,13 +1294,12 @@ kolom kategori kartu bobot, dipisah garis tipis.
 | `src/lib/publik/lapisan-peta.ts` | Lapisan halaman /peta, tiga kelompok warna titik, pembaca `?lapisan=` |
 | `src/lib/publik/peta-indeks.json` | DIBUAT `npm run peta:impor`: jumlah per lapisan, versi data, batas peta |
 | `src/app/(publik)/peta/page.tsx` | Halaman peta interaktif (publik, tanpa login) |
-| `src/components/publik/peta/` | `PetaInteraktif` (MapLibre), panel/lembar lapisan, kartu rincian, ikon penanda |
+| `src/components/publik/peta/` | `PetaInteraktif` (MapLibre, varian halaman dan beranda), `mesin-peta.ts` (gaya dan lapisan), kartu panel Lapisan/Legenda, kartu rincian, ikon penanda |
 | `public/data/peta/*.geojson` | DIBUAT `npm run peta:impor`: bangunan (titik), jaringan (garis), daerah irigasi (area) |
 | `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke GeoJSON ringkas (lihat "Peta interaktif" di bawah) |
 | `scripts/ilustrasi-bangunan.mjs` | Pembuat 20 SVG ilustrasi bangunan (10 jenis, biasa dan polos) dan ilustrasi lain di `public/img/jagateman/ilustrasi/` (penilaian IKSI) |
 | `scripts/gambar-menu.mjs` | `npm run menu:gambar`: tokoh panel dropdown navbar dari `iconmenu_*.png` buatan user (latar putih jadi transparan, dipotong rapat) |
 | `scripts/ornamen-kuda.mjs` | `npm run ornamen:kuda`: masker ornamen kuda lumping dari `kuda_lumpingbaru.png` buatan user |
-| `src/lib/publik/svg-sebaran.ts` | Proyeksi koordinat dan pembuat SVG peta, palet tiga kelompok |
 | `src/components/publik/` | Navbar, footer, tombol mengambang, dan bagian-bagian beranda |
 | `src/components/publik/ombak-air.tsx` | `OmbakAir`: pembatas bagian berupa lapis-lapis air yang bergerak, plus susunan `OMBAK_HERO`, `OMBAK_FOOTER`, `OMBAK_LATAR_FOOTER` |
 | `src/components/publik/cari-situs.tsx` | Kotak cari situs (dialog modal, combobox): halaman + fitur peta dari `cari.json` |
@@ -1242,13 +1317,16 @@ kolom kategori kartu bobot, dipisah garis tipis.
 
 - **Data publik lewat service-role**, pengecualian yang dicatat juga di
   `src/lib/supabase/admin.ts`: kueri tetap tanpa masukan pengunjung, dan yang
-  keluar hanya angka ringkasan serta koordinat (sudah publik di situs lama).
+  keluar hanya angka ringkasan (sejak 30 November 2026 tanpa koordinat lagi:
+  peta beranda membaca berkas statis `public/data/peta/`).
   Angka penilaian IKSI sengaja TIDAK ditampilkan sampai diputuskan boleh publik.
-- **Peta sebaran memakai tiga kelompok warna** (sadap & bagi, bendung,
+- **Titik peta memakai tiga kelompok warna** (sadap & bagi, bendung,
   bangunan pelengkap), bukan enam jenis: pada peta titik, lebih dari tiga warna
-  tidak lagi aman dibedakan pembaca buta warna. Palet diuji validator terhadap
-  latar `jt-malam`. Ukuran titik sama untuk semua kelompok, supaya luas warna
-  sebanding dengan jumlah bangunan.
+  tidak lagi aman dibedakan pembaca buta warna (`WARNA_KELOMPOK` di
+  lapisan-peta.ts; kartu Legenda membaca `KELOMPOK_LEGENDA`). Ukuran titik
+  sama untuk semua kelompok, supaya luas warna sebanding dengan jumlah
+  bangunan. (Gambar SVG sebaran berlatar `jt-malam` yang dulu di beranda
+  dihapus 30 November 2026.)
 - **Aksesibilitas: tombol mengambang + sidebar** (17 November 2026, meniru
   "Menu Aksesibilitas" situs DSDA tetapi lebih modern). Tombol bawaannya di
   kiri bawah (kanan bawah sudah berisi WhatsApp dan "kembali ke atas"); bisa
@@ -1586,17 +1664,32 @@ kolom kategori kartu bobot, dipisah garis tipis.
     3 : 1 terhadap kedua latar. Saluran biru tebal-tipis menurut fungsi,
     pengaman ungu putus-putus, jembatan biru malam, D.I. hijau tipis, sorotan
     pilihan kuning padi.
-  - Panel kiri (desktop) atau lembar bawah (ponsel): cari nama/kode/D.I.
-    (mis. "sd blk 01", ruas saluran "sl sgr 02"), peta dasar (paling atas, permintaan user), centang
-    lapisan, kartu rincian dengan
-    ilustrasi, atribut, koordinat, petunjuk arah Google Maps, **lapor kondisi
-    ke MATUR** (pesan WhatsApp terisi nama bangunan dan koordinat), dan salin
-    tautan. Alamat bisa dibagikan: `/peta?lapisan=bendung,talang` dan
-    `/peta?pilih=<i>` (i = nomor urut fitur di berkas data; berubah bila data
-    diimpor ulang).
-  - Footer disembunyikan di /peta (`[data-halaman-peta]`), proxy melewatkan
-    `.geojson` dan seluruh `/data/` (sejak 27 November 2026, untuk `cari.json`),
-    `/peta` masuk `RUTE_PUBLIK`. `?cari=<kueri>` mengisi kotak cari peta.
+  - **Tata letak sejak 30 November 2026** (rujukan user: halaman "Peta
+    Wilayah Sungai" situs BWS Sumatera VI): /peta jadi halaman biasa,
+    `KepalaHalaman` (judul, deskripsi, jejak; navbar transparan di atasnya,
+    jadi `/peta` masuk `HALAMAN_HERO_GELAP`) lalu kartu peta membulat dan
+    kolom kanan berisi kartu **Lapisan** (sebelas lapisan, tombol
+    tampilkan/sembunyikan bangunan) dan **Legenda** (tiga warna titik + garis
+    dan area, ikut tema peta dasar), plus catatan sumber. Di atas peta: kotak
+    cari (kiri atas, hasilnya menurun di bawahnya) dan pilihan **Peta |
+    Satelit** (kanan atas, kapsul putih, pilihan aktif biru malam). Kontrol
+    MapLibre pindah ke kanan bawah. Kartu peta menempel (`lg:sticky top-24`,
+    tinggi `100dvh - 8.5rem`) saat kolom kanan digulir. Fitur terpilih: panel
+    "Rincian" di kiri atas peta (desktop, berhenti di atas baris atribusi) atau
+    lembar bawah (ponsel; kartu peta digulir ke puncak layar dulu saat memilih
+    dari hasil cari). Kartu rincian berisi ilustrasi, atribut, koordinat,
+    petunjuk arah Google Maps, **lapor kondisi ke MATUR** (pesan WhatsApp
+    terisi nama bangunan dan koordinat), dan salin tautan. Alamat bisa
+    dibagikan: `/peta?lapisan=bendung,talang` dan `/peta?pilih=<i>` (i = nomor
+    urut fitur di berkas data; berubah bila data diimpor ulang). Footer kini
+    tampil di /peta; dulu peta memenuhi layar dan footer disembunyikan.
+  - Komponennya satu (`PetaInteraktif`, prop `varian`), dipakai juga bagian
+    peta beranda (`varian="beranda"`, lihat "Keputusan desain" 30 November).
+    Gaya peta dasar, lapisan data, dan warna per tema ada di
+    `src/components/publik/peta/mesin-peta.ts`.
+  - Proxy melewatkan `.geojson` dan seluruh `/data/` (sejak 27 November 2026,
+    untuk `cari.json`), `/peta` masuk `RUTE_PUBLIK`. `?cari=<kueri>` mengisi
+    kotak cari peta.
 - **Sembilan ilustrasi bangunan baru** (24 November 2026, gaya datar
   isometrik): bendung, sadap & bagi, bangunan ukur, talang, terjunan,
   gorong-gorong, pelimpah & pembuang, jembatan, pengaman saluran. Dibuat

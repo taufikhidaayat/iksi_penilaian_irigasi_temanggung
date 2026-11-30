@@ -1,13 +1,10 @@
-import Link from "next/link";
-
-import { ChevronRight } from "lucide-react";
-
 import { ALBUM_GALERI } from "@/lib/publik/galeri";
 import { TAUTAN_GALERI } from "@/lib/publik/tautan";
 
 import { KorselGaleri } from "../galeri/korsel-galeri";
 import { LatarOrnamen } from "../latar-ornamen";
 import { JudulBagian } from "./judul-bagian";
+import { TautanLihatSemua } from "./tautan-lihat-semua";
 
 /** Album terbaru yang tampil di korsel beranda; selebihnya lewat "Lihat semua". */
 const JUMLAH_DI_BERANDA = 10;
@@ -42,20 +39,9 @@ export function GaleriKegiatan() {
           idJudul="judul-galeri"
           className="min-w-0 max-w-none"
         />
-        {/* Satu tombol utuh: seluruh kapsul (teks dan panah) berubah saat
-            disorot, bukan panahnya saja (permintaan user 28 November 2026). */}
-        <Link
-          href={TAUTAN_GALERI}
-          className="jt-muncul group inline-flex shrink-0 items-center gap-3 self-start rounded-full py-1.5 pl-5 pr-1.5 font-semibold text-[#ffd27a] ring-1 ring-[#ffd27a]/45 transition-colors duration-200 hover:bg-[#ffd27a] hover:text-jt-malam hover:ring-[#ffd27a] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd27a]/50 lg:self-end"
-        >
+        <TautanLihatSemua gelap href={TAUTAN_GALERI} className="jt-muncul shrink-0 self-start lg:self-end">
           Lihat semua
-          <span className="grid size-9 place-items-center rounded-full bg-[#ffd27a]/15 transition-colors duration-200 group-hover:bg-jt-malam group-hover:text-[#ffd27a]">
-            <ChevronRight
-              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
-              aria-hidden
-            />
-          </span>
-        </Link>
+        </TautanLihatSemua>
       </div>
 
       <KorselGaleri

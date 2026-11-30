@@ -4,14 +4,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { JenisAset } from "@/lib/supabase/types";
 
 /**
- * Angka ringkasan dan titik peta untuk beranda publik jagaTeman.
+ * Angka ringkasan untuk beranda publik jagaTeman. (Peta beranda sejak 30
+ * November 2026 memakai peta interaktif yang membaca public/data/peta/, bukan
+ * titik dari basis data.)
  *
  * Pengunjung beranda belum masuk, sedangkan RLS seluruh tabel hanya membuka
  * akses baca bagi pengguna yang sudah masuk. Karena itu data diambil di server
  * dengan klien service-role. Ini aman karena:
  *   - kuerinya tetap, tidak menerima masukan apa pun dari pengunjung;
- *   - yang sampai ke peramban hanya angka ringkasan dan koordinat bangunan,
- *     yang memang sudah terbuka di peta jagaTeman lama.
+ *   - yang sampai ke peramban hanya angka ringkasan.
  * Jangan menambah kolom rinci (nama petugas, nilai penilaian, catatan) ke
  * sini tanpa keputusan bahwa data itu boleh publik.
  *
@@ -33,25 +34,6 @@ export const JENIS_TITIK = [
 ] as const satisfies readonly JenisAset[];
 export type JenisTitik = (typeof JENIS_TITIK)[number];
 
-/**
- * Peta sebaran memakai tiga kelompok, bukan enam jenis. Pada peta titik,
- * warna mana pun bisa bersebelahan dengan warna mana pun, dan lebih dari tiga
- * warna tidak lagi bisa dibedakan dengan aman oleh pembaca buta warna.
- */
-export type KelompokTitik = "sadap" | "bendung" | "pelengkap";
-
-const KELOMPOK_JENIS: Record<JenisTitik, KelompokTitik> = {
-  bendung: "bendung",
-  sadap: "sadap",
-  saluran_pelimpah: "pelengkap",
-  terjunan: "pelengkap",
-  talang: "pelengkap",
-  gorong_gorong: "pelengkap",
-};
-
-/** Kotak kasar Kabupaten Temanggung. Titik di luarnya hampir pasti salah ketik koordinat. */
-const BATAS = { bujurMin: 109.8, bujurMaks: 110.5, lintangMin: -7.6, lintangMaks: -7.0 };
-
 export interface StatistikBeranda {
   jumlahDi: number;
   jumlahUpt: number;
@@ -61,12 +43,6 @@ export interface StatistikBeranda {
   /** Jumlah aset per jenis bangunan titik, dari register aset. */
   bangunan: Record<JenisTitik, number>;
   totalBangunan: number;
-}
-
-export interface TitikSebaran {
-  kelompok: KelompokTitik;
-  bujur: number;
-  lintang: number;
 }
 
 type Halaman<T> = (dari: number, sampai: number) => PromiseLike<{ data: T[] | null; error: unknown }>;
@@ -117,42 +93,4 @@ export async function ambilStatistikBeranda(): Promise<StatistikBeranda | null> 
     console.error("Statistik beranda gagal dimuat:", e);
     return null;
   }
-}
-
-/** Koordinat bangunan titik untuk peta sebaran. Bangunan tanpa koordinat dilewati. */
-export async function ambilTitikSebaran(): Promise<TitikSebaran[] | null> {
-  try {
-    const db = createAdminClient();
-    const baris = await ambilSemua((dari, sampai) =>
-      db
-        .from("aset")
-        .select("jenis, x:atribut->X, y:atribut->Y")
-        .in("jenis", [...JENIS_TITIK])
-        .order("id")
-        .range(dari, sampai),
-    );
-
-    const titik: TitikSebaran[] = [];
-    for (const r of baris as { jenis: string; x: unknown; y: unknown }[]) {
-      if (r.x == null || r.y == null) continue;
-      const bujur = Number(r.x);
-      const lintang = Number(r.y);
-      if (!Number.isFinite(bujur) || !Number.isFinite(lintang)) continue;
-      if (bujur < BATAS.bujurMin || bujur > BATAS.bujurMaks) continue;
-      if (lintang < BATAS.lintangMin || lintang > BATAS.lintangMaks) continue;
-      const kelompok = KELOMPOK_JENIS[r.jenis as JenisTitik];
-      if (kelompok) titik.push({ kelompok, bujur, lintang });
-    }
-    return titik;
-  } catch (e) {
-    console.error("Titik peta sebaran gagal dimuat:", e);
-    return null;
-  }
-}
-
-/** Jumlah titik per kelompok, untuk keterangan peta. */
-export function hitungPerKelompok(titik: TitikSebaran[]): Record<KelompokTitik, number> {
-  const n: Record<KelompokTitik, number> = { sadap: 0, bendung: 0, pelengkap: 0 };
-  for (const t of titik) n[t.kelompok]++;
-  return n;
 }

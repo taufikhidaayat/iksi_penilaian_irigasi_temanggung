@@ -1,26 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 
-import { Check, ChevronLeft, Copy, Link2, Map as IkonPeta, Navigation, Satellite, Search, X } from "lucide-react";
+import { Check, ChevronRight, Copy, Link2, Map as IkonPeta, Navigation, Satellite, Search, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
-import { bangunan, type KunciBangunan } from "@/lib/publik/bangunan";
+import { bangunan, type KunciBangunan, TAUTAN_PETA } from "@/lib/publik/bangunan";
 import {
   INFO_DATA,
   infoLapisan,
   type InfoLapisan,
+  KELOMPOK_LEGENDA,
+  KUNCI_TITIK,
   type KunciLapisan,
   type KunciTitik,
   LAPISAN_BANGUNAN,
   LAPISAN_JARINGAN,
+  WARNA_KELOMPOK,
 } from "@/lib/publik/lapisan-peta";
 import { NOMOR_MATUR } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
 import { ContohLapisan, PenandaTitik } from "./ikon-peta";
-import type { Dasar, FiturPeta, PropertiFitur } from "./jenis-peta";
+import type { Dasar, FiturPeta, PropertiFitur, Tema } from "./jenis-peta";
+import { WARNA_GARIS } from "./mesin-peta";
 
 const fmt = new Intl.NumberFormat("id-ID");
 const fmtDesimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
@@ -200,41 +205,185 @@ export function SimbolLapisan({ kunci, className }: { kunci: KunciLapisan; class
 }
 
 /* ------------------------------------------------------------------ */
+/* Kartu panel, peta dasar, legenda                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Kartu di samping peta, seperti kartu "LAPISAN" dan "LEGENDA" halaman Peta
+ * Wilayah Sungai yang dirujuk user (30 November 2026): judul huruf kapital
+ * berbilah aksen kuning emas logo PUPR (#ffcd00, pilihan user untuk aksen di
+ * samping biru). Datar bergaris tepi, tanpa bayangan (selera user untuk kartu
+ * putih di latar putih).
+ */
+export function KartuPanel({
+  judul,
+  idJudul,
+  tingkat = "h2",
+  aksi,
+  children,
+  className,
+}: {
+  judul: string;
+  idJudul: string;
+  /** "h3" di beranda, tempat judul bagiannya sudah h2. */
+  tingkat?: "h2" | "h3";
+  /** Tombol kecil di kanan judul (mis. "Tampilkan semua"). */
+  aksi?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const Judul = tingkat;
+  return (
+    <section aria-labelledby={idJudul} className={cn("rounded-3xl bg-white p-5 ring-1 ring-jt-malam/10", className)}>
+      <div className="flex items-center justify-between gap-3">
+        <Judul id={idJudul} className="flex items-center gap-2.5 text-[0.8rem] font-extrabold uppercase tracking-[0.16em] text-jt-tinta/85">
+          <span aria-hidden className="h-4.5 w-1 rounded-full bg-[#ffcd00]" />
+          {judul}
+        </Judul>
+        {aksi}
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Pilihan peta dasar "Peta | Satelit" di pojok kanan atas peta (rujukan user:
+ * kapsul putih dengan pilihan aktif berwarna gelap).
+ */
+export function TombolDasar({ dasar, onUbah, className }: { dasar: Dasar; onUbah: (d: Dasar) => void; className?: string }) {
+  const pilihan = [
+    { nilai: "peta" as const, label: "Peta", Ikon: IkonPeta },
+    { nilai: "satelit" as const, label: "Satelit", Ikon: Satellite },
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Peta dasar"
+      className={cn("flex gap-1 rounded-full bg-white p-1 shadow-[0_12px_30px_-12px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis", className)}
+    >
+      {pilihan.map(({ nilai, label, Ikon }) => {
+        const aktif = dasar === nilai;
+        return (
+          <button
+            key={nilai}
+            type="button"
+            role="radio"
+            aria-checked={aktif}
+            onClick={() => onUbah(nilai)}
+            className={cn(
+              "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt sm:px-4",
+              aktif ? "bg-jt-malam text-white shadow-sm" : "text-jt-tinta hover:bg-jt-salju",
+            )}
+          >
+            <Ikon className="size-4" aria-hidden />
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Contoh garis kecil di legenda, warnanya mengikuti peta dasar yang aktif. */
+function ContohGaris({ jenis, tema }: { jenis: "saluran" | "jembatan" | "pengaman" | "di"; tema: Tema }) {
+  const warna = WARNA_GARIS[jenis][tema];
+  const tepi = tema === "gelap" ? "#0a1f5c" : "#ffffff";
+  return (
+    <svg viewBox="0 0 36 18" className="h-4.5 w-9 shrink-0" aria-hidden>
+      {jenis === "di" ? (
+        <rect x="3" y="2.5" width="30" height="13" rx="3" fill="#22b573" fillOpacity="0.22" stroke={warna} strokeWidth="1.8" />
+      ) : jenis === "pengaman" ? (
+        <path d="M3 12c8-8 14 4 30-5" fill="none" stroke={warna} strokeWidth="3.2" strokeLinecap="round" strokeDasharray="4.5 3.5" />
+      ) : (
+        <>
+          <path d={jenis === "jembatan" ? "M4 13 32 5" : "M3 12c8-8 14 4 30-5"} fill="none" stroke={tepi} strokeWidth={jenis === "jembatan" ? 8 : 6} strokeLinecap="round" />
+          <path d={jenis === "jembatan" ? "M4 13 32 5" : "M3 12c8-8 14 4 30-5"} fill="none" stroke={warna} strokeWidth={jenis === "jembatan" ? 4.5 : 3.2} strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Legenda peta: tiga kelompok warna titik bangunan (lihat WARNA_KELOMPOK),
+ * lalu garis dan area. Warnanya ikut tema peta dasar (citra satelit memakai
+ * langkah palet yang lebih gelap). Latar contoh titik ikut gelap di mode
+ * satelit, supaya contohnya tampak seperti di petanya.
+ */
+export function Legenda({ tema }: { tema: Tema }) {
+  const latarContoh = tema === "gelap" ? "bg-[#33402c]" : "bg-[#f3efe9]";
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-xs font-bold text-jt-kabut">Titik bangunan</p>
+        <ul className="mt-2.5 space-y-3">
+          {KELOMPOK_LEGENDA.map((k) => (
+            <li key={k.kunci} className="flex items-start gap-3">
+              <span className={cn("grid h-7 w-9 shrink-0 place-items-center rounded-lg ring-1 ring-jt-garis", latarContoh)}>
+                <span
+                  className="size-3.5 rounded-full ring-2 ring-white shadow-[0_0_0_3px_rgba(12,26,61,0.35)]"
+                  style={{ backgroundColor: WARNA_KELOMPOK[k.kunci][tema] }}
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-snug text-jt-tinta">{k.label}</span>
+                {k.isi && <span className="block text-xs leading-snug text-jt-kabut">{k.isi}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-bold text-jt-kabut">Garis dan area</p>
+        <ul className="mt-2.5 space-y-2.5">
+          {(
+            [
+              ["saluran", "Saluran irigasi"],
+              ["jembatan", "Jembatan"],
+              ["pengaman", "Pengaman saluran"],
+              ["di", "Batas daerah irigasi"],
+            ] as const
+          ).map(([jenis, label]) => (
+            <li key={jenis} className="flex items-center gap-3">
+              <span className={cn("grid h-7 w-9 shrink-0 place-items-center rounded-lg ring-1 ring-jt-garis", latarContoh)}>
+                <ContohGaris jenis={jenis} tema={tema} />
+              </span>
+              <span className="text-sm font-semibold text-jt-tinta">{label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Daftar lapisan                                                      */
 /* ------------------------------------------------------------------ */
 
-export function DaftarLapisan({
-  aktif,
-  onUbah,
-  onSemuaBangunan,
-  dasar,
-  onUbahDasar,
-}: {
-  aktif: Set<KunciLapisan>;
-  onUbah: (kunci: KunciLapisan, nyala: boolean) => void;
-  onSemuaBangunan: (nyala: boolean) => void;
-  dasar: Dasar;
-  onUbahDasar: (d: Dasar) => void;
-}) {
+/** Tombol kecil "Tampilkan/Sembunyikan semua" bangunan, di kanan judul kartu Lapisan halaman /peta. */
+export function TombolSemuaBangunan({ aktif, onSemuaBangunan }: { aktif: Set<KunciLapisan>; onSemuaBangunan: (nyala: boolean) => void }) {
   const semuaNyala = LAPISAN_BANGUNAN.every((l) => aktif.has(l.kunci));
   return (
-    <div className="space-y-6">
-      {/* Peta dasar paling atas: pilihan yang paling sering diganti, jangan sampai harus digulir dulu. */}
-      <PilihDasar dasar={dasar} onUbah={onUbahDasar} />
+    <button
+      type="button"
+      onClick={() => onSemuaBangunan(!semuaNyala)}
+      className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-jt-kobalt hover:bg-jt-embun/70"
+    >
+      {semuaNyala ? "Sembunyikan bangunan" : "Tampilkan bangunan"}
+    </button>
+  );
+}
 
+/** Daftar lengkap sebelas lapisan (halaman /peta). */
+export function DaftarLapisan({ aktif, onUbah }: { aktif: Set<KunciLapisan>; onUbah: (kunci: KunciLapisan, nyala: boolean) => void }) {
+  return (
+    <div className="-mx-2 space-y-5">
       <section aria-labelledby="judul-lapisan-bangunan">
-        <div className="flex items-center justify-between px-2">
-          <h2 id="judul-lapisan-bangunan" className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-jt-kabut">
-            Bangunan irigasi
-          </h2>
-          <button
-            type="button"
-            onClick={() => onSemuaBangunan(!semuaNyala)}
-            className="rounded-full px-2.5 py-1 text-xs font-semibold text-jt-kobalt hover:bg-jt-embun/70"
-          >
-            {semuaNyala ? "Sembunyikan semua" : "Tampilkan semua"}
-          </button>
-        </div>
+        <h3 id="judul-lapisan-bangunan" className="px-2 text-xs font-bold text-jt-kabut">
+          Bangunan irigasi
+        </h3>
         <ul className="mt-1.5 space-y-0.5">
           {LAPISAN_BANGUNAN.map((l) => (
             <BarisLapisan key={l.kunci} lapisan={l} nyala={aktif.has(l.kunci)} onUbah={onUbah} />
@@ -243,18 +392,28 @@ export function DaftarLapisan({
       </section>
 
       <section aria-labelledby="judul-lapisan-jaringan">
-        <h2 id="judul-lapisan-jaringan" className="px-2 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-jt-kabut">
+        <h3 id="judul-lapisan-jaringan" className="px-2 text-xs font-bold text-jt-kabut">
           Jaringan dan wilayah
-        </h2>
+        </h3>
         <ul className="mt-1.5 space-y-0.5">
           {LAPISAN_JARINGAN.map((l) => (
             <BarisLapisan key={l.kunci} lapisan={l} nyala={aktif.has(l.kunci)} onUbah={onUbah} />
           ))}
         </ul>
       </section>
-
-      <CatatanSumber />
     </div>
+  );
+}
+
+/** Kotak centang bergaya jagaTeman; input aslinya sr-only di dalam label `relative` pemakainya. */
+function KotakCentang() {
+  return (
+    <span
+      aria-hidden
+      className="grid size-5 shrink-0 place-items-center rounded-md bg-white text-white ring-1 ring-jt-garis transition-colors peer-checked:bg-jt-kobalt peer-checked:ring-jt-kobalt peer-focus-visible:ring-2 peer-focus-visible:ring-jt-kobalt peer-focus-visible:ring-offset-2"
+    >
+      <Check className="size-3.5" strokeWidth={3} />
+    </span>
   );
 }
 
@@ -267,22 +426,12 @@ function BarisLapisan({ lapisan: l, nyala, onUbah }: { lapisan: InfoLapisan; nya
     <li>
       {/* `relative` wajib: kotak centang sr-only (position: absolute) harus
           menempel di barisnya sendiri. Tanpa itu kotaknya diletakkan relatif
-          terhadap panel di posisi daftar yang BELUM digulir, dan saat diklik
-          (fokus pindah ke kotak itu) browser menggulir seluruh panel supaya
-          kotak itu terlihat: isi panel naik dan bagian bawahnya putih kosong. */}
+          terhadap wadah bergulir terdekat di posisi yang BELUM digulir, dan
+          saat diklik (fokus pindah ke kotak itu) browser menggulir wadahnya
+          supaya kotak itu terlihat. */}
       <label className="group relative flex cursor-pointer items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-jt-salju">
-        <input
-          type="checkbox"
-          checked={nyala}
-          onChange={(e) => onUbah(l.kunci, e.target.checked)}
-          className="peer sr-only"
-        />
-        <span
-          aria-hidden
-          className="grid size-5 shrink-0 place-items-center rounded-md bg-white text-white ring-1 ring-jt-garis transition-colors peer-checked:bg-jt-kobalt peer-checked:ring-jt-kobalt peer-focus-visible:ring-2 peer-focus-visible:ring-jt-kobalt peer-focus-visible:ring-offset-2"
-        >
-          <Check className="size-3.5" strokeWidth={3} />
-        </span>
+        <input type="checkbox" checked={nyala} onChange={(e) => onUbah(l.kunci, e.target.checked)} className="peer sr-only" />
+        <KotakCentang />
         {l.gambar ? (
           <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(80%_80%_at_50%_100%,#ddebff,#f7f9fd)] ring-1 ring-jt-garis">
             <Image src={l.gambar} alt="" fill sizes="44px" loading="eager" className="object-contain p-0.5" />
@@ -303,42 +452,120 @@ function BarisLapisan({ lapisan: l, nyala, onUbah }: { lapisan: InfoLapisan; nya
   );
 }
 
-export function PilihDasar({ dasar, onUbah }: { dasar: Dasar; onUbah: (d: Dasar) => void }) {
-  const pilihan = [
-    { nilai: "peta" as const, label: "Peta jalan", Ikon: IkonPeta },
-    { nilai: "satelit" as const, label: "Satelit", Ikon: Satellite },
-  ];
+const JUMLAH_BANGUNAN = LAPISAN_BANGUNAN.reduce((n, l) => n + l.jumlah, 0);
+const info = (k: KunciLapisan) => [...LAPISAN_BANGUNAN, ...LAPISAN_JARINGAN].find((l) => l.kunci === k)!;
+
+/**
+ * Tiga kelompok lapisan untuk peta beranda (user, 30 November 2026: tombol di
+ * bagian peta beranda "terlalu banyak"). Sebelas lapisan lengkapnya tetap di
+ * halaman /peta.
+ */
+const GRUP_RINGKAS: { kunci: string; nama: string; keterangan: string; lapisan: KunciLapisan[]; gambar: string }[] = [
+  {
+    kunci: "bangunan",
+    nama: "Bangunan irigasi",
+    keterangan: `${fmt.format(JUMLAH_BANGUNAN)} bangunan, ${LAPISAN_BANGUNAN.length} jenis`,
+    lapisan: KUNCI_TITIK,
+    gambar: info("bendung").gambar!,
+  },
+  {
+    kunci: "jaringan",
+    nama: "Saluran dan jembatan",
+    keterangan: `${fmt.format(info("saluran").jumlah)} ruas saluran`,
+    lapisan: ["saluran", "jembatan", "pengaman"],
+    gambar: info("saluran").gambar!,
+  },
+  {
+    kunci: "wilayah",
+    nama: "Batas daerah irigasi",
+    keterangan: `${fmt.format(info("daerah-irigasi").jumlah)} D.I. · ${fmt.format(INFO_DATA.luasDiHa)} ha`,
+    lapisan: ["daerah-irigasi"],
+    gambar: "",
+  },
+];
+
+export function DaftarLapisanRingkas({
+  aktif,
+  onUbahBanyak,
+}: {
+  aktif: Set<KunciLapisan>;
+  onUbahBanyak: (kunci: KunciLapisan[], nyala: boolean) => void;
+}) {
   return (
-    <section aria-labelledby="judul-peta-dasar">
-      <h2 id="judul-peta-dasar" className="px-2 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-jt-kabut">
-        Peta dasar
-      </h2>
-      <div role="radiogroup" aria-labelledby="judul-peta-dasar" className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-jt-salju p-1 ring-1 ring-jt-garis">
-        {pilihan.map(({ nilai, label, Ikon }) => (
-          <button
-            key={nilai}
-            type="button"
-            role="radio"
-            aria-checked={dasar === nilai}
-            onClick={() => onUbah(nilai)}
-            className={cn(
-              "flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-              dasar === nilai ? "bg-white text-jt-kobalt shadow-sm ring-1 ring-jt-garis" : "text-jt-kabut hover:text-jt-tinta",
-            )}
-          >
-            <Ikon className="size-4" aria-hidden />
-            {label}
-          </button>
-        ))}
-      </div>
-    </section>
+    <ul className="-mx-2 space-y-0.5">
+      {GRUP_RINGKAS.map((g) => {
+        const nyala = g.lapisan.every((k) => aktif.has(k));
+        return (
+          <li key={g.kunci}>
+            <label className="group relative flex cursor-pointer items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-jt-salju">
+              <input type="checkbox" checked={nyala} onChange={(e) => onUbahBanyak(g.lapisan, e.target.checked)} className="peer sr-only" />
+              <KotakCentang />
+              {g.gambar ? (
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(80%_80%_at_50%_100%,#ddebff,#f7f9fd)] ring-1 ring-jt-garis">
+                  <Image src={g.gambar} alt="" fill sizes="44px" className="object-contain p-0.5" />
+                </span>
+              ) : (
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-jt-salju ring-1 ring-jt-garis">
+                  <ContohLapisan kunci="daerah-irigasi" className="size-8" />
+                </span>
+              )}
+              <span className={cn("min-w-0 flex-1 transition-opacity", !nyala && "opacity-55")}>
+                <span className="block text-sm font-semibold text-jt-tinta">{g.nama}</span>
+                <span className="block text-xs text-jt-kabut">{g.keterangan}</span>
+              </span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function CatatanSumber() {
+/* ------------------------------------------------------------------ */
+/* Kartu fitur terpilih di peta beranda                                */
+/* ------------------------------------------------------------------ */
+
+/** Kartu ringkas fitur yang diklik di peta beranda, dengan tautan ke rinciannya di /peta. */
+export function KartuSingkat({ fitur, onTutup, className }: { fitur: FiturPeta; onTutup: () => void; className?: string }) {
+  const p = fitur.properti;
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-2xl bg-white p-3.5 shadow-[0_20px_44px_-18px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis",
+        className,
+      )}
+    >
+      <SimbolLapisan kunci={p.l} className="mt-0.5 size-9 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-semibold text-jt-kabut">
+          {subjudulFitur(p)}
+          {p.di && p.l !== "daerah-irigasi" ? ` · ${p.di}` : ""}
+        </p>
+        <p className="mt-0.5 font-bold leading-snug text-jt-tinta">{judulFitur(p)}</p>
+        <Link
+          href={`${TAUTAN_PETA}?pilih=${p.i}`}
+          className="group mt-2 inline-flex items-center gap-1 text-sm font-bold text-jt-kobalt transition-colors hover:text-jt-kobalt-tua"
+        >
+          Lihat rincian di peta lengkap
+          <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
+      </div>
+      <button
+        type="button"
+        onClick={onTutup}
+        aria-label="Tutup"
+        className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-jt-kabut transition-colors hover:bg-jt-salju hover:text-jt-tinta"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+export function CatatanSumber({ className }: { className?: string }) {
   const tanggal = new Date(`${INFO_DATA.diimpor}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
   return (
-    <p className="rounded-2xl bg-jt-salju px-4 py-3 text-xs leading-relaxed text-jt-kabut ring-1 ring-jt-garis">
+    <p className={cn("rounded-2xl bg-jt-salju px-4 py-3 text-xs leading-relaxed text-jt-kabut ring-1 ring-jt-garis", className)}>
       Sumber data: berkas GIS Bidang Sumber Daya Air DPUPR Kabupaten Temanggung, diperbarui {tanggal}. Ada data yang
       keliru? Kabari kami lewat{" "}
       <a href={`https://wa.me/${NOMOR_MATUR}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-jt-kobalt underline-offset-2 hover:underline">
@@ -354,7 +581,11 @@ function CatatanSumber() {
 /* Kartu rincian                                                       */
 /* ------------------------------------------------------------------ */
 
-export function KartuRincian({ fitur, onKembali, idJudul }: { fitur: FiturPeta; onKembali: () => void; idJudul: string }) {
+/**
+ * Rincian fitur terpilih (halaman /peta): panel di atas peta di layar lebar,
+ * lembar bawah di ponsel. Tombol tutupnya milik wadah masing-masing.
+ */
+export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: string }) {
   const p = fitur.properti;
   const info = infoLapisan(p.l);
   const judul = judulFitur(p);
@@ -380,15 +611,6 @@ export function KartuRincian({ fitur, onKembali, idJudul }: { fitur: FiturPeta; 
 
   return (
     <article aria-labelledby={idJudul}>
-      <button
-        type="button"
-        onClick={onKembali}
-        className="mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-jt-kobalt hover:bg-jt-embun/70"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Semua lapisan
-      </button>
-
       {gambar && (
         <div className="relative mb-4 h-36 overflow-hidden rounded-2xl bg-[radial-gradient(75%_85%_at_50%_100%,#ddebff_0%,#f7f9fd_60%,#ffffff_100%)] ring-1 ring-jt-garis">
           <Image
@@ -493,7 +715,8 @@ function TombolSalinTautan({ i }: { i: number }) {
           /* Abaikan: tautan tetap ada di bilah alamat. */
         }
       }}
-      className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-jt-tinta ring-1 ring-jt-garis transition-colors hover:bg-jt-salju"
+      // Tetap putih saat disorot, cuma garis tepinya menebal (tombol putih tidak berubah warna, user 30 November 2026).
+      className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-jt-tinta ring-1 ring-jt-garis transition-shadow hover:ring-2 hover:ring-jt-malam/20"
     >
       {tersalin ? <Check className="size-4 text-jt-daun" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
       {tersalin ? "Tersalin" : "Salin tautan"}
