@@ -21,9 +21,9 @@ export const metadata: Metadata = {
 };
 
 const ANGKA = [
-  { nilai: KOMPONEN_IKSI.length, label: "komponen penilaian" },
-  { nilai: JUMLAH_INDIKATOR_IKSI, label: "indikator tiap daerah irigasi" },
-  { nilai: KATEGORI_IKSI.length, label: "kategori kinerja" },
+  { nilai: KOMPONEN_IKSI.length, label: "Komponen Penilaian" },
+  { nilai: JUMLAH_INDIKATOR_IKSI, label: "Indikator Tiap Daerah Irigasi" },
+  { nilai: KATEGORI_IKSI.length, label: "Kategori Kinerja" },
 ];
 
 /**
@@ -60,7 +60,7 @@ export default function HalamanIksi() {
           <div className="lg:col-span-7">
             <JudulBagian
               label="Indeks Kinerja Sistem Irigasi"
-              judul="Apa itu IKSI?"
+              judul="Apa Itu IKSI?"
               idJudul="judul-apa-itu-iksi"
               className="max-w-none"
             />
@@ -125,8 +125,8 @@ export default function HalamanIksi() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <JudulBagian
             tengah
-            label="Alur penilaian"
-            judul="Dari lapangan sampai rekap kabupaten"
+            label="Alur Penilaian"
+            judul="Dari Lapangan sampai Rekap Kabupaten"
             deskripsi="Empat langkah yang dilalui setiap penilaian, lalu bobot komponen dan kategori yang menentukan nilainya."
             // Lebih gelap dari jt-kabut bawaan: abu-abu itu turun di bawah
             // 4,5 : 1 begitu latarnya mulai hijau.

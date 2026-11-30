@@ -341,7 +341,7 @@ function Bagikan({ album }: { album: AlbumGaleri }) {
       <button
         type="button"
         onClick={salin}
-        title="Salin tautan"
+        title="Salin Tautan"
         className={cn(
           kelasBulat,
           "ring-1",
@@ -357,7 +357,7 @@ function Bagikan({ album }: { album: AlbumGaleri }) {
         <button
           type="button"
           onClick={() => navigator.share({ title: teks, url }).catch(() => {})}
-          title="Bagikan lewat aplikasi lain"
+          title="Bagikan lewat Aplikasi Lain"
           className={cn(kelasBulat, "bg-jt-salju text-jt-kabut ring-1 ring-jt-garis hover:bg-jt-embun hover:text-jt-kobalt")}
         >
           <Share2 className="size-4" aria-hidden />

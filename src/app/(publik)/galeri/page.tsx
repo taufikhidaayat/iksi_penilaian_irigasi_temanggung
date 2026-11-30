@@ -23,8 +23,8 @@ export default function HalamanGaleri() {
   return (
     <>
       <KepalaHalaman
-        judul="Galeri kegiatan"
-        jejak={[{ label: "Informasi Publik" }, { label: "Galeri kegiatan" }]}
+        judul="Galeri Kegiatan"
+        jejak={[{ label: "Informasi Publik" }, { label: "Galeri Kegiatan" }]}
         idJudul="judul-halaman-galeri"
       />
 

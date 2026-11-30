@@ -8,6 +8,7 @@ import { Check, ChevronRight, Copy, Link2, Map as IkonPeta, Navigation, Satellit
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { bangunan, type KunciBangunan, TAUTAN_PETA } from "@/lib/publik/bangunan";
+import { judulKata } from "@/lib/publik/huruf";
 import {
   INFO_DATA,
   infoLapisan,
@@ -38,13 +39,13 @@ const nilaiRincian = (p: PropertiFitur, label: string) => p.d?.find(([l]) => l =
 
 /** Judul fitur: Nama Bang dari Dinas; kalau kosong, nomenklaturnya. Tidak pernah dikarang. */
 export function judulFitur(p: PropertiFitur) {
-  return p.n ?? nilaiRincian(p, "Nomenklatur") ?? "Tanpa nama";
+  return p.n ?? nilaiRincian(p, "Nomenklatur") ?? "Tanpa Nama";
 }
 
 export function subjudulFitur(p: PropertiFitur) {
   const nama = infoLapisan(p.l).nama;
-  if (p.l === "saluran") return p.f && p.f !== "lainnya" ? `Saluran ${p.f}` : "Saluran irigasi";
-  return p.s && p.s.toLowerCase() !== nama.toLowerCase() ? `${nama} · ${p.s}` : nama;
+  if (p.l === "saluran") return p.f && p.f !== "lainnya" ? `Saluran ${judulKata(p.f)}` : nama;
+  return p.s && p.s.toLowerCase() !== nama.toLowerCase() ? `${nama} · ${judulKata(p.s)}` : nama;
 }
 
 /** Titik wakil sebuah geometri: titiknya sendiri, titik tengah garis, atau tengah kotak batas area. */
@@ -316,7 +317,7 @@ export function Legenda({ tema }: { tema: Tema }) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-bold text-jt-kabut">Titik bangunan</p>
+        <p className="text-xs font-bold text-jt-kabut">Titik Bangunan</p>
         <ul className="mt-2.5 space-y-3">
           {KELOMPOK_LEGENDA.map((k) => (
             <li key={k.kunci} className="flex items-start gap-3">
@@ -335,14 +336,14 @@ export function Legenda({ tema }: { tema: Tema }) {
         </ul>
       </div>
       <div>
-        <p className="text-xs font-bold text-jt-kabut">Garis dan area</p>
+        <p className="text-xs font-bold text-jt-kabut">Garis dan Area</p>
         <ul className="mt-2.5 space-y-2.5">
           {(
             [
-              ["saluran", "Saluran irigasi"],
+              ["saluran", "Saluran Irigasi"],
               ["jembatan", "Jembatan"],
-              ["pengaman", "Pengaman saluran"],
-              ["di", "Batas daerah irigasi"],
+              ["pengaman", "Pengaman Saluran"],
+              ["di", "Batas Daerah Irigasi"],
             ] as const
           ).map(([jenis, label]) => (
             <li key={jenis} className="flex items-center gap-3">
@@ -371,7 +372,7 @@ export function TombolSemuaBangunan({ aktif, onSemuaBangunan }: { aktif: Set<Kun
       onClick={() => onSemuaBangunan(!semuaNyala)}
       className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-jt-kobalt hover:bg-jt-embun/70"
     >
-      {semuaNyala ? "Sembunyikan bangunan" : "Tampilkan bangunan"}
+      {semuaNyala ? "Sembunyikan Bangunan" : "Tampilkan Bangunan"}
     </button>
   );
 }
@@ -382,7 +383,7 @@ export function DaftarLapisan({ aktif, onUbah }: { aktif: Set<KunciLapisan>; onU
     <div className="-mx-2 space-y-5">
       <section aria-labelledby="judul-lapisan-bangunan">
         <h3 id="judul-lapisan-bangunan" className="px-2 text-xs font-bold text-jt-kabut">
-          Bangunan irigasi
+          Bangunan Irigasi
         </h3>
         <ul className="mt-1.5 space-y-0.5">
           {LAPISAN_BANGUNAN.map((l) => (
@@ -393,7 +394,7 @@ export function DaftarLapisan({ aktif, onUbah }: { aktif: Set<KunciLapisan>; onU
 
       <section aria-labelledby="judul-lapisan-jaringan">
         <h3 id="judul-lapisan-jaringan" className="px-2 text-xs font-bold text-jt-kabut">
-          Jaringan dan wilayah
+          Jaringan dan Wilayah
         </h3>
         <ul className="mt-1.5 space-y-0.5">
           {LAPISAN_JARINGAN.map((l) => (
@@ -463,21 +464,21 @@ const info = (k: KunciLapisan) => [...LAPISAN_BANGUNAN, ...LAPISAN_JARINGAN].fin
 const GRUP_RINGKAS: { kunci: string; nama: string; keterangan: string; lapisan: KunciLapisan[]; gambar: string }[] = [
   {
     kunci: "bangunan",
-    nama: "Bangunan irigasi",
+    nama: "Bangunan Irigasi",
     keterangan: `${fmt.format(JUMLAH_BANGUNAN)} bangunan, ${LAPISAN_BANGUNAN.length} jenis`,
     lapisan: KUNCI_TITIK,
     gambar: info("bendung").gambar!,
   },
   {
     kunci: "jaringan",
-    nama: "Saluran dan jembatan",
+    nama: "Saluran dan Jembatan",
     keterangan: `${fmt.format(info("saluran").jumlah)} ruas saluran`,
     lapisan: ["saluran", "jembatan", "pengaman"],
     gambar: info("saluran").gambar!,
   },
   {
     kunci: "wilayah",
-    nama: "Batas daerah irigasi",
+    nama: "Batas Daerah Irigasi",
     keterangan: `${fmt.format(info("daerah-irigasi").jumlah)} D.I. · ${fmt.format(INFO_DATA.luasDiHa)} ha`,
     lapisan: ["daerah-irigasi"],
     gambar: "",
@@ -546,7 +547,7 @@ export function KartuSingkat({ fitur, onTutup, className }: { fitur: FiturPeta; 
           href={`${TAUTAN_PETA}?pilih=${p.i}`}
           className="group mt-2 inline-flex items-center gap-1 text-sm font-bold text-jt-kobalt transition-colors hover:text-jt-kobalt-tua"
         >
-          Lihat rincian di peta lengkap
+          Lihat Rincian di Peta Interaktif
           <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
       </div>
@@ -594,18 +595,19 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
   const gambar = info.gambar ? bangunan(p.l as KunciBangunan).gambar.src : null;
 
   const baris: [string, string][] = [];
-  if (p.di && p.l !== "daerah-irigasi") baris.push(["Daerah irigasi", p.di]);
+  if (p.di && p.l !== "daerah-irigasi") baris.push(["Daerah Irigasi", p.di]);
   if (p.l === "daerah-irigasi") {
-    if (p.luas) baris.push(["Luas baku", `${fmtDesimal.format(p.luas)} ha`]);
+    if (p.luas) baris.push(["Luas Baku", `${fmtDesimal.format(p.luas)} ha`]);
     if (p.kode) baris.push(["Kode D.I.", p.kode]);
     if (p.kepmen) baris.push(["Nomor Kepmen", p.kepmen]);
   }
   // Panjang dari berkas Dinas (ruas saluran) lebih tepat daripada hitungan garis yang sudah disederhanakan.
   if (info.geometri === "garis" && !nilaiRincian(p, "Panjang")) {
     const m = panjangGaris(fitur.geometri);
-    baris.push(["Panjang (dari peta)", m >= 1000 ? `± ${fmtDesimal.format(m / 1000)} km` : `± ${fmt.format(Math.round(m))} m`]);
+    baris.push(["Panjang (dari Peta)", m >= 1000 ? `± ${fmtDesimal.format(m / 1000)} km` : `± ${fmt.format(Math.round(m))} m`]);
   }
-  baris.push(...(p.d ?? []));
+  // Label dari berkas GIS ("Lebar mercu") ditampilkan berhuruf kapital di awal kata; nilainya apa adanya.
+  baris.push(...(p.d ?? []).map(([label, nilai]): [string, string] => [judulKata(label), nilai]));
 
   const pesanMatur = `Halo MATUR Bidang SDA Temanggung, saya ingin melaporkan kondisi ${info.nama.toLowerCase()} ${judul}${p.di && p.l !== "daerah-irigasi" ? ` (${p.di})` : ""} di titik ${koordinat}. Keterangan: `;
 
@@ -640,7 +642,7 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
           </div>
         ))}
         <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
-          <dt className="shrink-0 text-jt-kabut">{info.geometri === "titik" ? "Koordinat" : "Titik tengah"}</dt>
+          <dt className="shrink-0 text-jt-kabut">{info.geometri === "titik" ? "Koordinat" : "Titik Tengah"}</dt>
           <dd className="flex items-center gap-1.5 font-semibold tabular-nums text-jt-tinta">
             {koordinat}
             <TombolSalin teks={koordinat} label="Salin koordinat" />
@@ -656,7 +658,7 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
           className="inline-flex items-center justify-center gap-2 rounded-full bg-jt-kobalt px-5 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-12px_rgba(30,80,230,0.7)] transition-colors hover:bg-jt-kobalt-tua"
         >
           <Navigation className="size-4" aria-hidden />
-          Petunjuk arah ke sini
+          Petunjuk Arah ke Sini
           <span className="sr-only"> (Google Maps, membuka tab baru)</span>
         </a>
         <div className="grid grid-cols-2 gap-2">
@@ -667,7 +669,7 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
             className="inline-flex items-center justify-center gap-2 rounded-full bg-jt-wa px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-jt-wa-tua"
           >
             <FaWhatsapp className="size-4" aria-hidden />
-            Lapor kondisi
+            Lapor Kondisi
             <span className="sr-only"> lewat WhatsApp MATUR (membuka tab baru)</span>
           </a>
           <TombolSalinTautan i={p.i} />
@@ -719,7 +721,7 @@ function TombolSalinTautan({ i }: { i: number }) {
       className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-jt-tinta ring-1 ring-jt-garis transition-shadow hover:ring-2 hover:ring-jt-malam/20"
     >
       {tersalin ? <Check className="size-4 text-jt-daun" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
-      {tersalin ? "Tersalin" : "Salin tautan"}
+      {tersalin ? "Tersalin" : "Salin Tautan"}
     </button>
   );
 }

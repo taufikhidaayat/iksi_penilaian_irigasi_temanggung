@@ -4,7 +4,7 @@ import { KepalaHalaman } from "@/components/publik/kepala-halaman";
 import { PetaInteraktif } from "@/components/publik/peta/peta-interaktif";
 
 export const metadata: Metadata = {
-  title: { absolute: "Peta Irigasi · jagaTeman Kabupaten Temanggung" },
+  title: { absolute: "Peta Interaktif · jagaTeman Kabupaten Temanggung" },
   description:
     "Peta interaktif jaringan irigasi Kabupaten Temanggung: bendung, sadap dan bagi, bangunan ukur, talang, terjunan, gorong-gorong, pelimpah, jembatan, pengaman saluran, saluran irigasi, dan batas daerah irigasi.",
 };
@@ -27,9 +27,9 @@ export default async function HalamanPeta({ searchParams }: PageProps<"/peta">) 
   return (
     <>
       <KepalaHalaman
-        judul="Peta Irigasi"
+        judul="Peta Interaktif"
         deskripsi="Peta interaktif jaringan irigasi Kabupaten Temanggung. Klik bangunan, saluran, atau daerah irigasi untuk melihat rinciannya."
-        jejak={[{ label: "Peta Irigasi" }]}
+        jejak={[{ label: "Peta Irigasi" }, { label: "Peta Interaktif" }]}
         idJudul="judul-halaman-peta"
       />
       <div className="px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">

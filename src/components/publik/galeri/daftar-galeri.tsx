@@ -161,7 +161,7 @@ export function DaftarGaleri() {
       ) : (
         <div className="mt-6 rounded-3xl bg-jt-salju px-6 py-14 text-center ring-1 ring-jt-garis">
           <SearchX className="mx-auto size-10 text-jt-kabut" aria-hidden />
-          <p className="mt-4 text-lg font-bold text-jt-tinta">Kegiatan tidak ditemukan</p>
+          <p className="mt-4 text-lg font-bold text-jt-tinta">Kegiatan Tidak Ditemukan</p>
           <p className="mt-1 text-jt-kabut">Coba kata lain, atau tampilkan semua kategori.</p>
           <button
             type="button"

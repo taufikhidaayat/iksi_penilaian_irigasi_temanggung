@@ -48,18 +48,20 @@ const BINGKAI_LOGO = "grid size-24 place-items-center rounded-3xl bg-white ring-
  */
 export function InformasiPublik() {
   return (
-    <section id="informasi" aria-labelledby="judul-informasi" className="scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-32">
+    // Jarak atas 16 px lebih besar dari bagian lain: kartu melayang di bawah
+    // logo bagian Tentang menjorok 32 px keluar dari kolomnya.
+    <section id="informasi" aria-labelledby="judul-informasi" className="scroll-mt-20 px-4 pt-20 sm:px-6 sm:pt-24 lg:px-8 lg:pt-28">
       <div className="mx-auto max-w-7xl">
         <JudulBagian
-          label="Informasi publik"
-          judul="Dokumen yang bisa dibuka siapa saja"
+          label="Informasi Publik"
+          judul="Dokumen yang Bisa Dibuka Siapa Saja"
           deskripsi="Dokumen operasi dan pemeliharaan serta peraturan irigasi Kabupaten Temanggung."
           idJudul="judul-informasi"
           // Sedikit lebih lebar dari bawaan (max-w-2xl) supaya kata "saja" tidak turun sendirian.
           className="max-w-3xl"
         />
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2">
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
           <a
             href={DOKUMEN_OP}
             target="_blank"
@@ -70,7 +72,7 @@ export function InformasiPublik() {
             <span className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-18px_rgba(0,0,0,0.55)] ring-white/40`}>
               <Image src={logoPupr} alt="" data-a11y-tetap className="h-16 w-auto sm:h-20" />
             </span>
-            <h3 className="mt-6 text-2xl font-bold">O & P irigasi</h3>
+            <h3 className="mt-6 text-2xl font-bold">O & P Irigasi</h3>
             <p className="mt-1 font-semibold text-jt-padi">Operasi dan Pemeliharaan</p>
             <p className="mt-3 max-w-md flex-1 text-white/75">
               Dokumen tentang cara air irigasi diatur dan dibagi (operasi), serta cara saluran dan bangunannya dirawat
@@ -103,8 +105,8 @@ export function InformasiPublik() {
                 className="h-18 w-auto sm:h-21"
               />
             </span>
-            <h3 className="mt-6 text-2xl font-bold text-jt-tinta">Peraturan irigasi</h3>
-            <p className="mt-1 font-semibold text-jt-kobalt">Dasar hukum</p>
+            <h3 className="mt-6 text-2xl font-bold text-jt-tinta">Peraturan Irigasi</h3>
+            <p className="mt-1 font-semibold text-jt-kobalt">Dasar Hukum</p>
             <p className="mt-3 max-w-md flex-1 text-jt-kabut">
               Kumpulan peraturan dan regulasi yang menjadi acuan pengelolaan irigasi.
             </p>

@@ -38,7 +38,8 @@ import tokohMatur from "../../../../public/img/jagateman/ilustrasi/tokoh-matur.w
  */
 export function AjakanMatur() {
   return (
-    <section aria-labelledby="judul-matur" className="px-4 pt-24 sm:px-6 lg:px-8 lg:pt-44">
+    // lg: jarak atas lebih besar karena kepala tokoh menjulang ±70 px di atas kartu.
+    <section aria-labelledby="judul-matur" className="px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pt-36">
       <div className="jt-muncul relative isolate mx-auto max-w-7xl">
         {/* Latar kartu: gradasi terang ke biru kobalt (di bawah lg: atas ke bawah). */}
         <div
@@ -61,7 +62,7 @@ export function AjakanMatur() {
               id="judul-matur"
               className="mt-4 text-[1.7rem] font-extrabold leading-[1.15] tracking-[-0.015em] text-jt-malam sm:text-[2rem] lg:text-[1.9rem] xl:text-[2.15rem]"
             >
-              Ada pertanyaan atau laporan seputar irigasi?
+              Ada Pertanyaan atau Laporan seputar Irigasi?
             </h2>
             <p className="mt-3 text-base leading-relaxed text-jt-tinta/75 sm:text-[1.05rem]">
               Sampaikan lewat MATUR, layanan WhatsApp Bidang Sumber Daya Air Dinas PUPR Kabupaten Temanggung.

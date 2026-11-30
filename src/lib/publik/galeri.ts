@@ -112,13 +112,13 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "penilaian-iksi",
-    judul: "Pelaksanaan penilaian Indeks Kinerja Sistem Irigasi (IKSI)",
+    judul: "Pelaksanaan Penilaian Indeks Kinerja Sistem Irigasi (IKSI)",
     kategori: "penilaian",
     foto: [{ gambar: penilaianIksi, alt: "Tim penilai meninjau bangunan irigasi di antara rimbunan bambu" }],
   },
   {
     slug: "pemantauan-kementerian-pu-di-aji-jaya",
-    judul: "Pemantauan Kementerian PU di saluran irigasi D.I. Aji Jaya",
+    judul: "Pemantauan Kementerian PU di Saluran Irigasi D.I. Aji Jaya",
     kategori: "pemantauan",
     lokasi: "D.I. Aji Jaya",
     foto: [
@@ -130,7 +130,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "gotong-royong-perbaikan-saluran",
-    judul: "Gotong-royong perbaikan saluran irigasi",
+    judul: "Gotong-Royong Perbaikan Saluran Irigasi",
     kategori: "pemeliharaan",
     foto: [
       { gambar: gotongRoyongPerbaikanSaluran1, alt: "Warga bergotong-royong mengangkut material perbaikan saluran" },
@@ -140,7 +140,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "pemberdayaan-p3a",
-    judul: "Pemberdayaan kelompok Petani Pemakai Air (P3A)",
+    judul: "Pemberdayaan Kelompok Petani Pemakai Air (P3A)",
     kategori: "kelembagaan",
     foto: [
       { gambar: pemberdayaanP3a1, alt: "Pertemuan kelompok P3A di aula, peserta duduk mengelilingi meja" },
@@ -149,7 +149,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "lomba-pengelolaan-irigasi-jateng",
-    judul: "Penilaian lomba pengelolaan irigasi tingkat Provinsi Jawa Tengah",
+    judul: "Penilaian Lomba Pengelolaan Irigasi Tingkat Provinsi Jawa Tengah",
     kategori: "penilaian",
     foto: [
       {
@@ -160,7 +160,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "pemeliharaan-saluran",
-    judul: "Pemeliharaan saluran irigasi",
+    judul: "Pemeliharaan Saluran Irigasi",
     kategori: "pemeliharaan",
     foto: [
       { gambar: pemeliharaanSaluran1, alt: "Petugas membersihkan dasar saluran irigasi" },
@@ -177,7 +177,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "penelusuran-jaringan-gp3a",
-    judul: "Penelusuran jaringan irigasi bersama GP3A",
+    judul: "Penelusuran Jaringan Irigasi bersama GP3A",
     kategori: "pemantauan",
     foto: [
       {
@@ -189,7 +189,7 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "gotong-royong-pemeliharaan-saluran",
-    judul: "Gotong-royong pemeliharaan saluran irigasi",
+    judul: "Gotong-Royong Pemeliharaan Saluran Irigasi",
     kategori: "pemeliharaan",
     foto: [
       {
@@ -202,20 +202,20 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "penanganan-darurat-di-depok",
-    judul: "Penanganan darurat saluran irigasi D.I. Depok",
+    judul: "Penanganan Darurat Saluran Irigasi D.I. Depok",
     kategori: "pemeliharaan",
     lokasi: "D.I. Depok",
     foto: [{ gambar: penangananDaruratDiDepok, alt: "Perancah bambu penahan tebing pada penanganan darurat saluran" }],
   },
   {
     slug: "pengecekan-pintu-penguras-bendung",
-    judul: "Pengecekan laporan kerusakan pintu penguras bendung",
+    judul: "Pengecekan Laporan Kerusakan Pintu Penguras Bendung",
     kategori: "pemantauan",
     foto: [{ gambar: pengecekanPintuPengurasBendung, alt: "Petugas memeriksa pintu penguras bendung yang dilaporkan rusak" }],
   },
   {
     slug: "operasi-pemeliharaan-saluran",
-    judul: "Operasi dan pemeliharaan saluran irigasi",
+    judul: "Operasi dan Pemeliharaan Saluran Irigasi",
     kategori: "pemeliharaan",
     foto: [
       { gambar: operasiPemeliharaanSaluran1, alt: "Pengerjaan dinding beton saluran irigasi" },
@@ -224,43 +224,43 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "pemeliharaan-pintu-air",
-    judul: "Pemeliharaan pintu air",
+    judul: "Pemeliharaan Pintu Air",
     kategori: "pemeliharaan",
     foto: [{ gambar: pemeliharaanPintuAir, alt: "Petugas memutar roda pintu air berwarna biru" }],
   },
   {
     slug: "pemantauan-pintu-irigasi",
-    judul: "Pemantauan kondisi pintu irigasi",
+    judul: "Pemantauan Kondisi Pintu Irigasi",
     kategori: "pemantauan",
     foto: [{ gambar: pemantauanPintuIrigasi, alt: "Pintu air irigasi berwarna biru pada saluran di tepi jalan tanah" }],
   },
   {
     slug: "pemantauan-saluran",
-    judul: "Pemantauan saluran irigasi",
+    judul: "Pemantauan Saluran Irigasi",
     kategori: "pemantauan",
     foto: [{ gambar: pemantauanSaluran, alt: "Petugas memantau saluran irigasi di tepi sawah yang baru ditanami" }],
   },
   {
     slug: "identifikasi-kebocoran-saluran",
-    judul: "Identifikasi kebocoran saluran",
+    judul: "Identifikasi Kebocoran Saluran",
     kategori: "pemantauan",
     foto: [{ gambar: identifikasiKebocoranSaluran, alt: "Petugas memeriksa dinding saluran yang bocor" }],
   },
   {
     slug: "survei-pengelolaan-aset",
-    judul: "Survei pengelolaan aset irigasi",
+    judul: "Survei Pengelolaan Aset Irigasi",
     kategori: "penilaian",
     foto: [{ gambar: surveiPengelolaanAset, alt: "Petugas memeriksa pintu air di tepi kolam tampungan saluran" }],
   },
   {
     slug: "survei-saluran-putus",
-    judul: "Survei saluran irigasi putus",
+    judul: "Survei Saluran Irigasi Putus",
     kategori: "pemantauan",
     foto: [{ gambar: surveiSaluranPutus, alt: "Petugas meninjau lokasi saluran putus yang dialiri pipa sementara" }],
   },
   {
     slug: "survei-saluran",
-    judul: "Survei saluran irigasi",
+    judul: "Survei Saluran Irigasi",
     kategori: "pemantauan",
     foto: [{ gambar: surveiSaluran, alt: "Petugas menyusuri saluran irigasi di bawah pepohonan" }],
   },
@@ -273,34 +273,34 @@ export const ALBUM_GALERI: readonly AlbumGaleri[] = [
   },
   {
     slug: "saluran-precast-di-semiling",
-    judul: "Saluran beton precast D.I. Semiling",
+    judul: "Saluran Beton Precast D.I. Semiling",
     kategori: "jaringan",
     lokasi: "D.I. Semiling",
     foto: [{ gambar: saluranPrecastDiSemiling, alt: "Saluran beton precast melintasi ladang di D.I. Semiling" }],
   },
   {
     slug: "saluran-precast-di-kalimandang",
-    judul: "Saluran beton precast D.I. Kalimandang",
+    judul: "Saluran Beton Precast D.I. Kalimandang",
     kategori: "jaringan",
     lokasi: "D.I. Kalimandang",
     foto: [{ gambar: saluranPrecastDiKalimandang, alt: "Saluran beton precast di antara rimbunan pohon, D.I. Kalimandang" }],
   },
   {
     slug: "saluran-di-sinongko",
-    judul: "Saluran irigasi D.I. Sinongko",
+    judul: "Saluran Irigasi D.I. Sinongko",
     kategori: "jaringan",
     lokasi: "D.I. Sinongko",
     foto: [{ gambar: saluranDiSinongko, alt: "Saluran irigasi berdinding pasangan batu di D.I. Sinongko" }],
   },
   {
     slug: "saluran-gendong",
-    judul: "Saluran irigasi Gendong",
+    judul: "Saluran Irigasi Gendong",
     kategori: "jaringan",
     foto: [{ gambar: saluranGendong, alt: "Saluran irigasi Gendong yang lurus di antara lahan", posisi: "50% 60%" }],
   },
   {
     slug: "saluran-tanah",
-    judul: "Saluran irigasi tanah",
+    judul: "Saluran Irigasi Tanah",
     kategori: "jaringan",
     foto: [{ gambar: saluranTanah, alt: "Saluran irigasi tanah di tepi sawah padi yang menguning" }],
   },

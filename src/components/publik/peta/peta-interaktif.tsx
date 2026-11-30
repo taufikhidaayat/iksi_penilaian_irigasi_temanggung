@@ -439,7 +439,7 @@ export function PetaInteraktif({
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-jt-kobalt px-3.5 py-1.5 text-white hover:bg-jt-kobalt-tua"
                     >
                       <RotateCw className="size-3.5" aria-hidden />
-                      Coba lagi
+                      Coba Lagi
                     </button>
                   </>
                 )}

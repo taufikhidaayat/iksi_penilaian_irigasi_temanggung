@@ -32,7 +32,7 @@ export const NAMA_KONTRAS: Record<LevelKontras, string> = { 0: "Normal", 1: "Tin
 
 /** 0 normal, 1 rendah, 2 tanpa warna (abu-abu), 3 tinggi. */
 export type LevelSaturasi = 0 | 1 | 2 | 3;
-export const NAMA_SATURASI: Record<LevelSaturasi, string> = { 0: "Normal", 1: "Rendah", 2: "Tanpa warna", 3: "Tinggi" };
+export const NAMA_SATURASI: Record<LevelSaturasi, string> = { 0: "Normal", 1: "Rendah", 2: "Tanpa Warna", 3: "Tinggi" };
 
 export interface PrefAksesibilitas {
   teks: LevelTeks;

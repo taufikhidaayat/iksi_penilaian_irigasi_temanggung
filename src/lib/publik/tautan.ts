@@ -104,16 +104,20 @@ export const MENU_PUBLIK: GrupMenu[] = [
     gambar: gambarMenu("peta-irigasi"),
     bagian: [
       {
-        judul: "Peta interaktif",
+        // Item pertama bernama "Peta Interaktif", sama dengan nama bagian peta
+        // di beranda dan judul halaman /peta (user, 30 November 2026: dulu
+        // "Peta irigasi lengkap", tidak konsisten dengan yang dilihat
+        // pengunjung di beranda). Judul kelompoknya jadi "Peta Utama".
+        judul: "Peta Utama",
         item: [
           {
-            label: "Peta irigasi lengkap",
+            label: "Peta Interaktif",
             href: TAUTAN_PETA,
             deskripsi: "Semua bangunan, saluran, dan batas daerah irigasi dalam satu peta.",
             ikon: "peta",
           },
           {
-            label: "Daerah irigasi",
+            label: "Daerah Irigasi",
             href: tautanPeta("daerah-irigasi"),
             deskripsi: `Batas ${fmt.format(indeks.lapisan["daerah-irigasi"].jumlah)} daerah irigasi se-kabupaten.`,
             ikon: "wilayah",
@@ -121,7 +125,7 @@ export const MENU_PUBLIK: GrupMenu[] = [
         ],
       },
       {
-        judul: "Peta per jenis bangunan",
+        judul: "Peta per Jenis Bangunan",
         item: BANGUNAN.map((b) => ({
           label: b.nama,
           href: b.peta,
@@ -163,7 +167,7 @@ export const MENU_PUBLIK: GrupMenu[] = [
       {
         item: [
           {
-            label: "Galeri kegiatan",
+            label: "Galeri Kegiatan",
             href: TAUTAN_GALERI,
             deskripsi: "Foto kegiatan pengelolaan irigasi di lapangan.",
             ikon: "galeri",

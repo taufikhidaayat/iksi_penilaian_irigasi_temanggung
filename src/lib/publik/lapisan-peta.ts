@@ -68,7 +68,7 @@ export const LAPISAN_JARINGAN: InfoLapisan[] = [
   },
   {
     kunci: "jembatan",
-    nama: "Jembatan",
+    nama: bangunan("jembatan").nama,
     geometri: "garis",
     jumlah: L.jembatan.jumlah,
     satuan: "jembatan",
@@ -76,13 +76,13 @@ export const LAPISAN_JARINGAN: InfoLapisan[] = [
   },
   {
     kunci: "pengaman",
-    nama: "Pengaman saluran",
+    nama: bangunan("pengaman").nama,
     geometri: "garis",
     jumlah: L.pengaman.jumlah,
     satuan: "ruas",
     gambar: bangunan("pengaman").gambar.src,
   },
-  { kunci: "daerah-irigasi", nama: "Daerah irigasi", geometri: "area", jumlah: L["daerah-irigasi"].jumlah, satuan: "D.I." },
+  { kunci: "daerah-irigasi", nama: "Daerah Irigasi", geometri: "area", jumlah: L["daerah-irigasi"].jumlah, satuan: "D.I." },
 ];
 
 export const SEMUA_LAPISAN: InfoLapisan[] = [...LAPISAN_BANGUNAN, ...LAPISAN_JARINGAN];
@@ -97,7 +97,7 @@ const awalKapital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const KELOMPOK_LEGENDA: { kunci: KelompokWarna; label: string; isi?: string }[] = [
   { kunci: "bendung", label: bangunan("bendung").nama },
   { kunci: "sadap", label: bangunan("sadap").nama },
-  { kunci: "pelengkap", label: "Bangunan pelengkap", isi: awalKapital(daftarKata(namaKelompok("pelengkap"))) },
+  { kunci: "pelengkap", label: "Bangunan Pelengkap", isi: awalKapital(daftarKata(namaKelompok("pelengkap"))) },
 ];
 
 export function infoLapisan(kunci: KunciLapisan): InfoLapisan {

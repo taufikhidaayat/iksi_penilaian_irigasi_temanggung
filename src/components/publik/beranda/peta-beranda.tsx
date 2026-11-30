@@ -16,17 +16,17 @@ import { TautanLihatSemua } from "./tautan-lihat-semua";
  */
 export function PetaBeranda() {
   return (
-    <section id="peta" aria-labelledby="judul-peta" className="scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+    <section id="peta" aria-labelledby="judul-peta" className="scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pt-24">
       <div className="mx-auto max-w-7xl">
         <JudulBagian
           tengah
-          label="Peta interaktif"
-          judul="Jelajahi jaringan irigasi Temanggung"
+          label="Peta Interaktif"
+          judul="Jelajahi Jaringan Irigasi Temanggung"
           deskripsi="Bangunan, saluran, dan batas daerah irigasi dari berkas GIS Dinas dalam satu peta. Cari atau klik di peta untuk melihat namanya."
           idJudul="judul-peta"
         />
         <div className="mt-8 flex justify-end lg:mt-6">
-          <TautanLihatSemua href={TAUTAN_PETA}>Buka peta lengkap</TautanLihatSemua>
+          <TautanLihatSemua href={TAUTAN_PETA}>Buka Peta Interaktif</TautanLihatSemua>
         </div>
         <div className="jt-muncul mt-4">
           <PetaInteraktif varian="beranda" />

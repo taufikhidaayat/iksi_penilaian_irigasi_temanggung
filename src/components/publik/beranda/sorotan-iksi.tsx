@@ -34,13 +34,13 @@ import { JudulBagian } from "./judul-bagian";
 export function SorotanIksi() {
   const fmt = new Intl.NumberFormat("id-ID");
   const angka = [
-    { nilai: KOMPONEN_IKSI.length, label: "komponen" },
-    { nilai: JUMLAH_INDIKATOR_IKSI, label: "indikator" },
-    { nilai: KATEGORI_IKSI.length, label: "kategori kinerja" },
+    { nilai: KOMPONEN_IKSI.length, label: "Komponen" },
+    { nilai: JUMLAH_INDIKATOR_IKSI, label: "Indikator" },
+    { nilai: KATEGORI_IKSI.length, label: "Kategori Kinerja" },
   ];
 
   return (
-    <section id="iksi" aria-labelledby="judul-sorotan-iksi" className="scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+    <section id="iksi" aria-labelledby="judul-sorotan-iksi" className="scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pt-24">
       <div className="jt-muncul relative isolate mx-auto max-w-7xl overflow-hidden rounded-4xl bg-[linear-gradient(115deg,#0a4f33_0%,#0d6a43_42%,#12804f_72%,#169a5d_100%)] text-white shadow-[0_40px_80px_-40px_rgba(10,79,51,0.7)]">
         <div aria-hidden className="jt-kontur absolute inset-0 -z-10 opacity-10" />
         <div aria-hidden className="absolute -right-24 -top-28 -z-10 size-96 rounded-full bg-[#3fd38f]/25 blur-3xl" />
@@ -50,8 +50,8 @@ export function SorotanIksi() {
           <div className="lg:col-span-7">
             <JudulBagian
               gelap
-              label="Penilaian kinerja (IKSI)"
-              judul="Seberapa baik jaringan irigasi bekerja?"
+              label="Penilaian Kinerja (IKSI)"
+              judul="Seberapa Baik Jaringan Irigasi Bekerja?"
               deskripsi="Setiap daerah irigasi dinilai UPT Regional tiap triwulan dengan Indeks Kinerja Sistem Irigasi (IKSI), mengikuti Permen PUPR Nomor 12/PRT/M/2015."
               idJudul="judul-sorotan-iksi"
               kelasDeskripsi="text-base sm:text-lg"
@@ -75,7 +75,7 @@ export function SorotanIksi() {
               href={TAUTAN_IKSI}
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#0d6a43] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-12px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd27a]"
             >
-              Pelajari penilaian IKSI
+              Pelajari Penilaian IKSI
               <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
           </div>

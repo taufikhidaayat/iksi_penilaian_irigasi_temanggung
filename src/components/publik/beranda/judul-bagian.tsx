@@ -20,8 +20,10 @@ import tugu from "../../../../public/img/jagateman/ikon/tugu.webp";
  * MATUR yang keluar dari kartunya.
  *
  * Ukuran: kapsul 32 px, medali 46 px dengan bingkai emas 2,5 px dan cincin
- * pemisah 5 px, jadi medali menyembul 12 px di atas dan bawah kapsul; `my-3`
- * memesan ruang itu. Medali bergeser 4 px keluar dari tepi kiri kapsul.
+ * pemisah 5 px, jadi medali menyembul 12 px di atas dan bawah kapsul. `mb-3`
+ * memesan ruang di bawah (sebelum judul); di atas medali cukup menumpang ke
+ * jarak atas bagian (user, 30 November 2026: jarak antarbagian "terlalu
+ * lebar"). Medali bergeser 4 px keluar dari tepi kiri kapsul.
  * Di latar gelap kapsulnya sama (penanda bagian seragam di seluruh situs),
  * hanya cincin pemisahnya tembus pandang, bukan putih.
  *
@@ -39,7 +41,7 @@ export function LencanaBagian({
   return (
     <p
       className={cn(
-        "relative my-3 inline-flex h-8 items-center rounded-full pl-13 pr-4.5 text-[0.8rem] font-extrabold uppercase leading-none tracking-[0.14em] text-jt-malam",
+        "relative mb-3 inline-flex h-8 items-center rounded-full pl-13 pr-4.5 text-[0.8rem] font-extrabold uppercase leading-none tracking-[0.14em] text-jt-malam",
         "bg-[linear-gradient(90deg,#ffe9a0_0%,#fff6d8_55%,#fffbec_100%)] shadow-[inset_0_0_0_1px_rgba(245,172,0,0.45),0_10px_22px_-14px_rgba(200,132,0,0.75)]",
         className,
       )}

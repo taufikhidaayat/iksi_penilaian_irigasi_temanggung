@@ -7,15 +7,15 @@ import { LOGO } from "@/lib/publik/logo";
 import { JudulBagian } from "./judul-bagian";
 
 const LAYANAN = [
-  "Peta geospasial jaringan irigasi",
-  "Register aset bangunan irigasi",
-  "Dokumen O & P dan peraturan irigasi",
-  "Penilaian kinerja (IKSI) tiap triwulan",
+  "Peta Geospasial Jaringan Irigasi",
+  "Register Aset Bangunan Irigasi",
+  "Dokumen O & P dan Peraturan Irigasi",
+  "Penilaian Kinerja (IKSI) Tiap Triwulan",
 ];
 
 export function Tentang() {
   return (
-    <section id="tentang" aria-labelledby="judul-tentang" className="scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+    <section id="tentang" aria-labelledby="judul-tentang" className="scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pt-24">
       <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2 lg:gap-16">
         <div className="jt-muncul relative">
           {/* Logo tegak di kartu putih (permintaan user, 29 November 2026, pengganti
@@ -61,7 +61,7 @@ export function Tentang() {
         </div>
 
         <div>
-          <JudulBagian label="Tentang kami" judul="jagaTeman, Jaringan Irigasi Temanggung" idJudul="judul-tentang" />
+          <JudulBagian label="Tentang Kami" judul="jagaTeman, Jaringan Irigasi Temanggung" idJudul="judul-tentang" />
           <div className="jt-muncul mt-6 space-y-4 text-lg leading-relaxed text-jt-kabut">
             <p>
               jagaTeman adalah portal informasi jaringan irigasi Kabupaten Temanggung yang dikelola Bidang Sumber Daya

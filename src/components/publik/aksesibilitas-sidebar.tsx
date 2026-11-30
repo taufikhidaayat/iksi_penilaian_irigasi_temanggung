@@ -81,32 +81,32 @@ interface Profil {
  * mematikan pengaturan miliknya saja.
  */
 const PROFIL: Profil[] = [
-  { nama: "Gangguan motorik", ikon: Hand, atur: { kursor: true, fokus: true, teks: 1 } },
-  { nama: "Netra total", ikon: EyeOff, atur: { suara: true, fokus: true, diam: true } },
-  { nama: "Buta warna", ikon: Palette, atur: { kontras: 1, saturasi: 3, tautan: true } },
+  { nama: "Gangguan Motorik", ikon: Hand, atur: { kursor: true, fokus: true, teks: 1 } },
+  { nama: "Netra Total", ikon: EyeOff, atur: { suara: true, fokus: true, diam: true } },
+  { nama: "Buta Warna", ikon: Palette, atur: { kontras: 1, saturasi: 3, tautan: true } },
   { nama: "Disleksia", ikon: BookOpenText, atur: { disleksia: true, baris: 2, spasi: 2, rata: "kiri" } },
   {
-    nama: "Gangguan penglihatan",
+    nama: "Gangguan Penglihatan",
     ikon: Glasses,
     atur: { teks: 2, kontras: 1, kursor: true, tautan: true, tebal: true },
   },
-  { nama: "Kognitif & pembelajaran", ikon: Brain, atur: { baris: 1, spasi: 1, tautan: true, panduan: true } },
-  { nama: "Kejang & epilepsi", ikon: ZapOff, atur: { diam: true, saturasi: 1 } },
+  { nama: "Kognitif & Pembelajaran", ikon: Brain, atur: { baris: 1, spasi: 1, tautan: true, panduan: true } },
+  { nama: "Kejang & Epilepsi", ikon: ZapOff, atur: { diam: true, saturasi: 1 } },
   { nama: "ADHD", ikon: Crosshair, atur: { panduan: true, diam: true, saturasi: 1 } },
 ];
 
 type KunciSaklar = "tebal" | "tautan" | "disleksia" | "tanpaGambar" | "kursor" | "panduan" | "fokus" | "suara" | "diam";
 
 const SAKLAR: Record<KunciSaklar, { label: string; ket: string; ikon: Ikon }> = {
-  suara: { label: "Mode suara", ket: "Bacakan teks yang disorot kursor atau difokus keyboard", ikon: AudioLines },
-  diam: { label: "Hentikan animasi", ket: "Slider, ombak, dan gerakan lain berhenti", ikon: CirclePause },
-  tebal: { label: "Pertebal huruf", ket: "", ikon: Bold },
-  disleksia: { label: "Huruf ramah disleksia", ket: "", ikon: Type },
-  panduan: { label: "Panduan baca", ket: "", ikon: ScanLine },
-  tautan: { label: "Sorot tautan", ket: "", ikon: Link2 },
-  fokus: { label: "Sorot fokus", ket: "", ikon: Focus },
-  kursor: { label: "Kursor besar", ket: "", ikon: MousePointer2 },
-  tanpaGambar: { label: "Sembunyikan gambar", ket: "", ikon: ImageOff },
+  suara: { label: "Mode Suara", ket: "Bacakan teks yang disorot kursor atau difokus keyboard", ikon: AudioLines },
+  diam: { label: "Hentikan Animasi", ket: "Slider, ombak, dan gerakan lain berhenti", ikon: CirclePause },
+  tebal: { label: "Pertebal Huruf", ket: "", ikon: Bold },
+  disleksia: { label: "Huruf Ramah Disleksia", ket: "", ikon: Type },
+  panduan: { label: "Panduan Baca", ket: "", ikon: ScanLine },
+  tautan: { label: "Sorot Tautan", ket: "", ikon: Link2 },
+  fokus: { label: "Sorot Fokus", ket: "", ikon: Focus },
+  kursor: { label: "Kursor Besar", ket: "", ikon: MousePointer2 },
+  tanpaGambar: { label: "Sembunyikan Gambar", ket: "", ikon: ImageOff },
 };
 
 const LEVEL_TEKS: LevelTeks[] = [-1, 0, 1, 2, 3];
@@ -122,10 +122,10 @@ const PILIHAN_RATA: { nilai: Rata; teks: string; ikon: Ikon }[] = [
 ];
 
 const PILIHAN_POSISI: { kunci: PosisiPreset; nama: string }[] = [
-  { kunci: "kiri-atas", nama: "Kiri atas" },
-  { kunci: "kanan-atas", nama: "Kanan atas" },
-  { kunci: "kiri-bawah", nama: "Kiri bawah" },
-  { kunci: "kanan-bawah", nama: "Kanan bawah" },
+  { kunci: "kiri-atas", nama: "Kiri Atas" },
+  { kunci: "kanan-atas", nama: "Kanan Atas" },
+  { kunci: "kiri-bawah", nama: "Kiri Bawah" },
+  { kunci: "kanan-bawah", nama: "Kanan Bawah" },
 ];
 
 /**
@@ -234,7 +234,7 @@ export function SidebarAksesibilitas({
               </span>
               <div>
                 <h2 id="judul-aksesibilitas" className="text-xl font-extrabold">
-                  Menu aksesibilitas
+                  Menu Aksesibilitas
                 </h2>
                 <p className="mt-0.5 text-xs text-white/80">
                   Pintasan <Tombol>Alt</Tombol> + <Tombol>A</Tombol>
@@ -270,7 +270,7 @@ export function SidebarAksesibilitas({
             <BarisSaklar kunci="diam" pref={pref} onAlih={alih} />
           </div>
 
-          <JudulBagian>Profil disabilitas</JudulBagian>
+          <JudulBagian>Profil Disabilitas</JudulBagian>
           <div className="grid grid-cols-2 gap-2">
             {PROFIL.map((p) => {
               const aktif = profilAktif(p);
@@ -303,7 +303,7 @@ export function SidebarAksesibilitas({
 
           <JudulBagian>Teks</JudulBagian>
           <div className="space-y-2.5">
-            <KartuPengatur ikon={Type} judul="Ukuran teks" nilai={`${SKALA_TEKS[pref.teks]}%`}>
+            <KartuPengatur ikon={Type} judul="Ukuran Teks" nilai={`${SKALA_TEKS[pref.teks]}%`}>
               <Stepper
                 indeks={idxTeks}
                 jumlah={LEVEL_TEKS.length}
@@ -314,7 +314,7 @@ export function SidebarAksesibilitas({
                 onUbah={(i) => ubahPref({ teks: LEVEL_TEKS[i] })}
               />
             </KartuPengatur>
-            <KartuPengatur ikon={UnfoldVertical} judul="Tinggi baris" nilai={NAMA_BARIS[pref.baris]}>
+            <KartuPengatur ikon={UnfoldVertical} judul="Tinggi Baris" nilai={NAMA_BARIS[pref.baris]}>
               <Stepper
                 indeks={LEVEL_BARIS.indexOf(pref.baris)}
                 jumlah={LEVEL_BARIS.length}
@@ -325,9 +325,9 @@ export function SidebarAksesibilitas({
                 onUbah={(i) => ubahPref({ baris: LEVEL_BARIS[i] })}
               />
             </KartuPengatur>
-            <KartuPengatur ikon={UnfoldHorizontal} judul="Spasi teks" nilai={NAMA_SPASI[pref.spasi]}>
+            <KartuPengatur ikon={UnfoldHorizontal} judul="Spasi Teks" nilai={NAMA_SPASI[pref.spasi]}>
               <Segmen
-                label="Spasi teks"
+                label="Spasi Teks"
                 pilihan={LEVEL_SPASI.map((l) => ({ nilai: l, teks: NAMA_SPASI[l] }))}
                 nilai={pref.spasi}
                 onPilih={(spasi) => ubahPref({ spasi })}
@@ -335,11 +335,11 @@ export function SidebarAksesibilitas({
             </KartuPengatur>
             <KartuPengatur
               ikon={AlignLeft}
-              judul="Rata tulisan"
+              judul="Rata Tulisan"
               nilai={PILIHAN_RATA.find((p) => p.nilai === pref.rata)?.teks ?? ""}
             >
               <Segmen
-                label="Rata tulisan"
+                label="Rata Tulisan"
                 pilihan={PILIHAN_RATA}
                 nilai={pref.rata}
                 onPilih={(rata) => ubahPref({ rata })}
@@ -384,7 +384,7 @@ export function SidebarAksesibilitas({
             <UbinSaklar kunci="kursor" pref={pref} onAlih={alih} />
           </div>
 
-          <JudulBagian>Posisi tombol aksesibilitas</JudulBagian>
+          <JudulBagian>Posisi Tombol Aksesibilitas</JudulBagian>
           <div role="group" aria-label="Posisi tombol aksesibilitas" className="grid grid-cols-2 gap-2">
             {PILIHAN_POSISI.map((p) => {
               const aktif = posisiAktif === p.kunci;
@@ -433,7 +433,7 @@ export function SidebarAksesibilitas({
             className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-jt-kobalt px-5 py-3 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(30,80,230,0.8)] transition-colors hover:bg-jt-kobalt-tua"
           >
             <RotateCcw className="size-4" aria-hidden />
-            Atur ulang semua pengaturan
+            Atur Ulang Semua Pengaturan
           </button>
         </footer>
       </div>

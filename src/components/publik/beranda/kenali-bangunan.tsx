@@ -17,6 +17,12 @@ import { JudulBagian } from "./judul-bagian";
  * ombak hero, supaya jarak dari ombak ke judul tidak terlalu renggang; kelas
  * `relative` membuat section ini digambar di atas hero (yang juga relative),
  * jadi judulnya tidak tertutup ombak.
+ *
+ * Angkanya (30 November 2026, user: jarak antarbagian "terlalu lebar"):
+ * lapis putih ombak hero padat mulai 109/200 tinggi wadahnya, yaitu 58, 73,
+ * dan 87 px di atas dasar hero (wadah 128/160/192 px). Kapsul lencana mulai
+ * 32, 44, dan 48 px di atas dasar hero, jadi puncak medali (12 px di atas
+ * kapsul) tetap 14 sampai 27 px di bawah lembah ombak terdalam.
  */
 export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean }) {
   const fmt = new Intl.NumberFormat("id-ID");
@@ -27,19 +33,19 @@ export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean 
       aria-labelledby="judul-bangunan"
       className={cn(
         "relative scroll-mt-20 px-4 sm:px-6 lg:px-8",
-        diBawahHero ? "-mt-6 pt-4 sm:-mt-8 lg:pt-6" : "pt-24 lg:pt-28",
+        diBawahHero ? "-mt-10 pt-2 sm:-mt-14 sm:pt-3 lg:pt-2" : "pt-16 sm:pt-20 lg:pt-24",
       )}
     >
       <div className="mx-auto max-w-7xl">
         <JudulBagian
           tengah
-          label="Kenali bangunan irigasi"
-          judul="Bangunan yang mengantar air sampai ke sawah"
+          label="Kenali Bangunan Irigasi"
+          judul="Bangunan yang Mengantar Air sampai ke Sawah"
           deskripsi="Dari bendung di sungai sampai pintu sadap di petak sawah, tiap bangunan punya tugasnya sendiri."
           idJudul="judul-bangunan"
         />
 
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {BANGUNAN.map((b, i) => (
             <li
               key={b.kunci}
@@ -70,7 +76,7 @@ export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean 
                     href={b.peta}
                     className="mt-5 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-jt-kobalt transition-colors after:absolute after:inset-0 after:rounded-3xl hover:text-jt-kobalt-tua"
                   >
-                    Lihat di peta
+                    Lihat di Peta
                     <span className="sr-only"> {b.nama.toLowerCase()}</span>
                     <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
                   </Link>

@@ -19,16 +19,16 @@ import { TautanJangkar } from "./tautan-jangkar";
 
 const JELAJAHI = [
   { label: "Beranda", href: TAUTAN_BERANDA },
-  { label: "Peta irigasi", href: TAUTAN_PETA },
-  { label: "Galeri kegiatan", href: TAUTAN_GALERI },
-  { label: "Kenali bangunan irigasi", href: `${TAUTAN_BERANDA}#bangunan` },
+  { label: "Peta Interaktif", href: TAUTAN_PETA },
+  { label: "Galeri Kegiatan", href: TAUTAN_GALERI },
+  { label: "Kenali Bangunan Irigasi", href: `${TAUTAN_BERANDA}#bangunan` },
   { label: "Penilaian IKSI", href: TAUTAN_IKSI },
-  { label: "Tentang kami", href: `${TAUTAN_BERANDA}#tentang` },
+  { label: "Tentang Kami", href: `${TAUTAN_BERANDA}#tentang` },
 ];
 
 const INFORMASI = [
   { label: "O & P Irigasi", href: DOKUMEN_OP },
-  { label: "Peraturan irigasi", href: DOKUMEN_PERATURAN },
+  { label: "Peraturan Irigasi", href: DOKUMEN_PERATURAN },
 ];
 
 /**
@@ -84,7 +84,7 @@ export function FooterPublik() {
           </nav>
 
           <nav aria-label="Informasi publik" className="lg:col-span-3">
-            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Informasi publik</h2>
+            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Informasi Publik</h2>
             <ul className="mt-5 space-y-3">
               {INFORMASI.map((t) => (
                 <li key={t.href}>
@@ -107,7 +107,7 @@ export function FooterPublik() {
           </nav>
 
           <div className="sm:col-span-2 lg:col-span-3">
-            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Hubungi kami</h2>
+            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Hubungi Kami</h2>
             <div className="mt-5 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
                 <span className="grid size-11 place-items-center rounded-xl bg-jt-wa text-white">
@@ -125,7 +125,7 @@ export function FooterPublik() {
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-jt-wa px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-jt-wa-tua"
               >
                 <FaWhatsapp className="size-4" aria-hidden />
-                Chat sekarang
+                Chat Sekarang
                 <span className="sr-only"> (membuka WhatsApp di tab baru)</span>
               </a>
             </div>

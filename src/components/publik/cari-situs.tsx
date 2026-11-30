@@ -65,14 +65,14 @@ const HALAMAN: Halaman[] = [
       ),
     ),
   ),
-  halaman("Kenali bangunan irigasi", "Beranda", "/#bangunan", { Ikon: Building2 }, "fungsi jenis bangunan"),
-  halaman("Peta interaktif", "Beranda", "/#peta", { Ikon: MapPinned }, "sebaran bangunan peta titik"),
+  halaman("Kenali Bangunan Irigasi", "Beranda", "/#bangunan", { Ikon: Building2 }, "fungsi jenis bangunan"),
+  halaman("Peta di Beranda", "Beranda", "/#peta", { Ikon: MapPinned }, "peta interaktif sebaran bangunan titik"),
   // Halaman /iksi sudah masuk lewat menu Layanan; entri ini untuk penilai yang
   // mencari "masuk" atau "login". Kata kunci tersembunyi tetap memuat "petugas"
   // supaya pencarian lama tetap kena, tetapi teks tampilnya tanpa kata itu
   // (user, 29 November 2026).
-  halaman("Mulai menilai IKSI", "Layanan · aplikasi Penilaian IKSI", TAUTAN_MASUK_IKSI, { Ikon: IKON_MENU.iksi }, "masuk login akun petugas penilai upt administrator aplikasi"),
-  halaman("Tentang kami", "Beranda", "/#tentang", { Ikon: Info }, "bidang sumber daya air dinas pupr"),
+  halaman("Mulai Menilai IKSI", "Layanan · Aplikasi Penilaian IKSI", TAUTAN_MASUK_IKSI, { Ikon: IKON_MENU.iksi }, "masuk login akun petugas penilai upt administrator aplikasi"),
+  halaman("Tentang Kami", "Beranda", "/#tentang", { Ikon: Info }, "bidang sumber daya air dinas pupr"),
   // Album galeri: membuka /galeri dengan modal album itu terbuka.
   ...ALBUM_GALERI.map((a) =>
     halaman(a.judul, `Galeri · ${labelKategori(a.kategori)}`, tautanAlbum(a.slug), { Ikon: Images }, `foto kegiatan ${a.lokasi ?? ""}`),
@@ -80,7 +80,7 @@ const HALAMAN: Halaman[] = [
 ];
 
 /** Isi kotak cari sebelum mengetik. */
-const PINTASAN = ["Peta irigasi lengkap", "Daerah irigasi", "Penilaian IKSI", "MATUR", "O & P Irigasi", "Peraturan Irigasi"]
+const PINTASAN = ["Peta Interaktif", "Daerah Irigasi", "Penilaian IKSI", "MATUR", "O & P Irigasi", "Peraturan Irigasi"]
   .map((label) => HALAMAN.find((h) => h.label === label))
   .filter((h): h is Halaman => Boolean(h));
 
@@ -104,7 +104,7 @@ function muatIndeksPeta() {
       f.map(([i, l, n, s, fungsi, nomorDi, kode, nomenklatur, kodeAset]) => {
         const d: [string, string][] = [];
         if (nomenklatur) d.push(["Nomenklatur", nomenklatur]);
-        if (kodeAset) d.push(["Kode aset", kodeAset]);
+        if (kodeAset) d.push(["Kode Aset", kodeAset]);
         return entriPeta({
           i,
           l,
@@ -299,7 +299,7 @@ export default function CariSitus({ onTutup }: { onTutup: () => void }) {
           )}
 
           {q && (
-            <Kelompok judul="Di peta irigasi">
+            <Kelompok judul="Di Peta Interaktif">
               {peta === null ? (
                 <p className="flex items-center gap-2 px-3 py-3 text-sm text-jt-kabut" role="status">
                   {gagal ? (
@@ -332,10 +332,10 @@ export default function CariSitus({ onTutup }: { onTutup: () => void }) {
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-jt-kobalt">
                     {hasilPeta && hasilPeta.total > BATAS_PETA
-                      ? `Lihat semua ${new Intl.NumberFormat("id-ID").format(hasilPeta.total)} hasil di peta`
-                      : `Cari "${q}" di peta irigasi`}
+                      ? `Lihat Semua ${new Intl.NumberFormat("id-ID").format(hasilPeta.total)} Hasil di Peta`
+                      : `Cari "${q}" di Peta Interaktif`}
                   </span>
-                  <span className="block truncate text-xs text-jt-kabut">Buka peta interaktif dengan pencarian ini</span>
+                  <span className="block truncate text-xs text-jt-kabut">Buka Peta Interaktif dengan pencarian ini</span>
                 </span>
               </>,
             )}

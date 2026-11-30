@@ -1202,6 +1202,44 @@ modern"):
   interaktif".
 - Aksen kartu panel peta (bilah kecil di judul LAPISAN/LEGENDA) memakai
   kuning logo PUPR `#ffcd00`, bukan `jt-padi` yang pernah dinilai user oranye.
+- **Huruf kapital di awal kata untuk judul, label, nama, dan tombol** di
+  seluruh situs publik (user: "pakai huruf besar aja semua di awal kata
+  kecuali kayak singkatan dan kata sambung, pokoknya sesuai penulisan yang
+  benar"; contoh keluhannya "Saluran irigasi"). Aturannya seperti judul
+  menurut PUEBI: kata tugas di tengah tetap kecil (di, ke, dari, dan, yang,
+  untuk, per, dalam, sampai, seputar, bersama, agar, ...), singkatan dan kode
+  apa adanya (IKSI, UPT, D.I., e-PAKSI), kata ulang kapital di kedua bagian
+  (Gorong-Gorong, Gotong-Royong). Deskripsi, kalimat, pesan status ("Memuat
+  data peta"), dan satuan sesudah angka ("585 bangunan") tetap huruf kecil.
+  Teks tetap ditulis langsung begitu di kode (nama bangunan di bangunan.ts,
+  menu di tautan.ts, judul album di galeri.ts, label Aksesibilitas, dst.);
+  teks dari data yang tidak bisa diubah di sumbernya (label rincian dan
+  subjenis dari berkas GIS, label komponen katalog IKSI yang kapital semua)
+  dirapikan saat tampil lewat `judulKata()` di `src/lib/publik/huruf.ts`.
+  Pemeriksa otomatis yang dipakai (30 November 2026): skrip Playwright yang
+  menandai teks tebal/judul/tombol pendek berkata awal huruf kecil di /,
+  /peta, /galeri, /iksi; hasil akhirnya hanya "Memuat data peta" (sengaja).
+- **Nama "Peta Interaktif" konsisten**: halaman /peta berjudul "Peta
+  Interaktif" (jejak Beranda › Peta Irigasi › Peta Interaktif), item menu
+  navbar dan footer juga "Peta Interaktif" (dulu "Peta irigasi lengkap", user:
+  tidak konsisten dengan bagian beranda yang pengunjung kenal sebagai peta
+  interaktif). Kelompok menunya jadi "Peta Utama"; menu atas tetap "Peta
+  Irigasi". Tombol beranda "Buka Peta Interaktif", kartu singkat peta beranda
+  "Lihat Rincian di Peta Interaktif". Di kotak cari situs, entri bagian
+  beranda (/#peta) kini "Peta di Beranda" supaya tidak kembar.
+- **Jarak antarbagian beranda dirapatkan** (user: "terlalu lebar sih
+  semuanya ... agak disempitin dikit tapi tetap ideal"): jarak atas tiap
+  bagian `pt-16 sm:pt-20 lg:pt-24` (64/80/96 px; dulu 96/112 px ditambah 12 px
+  margin atas lencana). Lencana tidak lagi punya margin atas; medalinya
+  menumpang 12 px ke jarak itu. Pengecualian: Informasi publik +16 px (kartu
+  melayang bagian Tentang menjorok 32 px), pita MATUR `lg:pt-36` (kepala tokoh
+  menjulang ±70 px), pita Galeri `mt-16 sm:mt-20 lg:mt-24` dengan isi
+  `py-12 sm:py-14 lg:py-16`. Kenali bangunan di bawah hero: kapsul lencana
+  32/44/48 px di atas dasar hero (lapis putih ombak padat mulai 58/73/87 px),
+  jadi puncak medali tetap 14 sampai 27 px di bawah lembah ombak terdalam.
+  Jarak judul ke isi juga turun 8 px (kartu bangunan dan angka `mt-12`,
+  dokumen `mt-10`). Diukur 30 November 2026: 96 px (1440) dan 64 px (390)
+  antara bagian.
 - **Tombol dan kartu putih tidak berubah warna latar saat disorot** (user:
   putih yang jadi hijau muda "kayak aneh, mending gausah pakai warna"): cukup
   terangkat, bayangan menebal, atau bingkai menyala. Diterapkan di tombol

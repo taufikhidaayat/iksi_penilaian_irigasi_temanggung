@@ -5,6 +5,7 @@ import { BadgeCheck, ChevronRight, ClipboardCheck, FileSpreadsheet, Send } from 
 import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
 import { INFO_KATEGORI_IKSI } from "@/lib/iksi/scoring";
 import type { KategoriIksi } from "@/lib/iksi/types";
+import { judulKata } from "@/lib/publik/huruf";
 import { TAUTAN_MASUK_IKSI } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
@@ -21,19 +22,23 @@ import { WARNA_ATAS_IKSI } from "../ombak-air";
 /** Indikator yang benar-benar diisi saat menilai (daun katalog), bukan node induknya. */
 export const JUMLAH_INDIKATOR_IKSI = KATALOG_INDIKATOR.filter((n) => n.agregasi === "leaf").length;
 
-/** Label komponen di katalog ditulis kapital semua; tampilkan dengan huruf kalimat. */
-function hurufKalimat(label: string): string {
+/**
+ * Label komponen di katalog ditulis kapital semua ("SARANA PENUNJANG OP");
+ * tampilkan berhuruf kapital di awal kata seperti judul lain situs publik
+ * ("Sarana Penunjang OP"), singkatan tetap kapital.
+ */
+function hurufJudul(label: string): string {
   const kecil = label
     .toLowerCase()
     .replace(/\bop\b/g, "OP")
     .replace(/\bp3a\b/g, "P3A");
-  return kecil.charAt(0).toUpperCase() + kecil.slice(1);
+  return judulKata(kecil);
 }
 
 /** Komponen IKSI tingkat pertama (I sampai VI) beserta bobotnya, langsung dari katalog. */
 export const KOMPONEN_IKSI = KATALOG_INDIKATOR.filter((n) => n.level === 1).map((n) => ({
   kode: n.kode,
-  label: hurufKalimat(n.label),
+  label: hurufJudul(n.label),
   bobot: n.bobotAda,
 }));
 
@@ -100,18 +105,18 @@ export const TOPENG_PITA_IKSI = `linear-gradient(to bottom, ${[
 const ALUR = [
   {
     ikon: ClipboardCheck,
-    judul: "UPT Regional menilai",
+    judul: "UPT Regional Menilai",
     isi: `UPT Regional mengisi ${JUMLAH_INDIKATOR_IKSI} indikator untuk setiap daerah irigasi di wilayahnya.`,
   },
-  { ikon: Send, judul: "Penilaian diajukan", isi: "Penilaian yang sudah lengkap dikirim untuk diperiksa." },
+  { ikon: Send, judul: "Penilaian Diajukan", isi: "Penilaian yang sudah lengkap dikirim untuk diperiksa." },
   {
     ikon: BadgeCheck,
-    judul: "Administrator memverifikasi",
+    judul: "Administrator Memverifikasi",
     isi: "Penilaian disetujui, atau dikembalikan ke UPT Regional untuk direvisi.",
   },
   {
     ikon: FileSpreadsheet,
-    judul: "Direkap dan diekspor",
+    judul: "Direkap dan Diekspor",
     isi: "Rekap kabupaten tersusun otomatis dan siap diunduh sebagai berkas Excel.",
   },
 ];
@@ -156,7 +161,7 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
     >
       <div className="p-6 sm:p-8 lg:col-span-7">
         <div className="flex items-baseline justify-between gap-4">
-          <h3 className="text-lg font-bold">Bobot komponen IKSI</h3>
+          <h3 className="text-lg font-bold">Bobot Komponen IKSI</h3>
           <span className="text-sm text-jt-kabut">Total 100%</span>
         </div>
         {/* Satu warna, urut sesuai nomor komponen (I sampai VI), dengan jalur
@@ -181,7 +186,7 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
       </div>
 
       <div className="flex flex-col border-t border-jt-garis bg-jt-salju p-6 sm:p-8 lg:col-span-5 lg:border-l lg:border-t-0">
-        <h3 className="text-lg font-bold">Kategori kinerja</h3>
+        <h3 className="text-lg font-bold">Kategori Kinerja</h3>
         <ul className="mt-5 grid grid-cols-2 gap-3">
           {KATEGORI_IKSI.map((k) => (
             <li key={k.kunci} className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-jt-garis">
@@ -232,7 +237,7 @@ export function TombolMasukIksi({ className }: { className?: string }) {
         className,
       )}
     >
-      Mulai menilai
+      Mulai Menilai
       <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
     </Link>
   );

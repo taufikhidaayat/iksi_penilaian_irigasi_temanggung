@@ -20,27 +20,27 @@ export function StatistikBerandaBagian({ statistik: s }: { statistik: StatistikB
   const fmt = new Intl.NumberFormat("id-ID");
   const tile: Tile[] = [
     {
-      label: "Daerah irigasi",
+      label: "Daerah Irigasi",
       nilai: s.jumlahDi,
       catatan: `Tersebar di ${fmt.format(s.jumlahUpt)} UPT Regional`,
       ikon: Waves,
     },
     {
-      label: "Luas baku sawah",
+      label: "Luas Baku Sawah",
       nilai: Math.round(s.luasBakuHa),
       satuan: "ha",
       catatan: "Luas baku seluruh daerah irigasi",
       ikon: Sprout,
     },
     {
-      label: "Panjang saluran",
+      label: "Panjang Saluran",
       nilai: Math.round(s.panjangSaluranKm),
       satuan: "km",
       catatan: `${fmt.format(s.jumlahRuasSaluran)} ruas saluran irigasi`,
       ikon: Route,
     },
     {
-      label: "Bangunan irigasi",
+      label: "Bangunan Irigasi",
       nilai: s.totalBangunan,
       catatan: "Bendung, sadap, dan bangunan pelengkap",
       ikon: Building2,
@@ -48,16 +48,16 @@ export function StatistikBerandaBagian({ statistik: s }: { statistik: StatistikB
   ];
 
   return (
-    <section aria-labelledby="judul-angka" className="px-4 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+    <section aria-labelledby="judul-angka" className="px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pt-24">
       <div className="mx-auto max-w-7xl">
         <JudulBagian
           tengah
-          label="Dalam angka"
-          judul="Irigasi Temanggung dalam angka"
+          label="Dalam Angka"
+          judul="Irigasi Temanggung dalam Angka"
           deskripsi="Angka diambil langsung dari basis data jagaTeman dan ikut berubah setiap kali datanya diperbarui."
           idJudul="judul-angka"
         />
-        <dl className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <dl className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {tile.map((t) => (
             <div
               key={t.label}

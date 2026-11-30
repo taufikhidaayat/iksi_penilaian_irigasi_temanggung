@@ -58,18 +58,18 @@ const DATA: (Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah" | "
   },
   {
     kunci: "saluran",
-    nama: "Saluran irigasi",
+    nama: "Saluran Irigasi",
     fungsi: "Jalur pembawa air dari bendung menuju bangunan bagi dan sadap, sampai ke petak-petak sawah.",
     satuan: "ruas",
   },
   {
     kunci: "sadap",
-    nama: "Sadap & bagi",
+    nama: "Sadap & Bagi",
     fungsi: "Bangunan berpintu yang membagi dan mengatur air dari saluran ke saluran yang lebih kecil dan petak sawah.",
   },
   {
     kunci: "ukur",
-    nama: "Bangunan ukur",
+    nama: "Bangunan Ukur",
     fungsi: "Mengukur banyaknya air yang mengalir, supaya pembagian air ke tiap petak bisa diatur dengan tepat.",
   },
   {
@@ -84,12 +84,12 @@ const DATA: (Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah" | "
   },
   {
     kunci: "gorong-gorong",
-    nama: "Gorong-gorong",
+    nama: "Gorong-Gorong",
     fungsi: "Saluran tertutup yang membawa air melintas di bawah jalan atau tanggul.",
   },
   {
     kunci: "pelimpah",
-    nama: "Pelimpah & pembuang",
+    nama: "Pelimpah & Pembuang",
     fungsi: "Membuang kelebihan air dari saluran supaya saluran tidak meluap.",
   },
   {
@@ -99,7 +99,7 @@ const DATA: (Omit<InfoBangunan, "gambar" | "gambarPolos" | "peta" | "jumlah" | "
   },
   {
     kunci: "pengaman",
-    nama: "Pengaman saluran",
+    nama: "Pengaman Saluran",
     fungsi: "Talud atau dinding penahan yang menjaga tebing saluran dari longsor dan gerusan air.",
     satuan: "ruas",
   },

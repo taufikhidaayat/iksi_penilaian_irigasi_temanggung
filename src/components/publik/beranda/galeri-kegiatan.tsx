@@ -26,21 +26,21 @@ export function GaleriKegiatan() {
     <section
       id="galeri"
       aria-labelledby="judul-galeri"
-      className="relative isolate mt-24 scroll-mt-20 overflow-hidden py-16 text-white lg:mt-28 lg:py-20"
+      className="relative isolate mt-16 scroll-mt-20 overflow-hidden py-12 text-white sm:mt-20 sm:py-14 lg:mt-24 lg:py-16"
     >
       <LatarOrnamen />
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
         <JudulBagian
           gelap
-          label="Galeri & foto kegiatan"
-          judul="Potret kerja menjaga irigasi Temanggung"
+          label="Galeri & Foto Kegiatan"
+          judul="Potret Kerja Menjaga Irigasi Temanggung"
           deskripsi="Dokumentasi kegiatan Bidang Sumber Daya Air bersama petani dan masyarakat di lapangan."
           idJudul="judul-galeri"
           className="min-w-0 max-w-none"
         />
         <TautanLihatSemua gelap href={TAUTAN_GALERI} className="jt-muncul shrink-0 self-start lg:self-end">
-          Lihat semua
+          Lihat Semua
         </TautanLihatSemua>
       </div>
 

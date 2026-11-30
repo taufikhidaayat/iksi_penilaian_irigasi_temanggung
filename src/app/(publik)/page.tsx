@@ -38,25 +38,25 @@ export default async function Beranda() {
     {
       id: "aliran",
       label: "Air untuk Kehidupan",
-      judul: "Menjaga setiap aliran air sampai ke petak sawah",
+      judul: "Menjaga Setiap Aliran Air sampai ke Petak Sawah",
       latar: { src: "/img/jagateman/hero/aliran-bambu.jpg", posisi: "60% 45%" },
     },
     {
       id: "sawah",
       label: "Hijau Sawah Temanggung",
-      judul: "Irigasi yang terawat untuk panen yang berkelanjutan",
+      judul: "Irigasi yang Terawat untuk Panen yang Berkelanjutan",
       latar: { src: "/img/jagateman/hero/petani-tanam-padi.jpg", posisi: "70% 55%" },
     },
     {
       id: "peta",
       label: statistik ? `Satu Peta, ${fmt.format(statistik.jumlahDi)} Daerah Irigasi` : "Satu Peta Jaringan Irigasi",
-      judul: "Mengenal jaringan irigasi dari hulu sampai hilir",
+      judul: "Mengenal Jaringan Irigasi dari Hulu sampai Hilir",
       latar: { src: "/img/jagateman/hero/sungai-hulu-hilir.jpg", posisi: "60% 50%" },
     },
     {
       id: "kinerja",
       label: "Kinerja yang Terukur",
-      judul: "Setiap daerah irigasi dinilai agar air terbagi adil",
+      judul: "Setiap Daerah Irigasi Dinilai agar Air Terbagi Adil",
       latar: { src: "/img/jagateman/hero/saluran-gunung.jpg", posisi: "62% 50%" },
     },
   ];
