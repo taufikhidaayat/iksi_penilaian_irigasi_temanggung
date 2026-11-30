@@ -1721,6 +1721,23 @@ kolom kategori kartu bobot, dipisah garis tipis.
     dibagikan: `/peta?lapisan=bendung,talang` dan `/peta?pilih=<i>` (i = nomor
     urut fitur di berkas data; berubah bila data diimpor ulang). Footer kini
     tampil di /peta; dulu peta memenuhi layar dan footer disembunyikan.
+  - **Layar penuh** (30 November 2026, user: ikon layar penuh bawaan MapLibre
+    tidak disadari, "apalagi orang awam yang sudah tua"): kontrol
+    `FullscreenControl` diganti tombol kapsul bertulisan "Layar Penuh"
+    (ikon di lingkaran kuning emas) di samping Peta | Satelit; di ponsel di
+    kiri baris kedua. Saat layar penuh: tombol "✕ Tutup" biru malam di pojok
+    kanan atas (user: "jadi ga harus pakai Esc"), dan panel Lapisan & Legenda
+    melayang seperti versi awal /peta, BAWAANNYA DIRINGKAS jadi kapsul
+    (user: bisa buka-tutup kalau menghalangi peta). Dibuka: panel kiri
+    setinggi isi (maks. tinggi peta) dengan tab Lapisan | Legenda dan tombol
+    "Ringkas"; di bawah 1024 px berupa lembar bawah di dalam kartu peta (di
+    luar elemen layar penuh tidak ada yang tampil). Rincian fitur terpilih
+    tampil di tempat yang sama, juga untuk peta beranda (pengganti kartu
+    singkatnya). Memakai Fullscreen API; Safari iPhone tidak mendukungnya
+    untuk elemen biasa, jadi di sana kartu peta dibuat `fixed inset-0 z-90`
+    (`penuhSemu`) dengan kelas `jt-peta-penuh` di `<html>` yang mengunci
+    gulir dan mematikan transform animasi `jt-muncul` leluhur (transform
+    membuat `fixed` terkurung). Esc juga menutup layar penuh semu.
   - Komponennya satu (`PetaInteraktif`, prop `varian`), dipakai juga bagian
     peta beranda (`varian="beranda"`, lihat "Keputusan desain" 30 November).
     Gaya peta dasar, lapisan data, dan warna per tema ada di

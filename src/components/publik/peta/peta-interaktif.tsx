@@ -20,15 +20,19 @@ import {
   DaftarLapisan,
   DaftarLapisanRingkas,
   HasilCari,
+  IsiPanelMelayang,
   judulFitur,
   KartuPanel,
   KartuRincian,
   KartuSingkat,
+  KepalaPanelMelayang,
   kotakBatas,
   KotakCari,
   Legenda,
   subjudulFitur,
+  TombolBukaPanel,
   TombolDasar,
+  TombolLayarPenuh,
   TombolSemuaBangunan,
 } from "./panel-peta";
 
@@ -116,6 +120,70 @@ export function PetaInteraktif({
   const [pengumuman, setPengumuman] = useState("");
   const tema: Tema = dasar === "satelit" || cadangan ? "gelap" : "terang";
 
+  /*
+   * Layar penuh (user, 30 November 2026): tombol bertulisan "Layar Penuh"
+   * pengganti ikon bawaan MapLibre, tombol Tutup di kanan atas supaya tidak
+   * harus menekan Esc, dan panel Lapisan & Legenda yang melayang di atas peta,
+   * bawaannya diringkas jadi kapsul (bisa dibuka-tutup kalau menghalangi).
+   * Fullscreen API dipakai bila ada; Safari iPhone tidak mendukungnya untuk
+   * elemen biasa, jadi di sana kartu peta dibuat memenuhi layar dengan CSS
+   * (`penuhSemu`).
+   */
+  const [layarPenuh, setLayarPenuh] = useState(false);
+  const [penuhSemu, setPenuhSemu] = useState(false);
+  const penuh = layarPenuh || penuhSemu;
+  const [panelBuka, setPanelBuka] = useState(false);
+  const [tabPanel, setTabPanel] = useState<"lapisan" | "legenda">("lapisan");
+  const penuhRef = useRef(false);
+  useEffect(() => {
+    penuhRef.current = penuh;
+  }, [penuh]);
+  useEffect(() => {
+    const ubah = () => {
+      const kini = document.fullscreenElement === wadahLuar.current;
+      setLayarPenuh(kini);
+      if (!kini) setPanelBuka(false);
+    };
+    document.addEventListener("fullscreenchange", ubah);
+    return () => document.removeEventListener("fullscreenchange", ubah);
+  }, []);
+  // Layar penuh semu: Esc menutup, gulir halaman dikunci, dan animasi muncul
+  // leluhur dimatikan (transform pada leluhur membuat `fixed` ikut terkurung).
+  useEffect(() => {
+    if (!penuhSemu) return;
+    const tombol = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPenuhSemu(false);
+        setPanelBuka(false);
+      }
+    };
+    document.addEventListener("keydown", tombol);
+    document.documentElement.classList.add("jt-peta-penuh");
+    return () => {
+      document.removeEventListener("keydown", tombol);
+      document.documentElement.classList.remove("jt-peta-penuh");
+    };
+  }, [penuhSemu]);
+  const alihLayarPenuh = async () => {
+    const el = wadahLuar.current;
+    if (!el) return;
+    if (penuh) {
+      setPanelBuka(false);
+      setPenuhSemu(false);
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    if (document.fullscreenEnabled && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+        return;
+      } catch {
+        /* Ditolak peramban: pakai layar penuh semu. */
+      }
+    }
+    setPenuhSemu(true);
+  };
+
   // ?cari= baru saat sudah di /peta (kotak cari navbar dipakai lagi): isi ulang kotak cari.
   const [cariTerakhir, setCariTerakhir] = useState(cariAwal);
   if (cariAwal !== cariTerakhir) {
@@ -137,8 +205,13 @@ export function PetaInteraktif({
 
       const tinggi = wadah.current?.clientHeight ?? 500;
       let padding = { top: 80, bottom: 170, left: 40, right: 40 }; // beranda: kartu singkat di bawah
-      if (!beranda && lebarRef.current) padding = { top: 90, bottom: 60, left: 410, right: 70 }; // panel rincian di kiri
-      if (!beranda && !lebarRef.current) {
+      if (penuhRef.current) {
+        // Layar penuh: rincian di panel kiri (layar lebar) atau lembar bawah (ponsel).
+        padding = lebarRef.current
+          ? { top: 90, bottom: 60, left: 410, right: 70 }
+          : { top: 140, bottom: Math.round(tinggi * 0.55), left: 30, right: 30 };
+      } else if (!beranda && lebarRef.current) padding = { top: 90, bottom: 60, left: 410, right: 70 }; // panel rincian di kiri
+      else if (!beranda && !lebarRef.current) {
         // Ponsel: lembar rincian menutup bagian bawah layar. Kartu peta
         // digulir ke puncak layar, fitur diletakkan di bagian atasnya.
         wadahLuar.current?.scrollIntoView({ block: "start", behavior: gerakRef.current ? "auto" : "smooth" });
@@ -195,7 +268,7 @@ export function PetaInteraktif({
       petaRef.current = peta;
       peta.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "bottom-right");
       if (!beranda) peta.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "bottom-right");
-      peta.addControl(new maplibregl.FullscreenControl({ container: wadahLuar.current ?? undefined }), "bottom-right");
+      // Layar penuh bukan lagi kontrol MapLibre, tetapi tombol bertulisan sendiri (TombolLayarPenuh).
       peta.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
       peta
         .getCanvas()
@@ -345,6 +418,18 @@ export function PetaInteraktif({
     if (hasilCari?.hasil[0]) pilihHasil(hasilCari.hasil[0].properti.i);
   };
 
+  const idPanel = `panel-melayang-${varian}`;
+  const isiPanel = (
+    <IsiPanelMelayang
+      tab={tabPanel}
+      onTab={setTabPanel}
+      aktif={aktif}
+      onUbah={ubahLapisan}
+      onSemuaBangunan={(nyala) => ubahBanyak(KUNCI_TITIK, nyala)}
+      tema={tema}
+    />
+  );
+
   const tombolTutup = (label: string) => (
     <button
       type="button"
@@ -370,36 +455,115 @@ export function PetaInteraktif({
               beranda
                 ? "h-[30rem] sm:h-[34rem] lg:h-auto lg:min-h-[34rem] lg:flex-1"
                 : "h-[68svh] min-h-[26rem] lg:h-[calc(100dvh-8.5rem)] lg:min-h-[34rem]",
+              penuh && "rounded-none ring-0",
+              penuhSemu && "fixed inset-0 z-90 h-dvh min-h-0 lg:h-dvh lg:min-h-0",
             )}
           >
             {/* size-full, bukan absolute inset-0: CSS MapLibre memberi wadah peta position: relative. */}
             <div ref={wadah} className="size-full" />
 
-            {/* Kotak cari dan hasilnya. Ponsel: selebar peta, pilihan peta dasar di bawahnya. */}
-            <div className="absolute inset-x-3 top-3 z-20 sm:left-4 sm:right-auto sm:top-4 sm:w-[min(22rem,calc(100%-14rem))]">
+            {/* Kotak cari dan hasilnya. Ponsel: selebar peta (layar penuh: sisakan
+                tempat tombol Tutup), baris tombol di bawahnya. */}
+            <div
+              className={cn(
+                "absolute left-3 top-3 z-20 sm:left-4 sm:right-auto sm:top-4",
+                penuh ? "right-17 sm:w-[min(22rem,calc(100%-23rem))]" : "right-3 sm:w-[min(22rem,calc(100%-25rem))]",
+              )}
+            >
               <KotakCari kueri={kueri} onUbah={setKueri} onKirim={kirimCari} idHasil="hasil-cari-peta" latar="putih" />
               {hasilCari && (
-                <div className="jt-gulir mt-2 max-h-[min(24rem,55svh)] overflow-y-auto rounded-3xl bg-white p-2 shadow-[0_24px_60px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis">
+                <div className="jt-gulir absolute inset-x-0 top-full mt-2 max-h-[min(24rem,55svh)] overflow-y-auto rounded-3xl bg-white p-2 shadow-[0_24px_60px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis">
                   <HasilCari id="hasil-cari-peta" hasil={hasilCari.hasil} total={hasilCari.total} onPilih={pilihHasil} />
                 </div>
               )}
             </div>
-            <TombolDasar dasar={dasar} onUbah={setDasar} className="absolute right-3 top-[4.25rem] z-10 sm:right-4 sm:top-4" />
 
-            {/* Halaman, layar lebar: rincian sebagai panel di atas peta, berhenti di
-                atas baris atribusi. overflow-clip, bukan overflow-hidden: kotak
-                overflow-hidden masih bisa digulir browser (mis. saat elemen di
-                dalamnya difokus). */}
-            {!beranda && lebar && terpilih && !hasilCari && (
+            {/* Kanan atas: Layar Penuh (layar sm ke atas) dan Peta | Satelit. */}
+            <div className={cn("absolute top-17 z-10 flex items-center gap-2 sm:top-4", penuh ? "right-3 sm:right-33" : "right-3 sm:right-4")}>
+              {!penuh && <TombolLayarPenuh onClick={alihLayarPenuh} className="hidden sm:inline-flex" />}
+              <TombolDasar dasar={dasar} onUbah={setDasar} />
+            </div>
+            {/* Ponsel: tombol Layar Penuh di kiri baris kedua. */}
+            {!penuh && <TombolLayarPenuh onClick={alihLayarPenuh} className="absolute left-3 top-17 z-10 sm:hidden" />}
+
+            {penuh && (
+              <>
+                {/* Tombol keluar layar penuh di pojok kanan atas (user: "jadi ga harus pakai Esc"). */}
+                <button
+                  type="button"
+                  onClick={alihLayarPenuh}
+                  aria-label="Tutup layar penuh"
+                  className="absolute right-3 top-3 z-30 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-jt-malam px-3.5 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(6,19,59,0.7)] ring-1 ring-white/20 transition-colors hover:bg-jt-malam-tua focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-jt-emas/60 sm:right-4 sm:top-4 sm:pr-5"
+                >
+                  <X className="size-5" aria-hidden />
+                  <span className="hidden sm:inline">Tutup</span>
+                </button>
+                {/* Panel Lapisan & Legenda, bawaannya diringkas jadi kapsul. */}
+                {!panelBuka && !terpilih && (
+                  <TombolBukaPanel
+                    onClick={() => setPanelBuka(true)}
+                    idPanel={idPanel}
+                    className="absolute left-3 top-17 z-10 sm:left-4 sm:top-20"
+                  />
+                )}
+                {lebar && panelBuka && !terpilih && !hasilCari && (
+                  <aside
+                    id={idPanel}
+                    aria-label="Lapisan dan legenda"
+                    className="jt-turun absolute left-4 top-20 z-10 flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
+                  >
+                    <KepalaPanelMelayang onRingkas={() => setPanelBuka(false)} idPanel={idPanel} />
+                    <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto p-4">{isiPanel}</div>
+                  </aside>
+                )}
+                {/* Ponsel dan tablet: lembar bawah di dalam kartu peta (di luar
+                    elemen layar penuh tidak ada yang tampil). */}
+                {!lebar && !hasilCari && (terpilih || panelBuka) && (
+                  <section
+                    id={terpilih ? undefined : idPanel}
+                    aria-label={terpilih ? "Rincian" : "Lapisan dan legenda"}
+                    className="jt-pudar-masuk absolute inset-x-0 bottom-0 z-30 flex max-h-[72%] flex-col rounded-t-[1.75rem] bg-white shadow-[0_-24px_60px_-24px_rgba(10,31,92,0.5)]"
+                  >
+                    <div className="relative flex items-center justify-between px-5 pb-1 pt-4">
+                      <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-jt-garis" />
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">
+                        {terpilih ? "Rincian" : "Lapisan & Legenda"}
+                      </p>
+                      {terpilih ? (
+                        tombolTutup("Tutup rincian")
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPanelBuka(false)}
+                          aria-label="Ringkas panel lapisan dan legenda"
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-jt-kabut transition-colors hover:text-jt-tinta"
+                        >
+                          <X className="size-5" aria-hidden />
+                        </button>
+                      )}
+                    </div>
+                    <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">
+                      {terpilih ? <KartuRincian fitur={terpilih} idJudul="judul-rincian" /> : isiPanel}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+
+            {/* Rincian sebagai panel di atas peta (layar lebar): halaman /peta, dan
+                beranda saat layar penuh. Berhenti di atas baris atribusi.
+                overflow-clip, bukan overflow-hidden: kotak overflow-hidden masih
+                bisa digulir browser (mis. saat elemen di dalamnya difokus). */}
+            {(!beranda || penuh) && lebar && terpilih && !hasilCari && (
               <aside
                 aria-label="Rincian"
-                className="absolute bottom-11 left-4 top-20 z-10 flex w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
+                className="jt-turun absolute left-4 top-20 z-10 flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
               >
                 <div className="flex items-center justify-between border-b border-jt-garis py-2 pl-5 pr-2">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">Rincian</p>
                   {tombolTutup("Tutup rincian")}
                 </div>
-                <div className="jt-gulir relative flex-1 overflow-y-auto px-5 py-4">
+                <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto px-5 py-4">
                   <KartuRincian fitur={terpilih} idJudul="judul-rincian" />
                 </div>
               </aside>
@@ -407,7 +571,7 @@ export function PetaInteraktif({
 
             {/* Beranda: kartu singkat fitur terpilih, menjauhi tombol peta di kanan
                 bawah dan (layar sm ke atas) di atas baris atribusi, yang wajib tampil. */}
-            {beranda && terpilih && !hasilCari && (
+            {beranda && !penuh && terpilih && !hasilCari && (
               <KartuSingkat
                 fitur={terpilih}
                 onTutup={() => pilih(null)}
@@ -469,8 +633,8 @@ export function PetaInteraktif({
         </div>
       </div>
 
-      {/* Halaman, ponsel: rincian sebagai lembar di bawah layar. */}
-      {!beranda && !lebar && terpilih && !hasilCari && (
+      {/* Halaman, ponsel (bukan layar penuh): rincian sebagai lembar di bawah layar. */}
+      {!beranda && !lebar && !penuh && terpilih && !hasilCari && (
         <section
           aria-label="Rincian bangunan"
           className="fixed inset-x-0 bottom-0 z-45 flex max-h-[62dvh] flex-col rounded-t-[1.75rem] bg-white shadow-[0_-24px_60px_-24px_rgba(10,31,92,0.5)]"

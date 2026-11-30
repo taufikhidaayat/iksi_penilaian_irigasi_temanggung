@@ -763,6 +763,19 @@ html.transisi-tema * {
   background: rgb(255 255 255 / 0.85);
   color: #0c1a3d;
 }
+/* Layar penuh semu peta (peramban tanpa Fullscreen API untuk elemen biasa,
+   mis. Safari iPhone; lihat PetaInteraktif): halaman di belakang peta tidak
+   ikut tergulir, dan animasi muncul leluhur dimatikan karena transform pada
+   leluhur membuat `position: fixed` kartu peta terkurung di dalamnya. */
+html.jt-peta-penuh {
+  overflow: hidden;
+}
+html.jt-peta-penuh .jt-muncul {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
 /* Pesan gestur kooperatif peta beranda ("Tekan Ctrl sambil menggulir ..."). */
 .peta-jt .maplibregl-cooperative-gesture-screen {
   background: rgb(10 31 92 / 0.55);

@@ -4,7 +4,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
-import { Check, ChevronRight, Copy, Link2, Map as IkonPeta, Navigation, Satellite, Search, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Copy,
+  Expand,
+  Layers,
+  Link2,
+  Map as IkonPeta,
+  Navigation,
+  Satellite,
+  Search,
+  X,
+} from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import { bangunan, type KunciBangunan, TAUTAN_PETA } from "@/lib/publik/bangunan";
@@ -273,15 +287,146 @@ export function TombolDasar({ dasar, onUbah, className }: { dasar: Dasar; onUbah
             aria-checked={aktif}
             onClick={() => onUbah(nilai)}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt sm:px-4",
+              "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt sm:px-4",
               aktif ? "bg-jt-malam text-white shadow-sm" : "text-jt-tinta hover:bg-jt-salju",
             )}
           >
             <Ikon className="size-4" aria-hidden />
-            {label}
+            {/* Layar di bawah 380 px: cukup ikon (nama tetap terbaca pembaca layar),
+                supaya muat sebaris dengan tombol Layar Penuh. */}
+            <span className="max-[379px]:sr-only">{label}</span>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Layar penuh: tombol, panel melayang yang bisa diringkas             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Gaya kapsul putih tombol di atas peta (setinggi kotak cari dan pilihan
+ * peta dasar): ikon di lingkaran kuning emas lalu teks. Tetap putih saat
+ * disorot, cuma terangkat (tombol putih tidak berubah warna, user 30
+ * November 2026).
+ */
+const KAPSUL_PETA =
+  "inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-sm font-bold text-jt-malam shadow-[0_12px_30px_-12px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-12px_rgba(10,31,92,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt";
+const IKON_KAPSUL = "grid size-9 shrink-0 place-items-center rounded-full bg-jt-emas text-jt-malam";
+
+/**
+ * Tombol masuk layar penuh, bertulisan supaya pengunjung tahu peta bisa
+ * diperbesar (user, 30 November 2026: ikon bawaan MapLibre di pojok kanan
+ * bawah tidak disadari, "apalagi orang awam yang sudah tua").
+ */
+export function TombolLayarPenuh({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} className={cn(KAPSUL_PETA, className)}>
+      <span aria-hidden className={IKON_KAPSUL}>
+        <Expand className="size-4.5" />
+      </span>
+      Layar Penuh
+    </button>
+  );
+}
+
+/** Kapsul ringkas panel Lapisan dan Legenda saat layar penuh (bawaan: diringkas). */
+export function TombolBukaPanel({ onClick, idPanel, className }: { onClick: () => void; idPanel: string; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-expanded={false} aria-controls={idPanel} className={cn(KAPSUL_PETA, className)}>
+      <span aria-hidden className={IKON_KAPSUL}>
+        <Layers className="size-4.5" />
+      </span>
+      {/* Ponsel: cukup "Lapisan" supaya muat sebaris dengan pilihan peta dasar. */}
+      <span>
+        Lapisan<span className="max-sm:sr-only"> & Legenda</span>
+      </span>
+      <ChevronDown className="size-4 text-jt-kabut" aria-hidden />
+    </button>
+  );
+}
+
+/** Kepala panel melayang: sama dengan kapsulnya, jadi tampak seperti kapsul yang membuka. */
+export function KepalaPanelMelayang({ onRingkas, idPanel }: { onRingkas: () => void; idPanel: string }) {
+  return (
+    <div className="flex items-center gap-2.5 border-b border-jt-garis py-1.5 pl-1.5 pr-2">
+      <span aria-hidden className={IKON_KAPSUL}>
+        <Layers className="size-4.5" />
+      </span>
+      <p className="flex-1 text-sm font-bold text-jt-malam">Lapisan & Legenda</p>
+      <button
+        type="button"
+        onClick={onRingkas}
+        aria-expanded
+        aria-controls={idPanel}
+        className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-jt-kabut ring-1 ring-jt-garis transition-shadow hover:text-jt-malam hover:ring-jt-malam/25"
+      >
+        <ChevronUp className="size-4" aria-hidden />
+        Ringkas
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Isi panel melayang layar penuh: dua tab (Lapisan | Legenda) bergaya pilihan
+ * peta dasar, supaya panelnya pendek dan tidak menutupi banyak peta.
+ */
+export function IsiPanelMelayang({
+  tab,
+  onTab,
+  aktif,
+  onUbah,
+  onSemuaBangunan,
+  tema,
+}: {
+  tab: "lapisan" | "legenda";
+  onTab: (t: "lapisan" | "legenda") => void;
+  aktif: Set<KunciLapisan>;
+  onUbah: (kunci: KunciLapisan, nyala: boolean) => void;
+  onSemuaBangunan: (nyala: boolean) => void;
+  tema: Tema;
+}) {
+  const pilihan = [
+    { nilai: "lapisan" as const, label: "Lapisan" },
+    { nilai: "legenda" as const, label: "Legenda" },
+  ];
+  return (
+    <div>
+      <div role="tablist" aria-label="Isi panel peta" className="grid grid-cols-2 gap-1 rounded-full bg-jt-salju p-1 ring-1 ring-jt-garis">
+        {pilihan.map(({ nilai, label }) => (
+          <button
+            key={nilai}
+            type="button"
+            role="tab"
+            aria-selected={tab === nilai}
+            onClick={() => onTab(nilai)}
+            className={cn(
+              "h-9 rounded-full text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt",
+              tab === nilai ? "bg-jt-malam text-white shadow-sm" : "text-jt-kabut hover:text-jt-malam",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" className="mt-4">
+        {tab === "lapisan" ? (
+          <>
+            <div className="-mt-1 mb-1 flex justify-end">
+              <TombolSemuaBangunan aktif={aktif} onSemuaBangunan={onSemuaBangunan} />
+            </div>
+            <DaftarLapisan aktif={aktif} onUbah={onUbah} />
+          </>
+        ) : (
+          <>
+            <Legenda tema={tema} />
+            <CatatanSumber className="mt-5" />
+          </>
+        )}
+      </div>
     </div>
   );
 }
