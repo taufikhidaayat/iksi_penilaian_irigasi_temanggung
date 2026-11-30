@@ -7,8 +7,8 @@ import { type ReactNode, useState } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Copy,
   Expand,
   Layers,
@@ -339,23 +339,47 @@ export function TombolBukaPanel({ onClick, idPanel, className }: { onClick: () =
       <span aria-hidden className={IKON_KAPSUL}>
         <Layers className="size-4.5" />
       </span>
-      {/* Ponsel: cukup "Lapisan" supaya muat sebaris dengan pilihan peta dasar. */}
-      <span>
-        Lapisan<span className="max-sm:sr-only"> & Legenda</span>
-      </span>
+      Pilih Layer
       <ChevronDown className="size-4 text-jt-kabut" aria-hidden />
     </button>
   );
 }
 
-/** Kepala panel melayang: sama dengan kapsulnya, jadi tampak seperti kapsul yang membuka. */
+/**
+ * Tab tegak panel Lapisan & Legenda (layar penuh, layar lebar): menempel di
+ * tepi kiri peta, tulisannya tegak; diklik, panel meluncur ke kanan (user, 30
+ * November 2026: "floatingnya ga horizontal tapi vertikal ... animasinya ke
+ * samping kanan").
+ */
+export function TombolBukaPanelTegak({ onClick, idPanel, className }: { onClick: () => void; idPanel: string; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={false}
+      aria-controls={idPanel}
+      className={cn(
+        "group flex flex-col items-center gap-3 rounded-r-3xl bg-white py-3 pl-2 pr-2.5 text-sm font-bold text-jt-malam shadow-[0_12px_30px_-12px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis transition-[padding,box-shadow] duration-200 hover:pr-4 hover:shadow-[0_16px_34px_-12px_rgba(10,31,92,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt",
+        className,
+      )}
+    >
+      <span aria-hidden className={IKON_KAPSUL}>
+        <Layers className="size-4.5" />
+      </span>
+      <span className="rotate-180 tracking-wide [writing-mode:vertical-rl]">Pilih Layer</span>
+      <ChevronRight className="size-4 text-jt-kabut transition-transform group-hover:translate-x-0.5" aria-hidden />
+    </button>
+  );
+}
+
+/** Kepala panel melayang: ikon dan judul seperti tabnya, tombol Ringkas melipat panel kembali ke kiri. */
 export function KepalaPanelMelayang({ onRingkas, idPanel }: { onRingkas: () => void; idPanel: string }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-jt-garis py-1.5 pl-1.5 pr-2">
       <span aria-hidden className={IKON_KAPSUL}>
         <Layers className="size-4.5" />
       </span>
-      <p className="flex-1 text-sm font-bold text-jt-malam">Lapisan & Legenda</p>
+      <p className="flex-1 text-sm font-bold text-jt-malam">Pilih Layer</p>
       <button
         type="button"
         onClick={onRingkas}
@@ -363,7 +387,7 @@ export function KepalaPanelMelayang({ onRingkas, idPanel }: { onRingkas: () => v
         aria-controls={idPanel}
         className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-jt-kabut ring-1 ring-jt-garis transition-shadow hover:text-jt-malam hover:ring-jt-malam/25"
       >
-        <ChevronUp className="size-4" aria-hidden />
+        <ChevronLeft className="size-4" aria-hidden />
         Ringkas
       </button>
     </div>

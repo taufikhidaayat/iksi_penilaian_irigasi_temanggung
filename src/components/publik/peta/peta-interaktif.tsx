@@ -31,6 +31,7 @@ import {
   Legenda,
   subjudulFitur,
   TombolBukaPanel,
+  TombolBukaPanelTegak,
   TombolDasar,
   TombolLayarPenuh,
   TombolSemuaBangunan,
@@ -499,7 +500,16 @@ export function PetaInteraktif({
                   <span className="hidden sm:inline">Tutup</span>
                 </button>
                 {/* Panel Lapisan & Legenda, bawaannya diringkas jadi kapsul. */}
-                {!panelBuka && !terpilih && (
+                {/* Layar lebar: tab tegak di tepi kiri, panel meluncur ke kanan.
+                    Ponsel dan tablet: kapsul yang membuka lembar bawah. */}
+                {!panelBuka && !terpilih && lebar && (
+                  <TombolBukaPanelTegak
+                    onClick={() => setPanelBuka(true)}
+                    idPanel={idPanel}
+                    className="absolute left-0 top-1/2 z-10 -translate-y-1/2"
+                  />
+                )}
+                {!panelBuka && !terpilih && !lebar && (
                   <TombolBukaPanel
                     onClick={() => setPanelBuka(true)}
                     idPanel={idPanel}
@@ -510,7 +520,7 @@ export function PetaInteraktif({
                   <aside
                     id={idPanel}
                     aria-label="Lapisan dan legenda"
-                    className="jt-turun absolute left-4 top-20 z-10 flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
+                    className="absolute left-4 top-20 z-10 motion-safe:animate-[jt-geser-panel_320ms_cubic-bezier(0.2,0.7,0.2,1)_both] flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
                   >
                     <KepalaPanelMelayang onRingkas={() => setPanelBuka(false)} idPanel={idPanel} />
                     <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto p-4">{isiPanel}</div>
@@ -527,7 +537,7 @@ export function PetaInteraktif({
                     <div className="relative flex items-center justify-between px-5 pb-1 pt-4">
                       <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-jt-garis" />
                       <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">
-                        {terpilih ? "Rincian" : "Lapisan & Legenda"}
+                        {terpilih ? "Rincian" : "Pilih Layer"}
                       </p>
                       {terpilih ? (
                         tombolTutup("Tutup rincian")

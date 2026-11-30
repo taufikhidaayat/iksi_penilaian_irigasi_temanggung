@@ -509,6 +509,19 @@ html.transisi-tema * {
   }
 }
 
+/* Panel Lapisan & Legenda peta layar penuh meluncur dari tepi kiri ke kanan
+   (dari balik tepi peta, melewati jarak 1,5rem panelnya). */
+@keyframes jt-geser-panel {
+  from {
+    opacity: 0.4;
+    transform: translateX(calc(-100% - 1.5rem));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes jt-pudar-masuk {
   from {
     opacity: 0;
