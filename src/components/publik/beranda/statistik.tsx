@@ -57,24 +57,26 @@ export function StatistikBerandaBagian({ statistik: s }: { statistik: StatistikB
           deskripsi="Angka diambil langsung dari basis data jagaTeman dan ikut berubah setiap kali datanya diperbarui."
           idJudul="judul-angka"
         />
-        <dl className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        {/* Ponsel: kisi 2 x 2 berukuran ringkas (dulu empat kartu besar
+            bertumpuk). Mulai sm ukurannya kembali seperti semula. */}
+        <dl className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
           {tile.map((t) => (
             <div
               key={t.label}
-              className="jt-muncul relative overflow-hidden rounded-3xl bg-jt-salju p-6 ring-1 ring-jt-garis"
+              className="jt-muncul relative overflow-hidden rounded-2xl bg-jt-salju p-4 ring-1 ring-jt-garis sm:rounded-3xl sm:p-6"
             >
               <div aria-hidden className="absolute -right-10 -top-10 size-32 rounded-full bg-jt-embun/70 blur-2xl" />
-              <span className="relative grid size-11 place-items-center rounded-xl bg-white text-jt-kobalt shadow-sm ring-1 ring-jt-garis">
-                <t.ikon className="size-5" />
+              <span className="relative grid size-9 place-items-center rounded-lg bg-white text-jt-kobalt shadow-sm ring-1 ring-jt-garis sm:size-11 sm:rounded-xl">
+                <t.ikon className="size-4.5 sm:size-5" />
               </span>
-              <dt className="relative mt-6 text-sm font-semibold text-jt-kabut">{t.label}</dt>
-              <dd className="relative mt-1 flex items-baseline gap-1.5">
-                <span className="text-4xl font-extrabold tracking-tight text-jt-tinta lg:text-[2.6rem]">
+              <dt className="relative mt-4 text-xs font-semibold text-jt-kabut sm:mt-6 sm:text-sm">{t.label}</dt>
+              <dd className="relative mt-1 flex items-baseline gap-1 sm:gap-1.5">
+                <span className="text-[1.6rem]/[1.15] font-extrabold tracking-tight text-jt-tinta sm:text-4xl lg:text-[2.6rem]">
                   <AngkaBergerak nilai={t.nilai} />
                 </span>
-                {t.satuan && <span className="text-lg font-bold text-jt-kabut">{t.satuan}</span>}
+                {t.satuan && <span className="text-sm font-bold text-jt-kabut sm:text-lg">{t.satuan}</span>}
               </dd>
-              <dd className="relative mt-2 text-sm text-jt-kabut">{t.catatan}</dd>
+              <dd className="relative mt-1.5 text-xs/snug text-jt-kabut sm:mt-2 sm:text-sm">{t.catatan}</dd>
             </div>
           ))}
         </dl>

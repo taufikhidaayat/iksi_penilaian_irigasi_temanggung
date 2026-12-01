@@ -25,16 +25,25 @@ import { JudulBagian } from "./judul-bagian";
  * (ring, di luar) dan garis kuning (di dalam) terpisah sehingga tampak dobel
  * (keluhan user). Di sisi dalam pula garis kuning di kartu biru menempel pada
  * biru, bukan pada latar putih.
+ *
+ * Ponsel (1 Desember 2026, user: kartu "gede trus panjang"): kartu mendatar,
+ * logo di kiri dan tulisan rata kiri di kanannya, jadi tingginya kira-kira
+ * separuh kartu tegak. Mulai sm kartu kembali tegak dan rata tengah seperti
+ * semula.
  */
 const KARTU =
-  "jt-muncul group relative isolate flex flex-col items-center overflow-hidden rounded-3xl p-8 text-center inset-ring-1 inset-ring-jt-malam/15 transition-shadow duration-300 hover:inset-ring-2 hover:inset-ring-[#ffcd00] sm:p-10";
+  "jt-muncul group relative isolate flex items-start gap-4 overflow-hidden rounded-3xl p-5 text-left inset-ring-1 inset-ring-jt-malam/15 transition-shadow duration-300 hover:inset-ring-2 hover:inset-ring-[#ffcd00] sm:flex-col sm:items-center sm:gap-0 sm:p-10 sm:text-center";
 
 /**
- * Kotak putih di tengah atas kartu, tempat logo. Di kartu biru kotak ini wajib:
- * tepi biru tua logo PUPR menyatu dengan latar biru kartu. Kartu putih memakai
- * kotak yang sama supaya kedua kartu seragam.
+ * Kotak putih tempat logo (di tengah atas kartu, atau di kiri kartu di
+ * ponsel). Di kartu biru kotak ini wajib: tepi biru tua logo PUPR menyatu
+ * dengan latar biru kartu. Kartu putih memakai kotak yang sama supaya kedua
+ * kartu seragam.
  */
-const BINGKAI_LOGO = "grid size-24 place-items-center rounded-3xl bg-white ring-1 sm:size-28";
+const BINGKAI_LOGO = "grid size-16 shrink-0 place-items-center rounded-2xl bg-white ring-1 sm:size-28 sm:rounded-3xl";
+
+/** Judul sampai tautan. flex-1 + deskripsi flex-1: tautan kedua kartu sejajar di dasar kartu. */
+const ISI = "flex min-w-0 flex-1 flex-col items-start sm:items-center";
 
 /**
  * Informasi publik: dua dokumen di Google Drive Dinas. Kartu "Peta di Google
@@ -61,7 +70,7 @@ export function InformasiPublik() {
           className="max-w-3xl"
         />
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mt-10 grid gap-3 sm:gap-5 md:grid-cols-2">
           <a
             href={DOKUMEN_OP}
             target="_blank"
@@ -70,21 +79,23 @@ export function InformasiPublik() {
           >
             <div aria-hidden className="jt-kontur absolute inset-0 -z-10 opacity-10" />
             <span className={`${BINGKAI_LOGO} shadow-[0_20px_40px_-18px_rgba(0,0,0,0.55)] ring-white/40`}>
-              <Image src={logoPupr} alt="" data-a11y-tetap className="h-16 w-auto sm:h-20" />
+              <Image src={logoPupr} alt="" data-a11y-tetap className="h-11 w-auto sm:h-20" />
             </span>
-            <h3 className="mt-6 text-2xl font-bold">O & P Irigasi</h3>
-            <p className="mt-1 font-semibold text-jt-padi">Operasi dan Pemeliharaan</p>
-            <p className="mt-3 max-w-md flex-1 text-white/75">
-              Dokumen tentang cara air irigasi diatur dan dibagi (operasi), serta cara saluran dan bangunannya dirawat
-              (pemeliharaan).
-            </p>
-            <span className="mt-6 inline-flex items-center gap-1.5 font-semibold">
-              Buka di Google Drive
-              <ChevronRight
-                className="size-4 transition-transform group-hover:translate-x-1"
-                aria-hidden
-              />
-            </span>
+            <div className={ISI}>
+              <h3 className="text-lg font-bold sm:mt-6 sm:text-2xl">O & P Irigasi</h3>
+              <p className="mt-0.5 text-sm font-semibold text-jt-padi sm:mt-1 sm:text-base">Operasi dan Pemeliharaan</p>
+              <p className="mt-2 max-w-md flex-1 text-sm/relaxed text-white/75 sm:mt-3 sm:text-base">
+                Dokumen tentang cara air irigasi diatur dan dibagi (operasi), serta cara saluran dan bangunannya dirawat
+                (pemeliharaan).
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold sm:mt-6 sm:text-base">
+                Buka di Google Drive
+                <ChevronRight
+                  className="size-4 transition-transform group-hover:translate-x-1"
+                  aria-hidden
+                />
+              </span>
+            </div>
             <span className="sr-only"> (membuka tab baru)</span>
           </a>
 
@@ -102,21 +113,23 @@ export function InformasiPublik() {
                 width={320}
                 height={487}
                 data-a11y-tetap
-                className="h-18 w-auto sm:h-21"
+                className="h-12 w-auto sm:h-21"
               />
             </span>
-            <h3 className="mt-6 text-2xl font-bold text-jt-tinta">Peraturan Irigasi</h3>
-            <p className="mt-1 font-semibold text-jt-kobalt">Dasar Hukum</p>
-            <p className="mt-3 max-w-md flex-1 text-jt-kabut">
-              Kumpulan peraturan dan regulasi yang menjadi acuan pengelolaan irigasi.
-            </p>
-            <span className="mt-6 inline-flex items-center gap-1.5 font-semibold text-jt-kobalt">
-              Buka di Google Drive
-              <ChevronRight
-                className="size-4 transition-transform group-hover:translate-x-1"
-                aria-hidden
-              />
-            </span>
+            <div className={ISI}>
+              <h3 className="text-lg font-bold text-jt-tinta sm:mt-6 sm:text-2xl">Peraturan Irigasi</h3>
+              <p className="mt-0.5 text-sm font-semibold text-jt-kobalt sm:mt-1 sm:text-base">Dasar Hukum</p>
+              <p className="mt-2 max-w-md flex-1 text-sm/relaxed text-jt-kabut sm:mt-3 sm:text-base">
+                Kumpulan peraturan dan regulasi yang menjadi acuan pengelolaan irigasi.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-jt-kobalt sm:mt-6 sm:text-base">
+                Buka di Google Drive
+                <ChevronRight
+                  className="size-4 transition-transform group-hover:translate-x-1"
+                  aria-hidden
+                />
+              </span>
+            </div>
             <span className="sr-only"> (membuka tab baru)</span>
           </a>
         </div>

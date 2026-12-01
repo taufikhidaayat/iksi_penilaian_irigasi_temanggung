@@ -45,40 +45,45 @@ export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean 
           idJudul="judul-bangunan"
         />
 
-        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Ponsel (1 Desember 2026, user: kartu satu kolom "gede trus panjang"):
+            dua kolom kartu ringkas, ilustrasi 4 : 3 selebar kartu, nama lalu
+            jumlah bertumpuk, fungsi tetap utuh dengan huruf lebih kecil. Mulai
+            sm semua ukuran kembali seperti semula, jadi tablet dan desktop
+            tidak berubah. */}
+        <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {BANGUNAN.map((b, i) => (
             <li
               key={b.kunci}
               // Sepuluh kartu di tiga kolom menyisakan satu kartu di baris terakhir: letakkan di tengah.
               className={cn("jt-muncul", i === BANGUNAN.length - 1 && BANGUNAN.length % 3 === 1 && "lg:col-start-2")}
             >
-              <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-jt-garis transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(10,31,92,0.4)] hover:ring-jt-kobalt/25">
+              <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-jt-garis transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(10,31,92,0.4)] hover:ring-jt-kobalt/25 sm:rounded-3xl">
                 {/* Ilustrasi 4 : 3 yang sudah memenuhi kanvasnya sendiri, jadi cukup sedikit ruang tepi. */}
-                <div className="relative h-64 bg-[radial-gradient(75%_85%_at_50%_100%,#f3f7ff_0%,#fafbfe_60%,#ffffff_100%)]">
+                <div className="relative aspect-4/3 bg-[radial-gradient(75%_85%_at_50%_100%,#f3f7ff_0%,#fafbfe_60%,#ffffff_100%)] sm:aspect-auto sm:h-64">
                   <Image
                     src={b.gambar.src}
                     alt={`Ilustrasi ${b.nama.toLowerCase()}`}
                     fill
-                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+                    sizes="(min-width: 1024px) 30vw, 45vw"
                     className="object-contain p-1 transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-6 pt-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-xl font-bold text-jt-tinta">{b.nama}</h3>
-                    <span className="shrink-0 rounded-full bg-jt-embun px-3 py-1 text-xs font-bold text-jt-kobalt">
+                <div className="flex flex-1 flex-col p-3.5 pt-2 sm:p-6 sm:pt-3">
+                  <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <h3 className="text-[0.95rem]/snug font-bold text-jt-tinta sm:text-xl">{b.nama}</h3>
+                    <span className="shrink-0 rounded-full bg-jt-embun px-2 py-0.5 text-[0.7rem] font-bold text-jt-kobalt sm:px-3 sm:py-1 sm:text-xs">
                       {fmt.format(b.jumlah)} {b.satuan}
                     </span>
                   </div>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-jt-kabut">{b.fungsi}</p>
+                  <p className="mt-2 flex-1 text-[0.8rem] leading-relaxed text-jt-kabut sm:mt-3 sm:text-sm">{b.fungsi}</p>
                   {/* Seluruh kartu bisa diklik lewat tautan yang dibentangkan (after:inset-0). */}
                   <Link
                     href={b.peta}
-                    className="mt-5 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-jt-kobalt transition-colors after:absolute after:inset-0 after:rounded-3xl hover:text-jt-kobalt-tua"
+                    className="mt-3 inline-flex items-center gap-1 self-start text-[0.8rem] font-semibold text-jt-kobalt transition-colors after:absolute after:inset-0 after:rounded-2xl hover:text-jt-kobalt-tua sm:mt-5 sm:gap-1.5 sm:text-sm sm:after:rounded-3xl"
                   >
                     Lihat di Peta
                     <span className="sr-only"> {b.nama.toLowerCase()}</span>
-                    <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                    <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-1 sm:size-4" aria-hidden />
                   </Link>
                 </div>
               </article>

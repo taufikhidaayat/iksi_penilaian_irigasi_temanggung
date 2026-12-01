@@ -121,26 +121,33 @@ const ALUR = [
   },
 ];
 
-/** Empat langkah penilaian, kartu putih bernomor besar samar di pojoknya. */
+/**
+ * Empat langkah penilaian, kartu putih bernomor besar samar di pojoknya.
+ * Ponsel: kisi 2 x 2 berukuran ringkas (dulu empat kartu besar bertumpuk);
+ * mulai sm ukurannya kembali seperti semula.
+ */
 export function AlurIksi({ className }: { className?: string }) {
   return (
-    <ol className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5", className)}>
+    <ol className={cn("grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5", className)}>
       {ALUR.map((a, i) => (
         <li
           key={a.judul}
-          className="jt-muncul relative overflow-hidden rounded-3xl bg-white p-6 text-jt-tinta shadow-[0_24px_50px_-30px_rgba(10,70,45,0.5)] ring-1 ring-jt-garis/70"
+          className="jt-muncul relative overflow-hidden rounded-2xl bg-white p-4 text-jt-tinta shadow-[0_24px_50px_-30px_rgba(10,70,45,0.5)] ring-1 ring-jt-garis/70 sm:rounded-3xl sm:p-6"
         >
-          <span aria-hidden className="absolute -right-1 -top-3 text-7xl font-extrabold leading-none text-jt-embun/70">
+          <span
+            aria-hidden
+            className="absolute -right-1 -top-2 text-5xl font-extrabold leading-none text-jt-embun/70 sm:-top-3 sm:text-7xl"
+          >
             {String(i + 1).padStart(2, "0")}
           </span>
-          <span className="relative grid size-12 place-items-center rounded-2xl bg-jt-embun text-jt-kobalt">
-            <a.ikon className="size-6" aria-hidden />
+          <span className="relative grid size-10 place-items-center rounded-xl bg-jt-embun text-jt-kobalt sm:size-12 sm:rounded-2xl">
+            <a.ikon className="size-5 sm:size-6" aria-hidden />
           </span>
-          <h3 className="relative mt-5 text-lg font-bold">
+          <h3 className="relative mt-3.5 text-[0.95rem]/snug font-bold sm:mt-5 sm:text-lg">
             <span className="sr-only">Langkah {i + 1}: </span>
             {a.judul}
           </h3>
-          <p className="relative mt-2 text-sm leading-relaxed text-jt-kabut">{a.isi}</p>
+          <p className="relative mt-1.5 text-[0.8rem] leading-relaxed text-jt-kabut sm:mt-2 sm:text-sm">{a.isi}</p>
         </li>
       ))}
     </ol>

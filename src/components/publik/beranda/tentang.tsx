@@ -29,7 +29,7 @@ export function Tentang() {
           <div
             role="img"
             aria-label="Logo jagaTeman, Jaringan Irigasi Temanggung"
-            className="flex aspect-4/3 flex-col items-center justify-center rounded-[2rem] bg-white px-8 pb-12 shadow-[0_0_40px_-8px_rgba(10,31,92,0.14),0_30px_60px_-20px_rgba(10,31,92,0.32)] ring-1 ring-jt-malam/10 sm:pb-0"
+            className="flex aspect-4/3 flex-col items-center justify-center rounded-4xl bg-white px-8 pb-12 shadow-[0_0_40px_-8px_rgba(10,31,92,0.14),0_30px_60px_-20px_rgba(10,31,92,0.32)] ring-1 ring-jt-malam/10 sm:pb-0"
           >
             <Image src={LOGO.ikonVektor} alt="" data-a11y-tetap data-a11y-logo className="h-24 w-auto sm:h-32" />
             <Image
@@ -43,8 +43,10 @@ export function Tentang() {
           </div>
 
           {/* Kartu melayang: identitas resmi pengelola. J sudah besar di kartu
-              logo, jadi di sini lambang Kabupaten. */}
-          <div className="absolute -bottom-8 -right-3 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis sm:-right-6">
+              logo, jadi di sini lambang Kabupaten. Ponsel: di tengah tepi
+              bawah kartu logo (di kanan ia nyaris menempel ke tepi layar);
+              mulai sm kembali menjorok di pojok kanan bawah. */}
+          <div className="absolute -bottom-8 left-1/2 flex w-max -translate-x-1/2 items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis sm:left-auto sm:-right-6 sm:w-auto sm:translate-x-0">
             <Image
               src="/img/lambang-temanggung.png"
               alt=""
@@ -73,11 +75,15 @@ export function Tentang() {
               pemeliharaan irigasi serta peraturan yang terkait.
             </p>
           </div>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          {/* Ponsel juga dua kolom, dengan ubin dan huruf sedikit lebih kecil. */}
+          <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-3">
             {LAYANAN.map((l) => (
-              <li key={l} className="jt-muncul flex items-start gap-3 rounded-2xl bg-jt-salju p-4 ring-1 ring-jt-garis">
-                <CircleCheck className="mt-0.5 size-5 shrink-0 text-jt-daun" aria-hidden />
-                <span className="text-sm font-semibold text-jt-tinta">{l}</span>
+              <li
+                key={l}
+                className="jt-muncul flex items-start gap-2 rounded-2xl bg-jt-salju p-3 ring-1 ring-jt-garis sm:gap-3 sm:p-4"
+              >
+                <CircleCheck className="mt-0.5 size-4.5 shrink-0 text-jt-daun sm:size-5" aria-hidden />
+                <span className="text-[0.8rem]/snug font-semibold text-jt-tinta sm:text-sm">{l}</span>
               </li>
             ))}
           </ul>

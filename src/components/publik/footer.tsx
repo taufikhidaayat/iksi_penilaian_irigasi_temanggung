@@ -49,8 +49,10 @@ export function FooterPublik() {
       <OmbakAir lapis={OMBAK_LATAR_FOOTER} className="absolute inset-x-0 bottom-0 -z-10 h-[80%]" />
 
       <div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 lg:px-8 lg:pt-14">
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="sm:col-span-2 lg:col-span-4">
+        {/* Ponsel juga dua kolom: Jelajahi dan Informasi Publik berdampingan
+            (dulu bertumpuk), logo dan Hubungi Kami tetap selebar layar. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:gap-12 lg:grid-cols-12">
+          <div className="col-span-2 lg:col-span-4">
             <div className="flex items-center gap-3">
               <Image src="/img/lambang-temanggung.png" alt="" width={320} height={487} data-a11y-tetap className="h-12 w-auto" />
               <Image
@@ -74,7 +76,7 @@ export function FooterPublik() {
             <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Jelajahi</h2>
             <ul className="mt-5 space-y-3">
               {JELAJAHI.map((t) => (
-                <li key={t.href}>
+                <li key={t.href} className="text-[0.94rem]/snug sm:text-base">
                   <TautanJangkar href={t.href} className="text-white/80 transition-colors hover:text-white">
                     {t.label}
                   </TautanJangkar>
@@ -87,7 +89,7 @@ export function FooterPublik() {
             <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Informasi Publik</h2>
             <ul className="mt-5 space-y-3">
               {INFORMASI.map((t) => (
-                <li key={t.href}>
+                <li key={t.href} className="text-[0.94rem]/snug sm:text-base">
                   <a
                     href={t.href}
                     target="_blank"
@@ -106,7 +108,7 @@ export function FooterPublik() {
             </ul>
           </nav>
 
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="col-span-2 lg:col-span-3">
             <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-white/50">Hubungi Kami</h2>
             <div className="mt-5 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
               <div className="flex items-center gap-3">

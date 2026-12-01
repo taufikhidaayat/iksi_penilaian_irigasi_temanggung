@@ -21,11 +21,18 @@ import { bukaAlbum } from "./alamat-album";
  * Urutan DOM sengaja judul lebih dulu, baru label kategori dan jumlah foto
  * (yang tampil di pojok atas lewat posisi absolut), supaya pembaca layar
  * menyebut judulnya dulu.
+ *
+ * `ringkasPonsel` (kisi dua kolom halaman /galeri di ponsel): kartu tegak
+ * 4 : 5, huruf lebih kecil, dan kategori pindah dari kapsul di pojok atas ke
+ * tulisan kuning di atas judul, karena kapsul "Operasi & Pemeliharaan" tidak
+ * muat sebaris dengan jumlah foto di kartu selebar itu. Mulai sm kartunya
+ * sama dengan kartu biasa.
  */
 export function KartuAlbum({
   album,
   sizes,
   gelap = false,
+  ringkasPonsel = false,
   className,
 }: {
   album: AlbumGaleri;
@@ -33,6 +40,8 @@ export function KartuAlbum({
   sizes: string;
   /** Kartu di atas latar biru gelap (galeri beranda): cincin fokus kuning muda. */
   gelap?: boolean;
+  /** Kartu ringkas di bawah sm (kisi dua kolom ponsel). */
+  ringkasPonsel?: boolean;
   className?: string;
 }) {
   const sampul = album.foto[0];
@@ -49,7 +58,8 @@ export function KartuAlbum({
       href={tautanAlbum(album.slug)}
       onClick={klik}
       className={cn(
-        "group relative isolate block aspect-4/3 overflow-hidden rounded-3xl bg-jt-malam-tua",
+        "group relative isolate block overflow-hidden bg-jt-malam-tua",
+        ringkasPonsel ? "aspect-4/5 rounded-2xl sm:aspect-4/3 sm:rounded-3xl" : "aspect-4/3 rounded-3xl",
         "shadow-[0_24px_50px_-28px_rgba(6,19,59,0.7)] ring-1 transition-[translate,box-shadow] duration-300",
         "hover:-translate-y-1 hover:shadow-[0_34px_60px_-28px_rgba(6,19,59,0.8)] motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-4",
@@ -72,21 +82,47 @@ export function KartuAlbum({
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.86)_0%,rgb(0_0_0/0.6)_26%,rgb(0_0_0/0.18)_55%,rgb(0_0_0/0.08)_78%,rgb(0_0_0/0.3)_100%)]"
       />
 
-      <div className="absolute inset-x-5 bottom-5 pr-12">
-        <h3 className="line-clamp-3 text-lg font-bold leading-snug text-white [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
+      <div
+        className={cn(
+          "absolute",
+          ringkasPonsel ? "inset-x-3 bottom-3 flex flex-col sm:inset-x-5 sm:bottom-5 sm:block sm:pr-12" : "inset-x-5 bottom-5 pr-12",
+        )}
+      >
+        <h3
+          className={cn(
+            "font-bold text-white [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]",
+            ringkasPonsel ? "line-clamp-4 text-[0.9rem] sm:line-clamp-3 sm:text-lg" : "line-clamp-3 text-lg",
+            // Paling akhir: cn() (tailwind-merge) membuang leading-* yang
+            // ditulis SEBELUM kelas ukuran huruf seperti text-lg.
+            "leading-snug",
+          )}
+        >
           {album.judul}
         </h3>
+        {/* Kategori versi ponsel: di atas judul (order-first), setelah judul di DOM. */}
+        {ringkasPonsel && (
+          <span className="order-first mb-1 text-[0.7rem] font-semibold leading-snug text-[#ffd27a] sm:hidden">
+            {labelKategori(album.kategori)}
+          </span>
+        )}
         {(album.lokasi || album.tanggal) && (
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-white/85">
+          <span
+            className={cn(
+              "flex flex-wrap items-center font-medium text-white/85",
+              ringkasPonsel
+                ? "mt-1 gap-x-3 gap-y-0.5 text-xs sm:mt-1.5 sm:gap-x-4 sm:gap-y-1 sm:text-sm"
+                : "mt-1.5 gap-x-4 gap-y-1 text-sm",
+            )}
+          >
             {album.lokasi && (
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4 shrink-0" aria-hidden />
+                <MapPin className={cn("shrink-0", ringkasPonsel ? "size-3.5 sm:size-4" : "size-4")} aria-hidden />
                 {album.lokasi}
               </span>
             )}
             {album.tanggal && (
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="size-4 shrink-0" aria-hidden />
+                <CalendarDays className={cn("shrink-0", ringkasPonsel ? "size-3.5 sm:size-4" : "size-4")} aria-hidden />
                 {tanggalAlbum(album.tanggal)}
               </span>
             )}
@@ -94,13 +130,30 @@ export function KartuAlbum({
         )}
       </div>
 
-      <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-3">
-        <span className="rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">
+      <div
+        className={cn(
+          "absolute flex items-start gap-3",
+          ringkasPonsel ? "inset-x-3 top-3 justify-end sm:inset-x-4 sm:top-4 sm:justify-between" : "inset-x-4 top-4 justify-between",
+        )}
+      >
+        <span
+          className={cn(
+            "rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md",
+            ringkasPonsel && "hidden sm:inline",
+          )}
+        >
           {labelKategori(album.kategori)}
         </span>
         {jumlah > 1 && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-jt-malam shadow-sm">
-            <Images className="size-3.5" aria-hidden />
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-full bg-white/90 font-bold text-jt-malam shadow-sm",
+              ringkasPonsel
+                ? "gap-1 px-2 py-0.5 text-[0.7rem] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs"
+                : "gap-1.5 px-2.5 py-1 text-xs",
+            )}
+          >
+            <Images className={ringkasPonsel ? "size-3 sm:size-3.5" : "size-3.5"} aria-hidden />
             {jumlah} foto
           </span>
         )}
@@ -109,7 +162,10 @@ export function KartuAlbum({
       {/* Tanda "buka", muncul saat disorot atau difokus. */}
       <span
         aria-hidden
-        className="absolute bottom-5 right-5 grid size-10 translate-y-1 place-items-center rounded-full bg-white text-jt-malam opacity-0 shadow-lg transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+        className={cn(
+          "absolute bottom-5 right-5 size-10 translate-y-1 place-items-center rounded-full bg-white text-jt-malam opacity-0 shadow-lg transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100",
+          ringkasPonsel ? "hidden sm:grid" : "grid",
+        )}
       >
         <Expand className="size-4" />
       </span>

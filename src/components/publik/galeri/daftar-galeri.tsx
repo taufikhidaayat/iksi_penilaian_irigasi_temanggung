@@ -1,8 +1,18 @@
 "use client";
 
-import { Suspense, useDeferredValue, useId, useMemo, useState } from "react";
+import {
+  type RefObject,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
-import { Search, SearchX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SearchX, X } from "lucide-react";
 
 import {
   ALBUM_GALERI,
@@ -13,10 +23,25 @@ import {
 } from "@/lib/publik/galeri";
 import { cn } from "@/lib/utils";
 
+import { useKurangiGerak } from "../gerak";
+
 import { KartuAlbum } from "./kartu-album";
 import { PenampilAlbum } from "./penampil-album";
 
-const UKURAN_KARTU = "(min-width: 1280px) 392px, (min-width: 1024px) 31vw, (min-width: 640px) 47vw, 92vw";
+/** Ponsel juga dua kolom (kartu ringkas), jadi kira-kira separuh lebar layar. */
+const UKURAN_KARTU = "(min-width: 1280px) 392px, (min-width: 1024px) 31vw, 47vw";
+
+/**
+ * Tepi memudar baris tombol saring di ponsel, sesuai arah yang masih bisa
+ * digeser. Dulu tombol terakhir terpotong tajam di tepi layar dan terlihat
+ * seperti salah tata letak (user, 1 Desember 2026: "filternya agak kepotong").
+ */
+const MASKER_SARING = {
+  kanan: "[mask-image:linear-gradient(to_right,#000_calc(100%-4.5rem),transparent_calc(100%-0.5rem))]",
+  kiri: "[mask-image:linear-gradient(to_left,#000_calc(100%-4.5rem),transparent_calc(100%-0.5rem))]",
+  keduanya:
+    "[mask-image:linear-gradient(to_right,transparent_0.5rem,#000_4.5rem,#000_calc(100%-4.5rem),transparent_calc(100%-0.5rem))]",
+} as const;
 
 /** Huruf kecil tanpa aksen dan tanda baca, per kata: "D.I. Aji-Jaya" -> ["di", "ajijaya"]. */
 const kataKunci = (s: string) =>
@@ -67,44 +92,72 @@ export function DaftarGaleri() {
     ...KATEGORI_GALERI.map((k) => ({ kunci: k.kunci, label: k.label, jumlah: jumlahPerKategori[k.kunci] ?? 0 })),
   ];
 
+  const barisSaring = useRef<HTMLDivElement>(null);
+  const saring = useBarisGeser(barisSaring);
+
   return (
     <>
       {/* Baris 1: tombol saring (di ponsel bergulir mendatar, bukan menumpuk
-          beberapa baris). Baris 2: jumlah hasil dan kotak cari; di ponsel
-          kotak cari di atas. */}
+          beberapa baris; tepinya memudar dan ada tombol panah selama masih
+          ada tombol di luar layar). Baris 2: jumlah hasil dan kotak cari; di
+          ponsel kotak cari di atas. */}
       <div className="flex flex-col gap-5">
-        <div
-          role="group"
-          aria-label="Saring menurut kategori"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
-        >
-          {pilihan.map((p) => {
-            const aktif = kategori === p.kunci;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                aria-pressed={aktif}
-                onClick={() => setKategori(p.kunci)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-jt-kobalt/30",
-                  aktif
-                    ? "bg-jt-malam text-white ring-jt-malam"
-                    : "bg-white text-jt-tinta ring-jt-garis hover:text-jt-kobalt hover:ring-jt-kobalt/40",
-                )}
-              >
-                {p.label}
-                <span
+        <div className="relative">
+          <div
+            ref={barisSaring}
+            onScroll={saring.ukur}
+            role="group"
+            aria-label="Saring menurut kategori"
+            className={cn(
+              // relative: tombol saring diukur (offsetLeft) terhadap baris ini sendiri.
+              "relative -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-none sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:py-0 sm:mask-none [&::-webkit-scrollbar]:hidden",
+              saring.kiri && saring.kanan
+                ? MASKER_SARING.keduanya
+                : saring.kanan
+                  ? MASKER_SARING.kanan
+                  : saring.kiri && MASKER_SARING.kiri,
+            )}
+          >
+            {pilihan.map((p) => {
+              const aktif = kategori === p.kunci;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  aria-pressed={aktif}
+                  onClick={(e) => {
+                    setKategori(p.kunci);
+                    saring.tampilkan(e.currentTarget);
+                  }}
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
-                    aktif ? "bg-white/15 text-white" : "bg-jt-salju text-jt-kabut",
+                    "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-jt-kobalt/30 sm:px-4 sm:py-2.5",
+                    aktif
+                      ? "bg-jt-malam text-white ring-jt-malam"
+                      : "bg-white text-jt-tinta ring-jt-garis hover:text-jt-kobalt hover:ring-jt-kobalt/40",
                   )}
                 >
-                  {p.jumlah}
-                </span>
-              </button>
-            );
-          })}
+                  {p.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
+                      aktif ? "bg-white/15 text-white" : "bg-jt-salju text-jt-kabut",
+                    )}
+                  >
+                    {p.jumlah}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Panah geser, khusus ponsel. Disembunyikan dari pembaca layar dan
+              tombol Tab: semua tombol saring tetap bisa dicapai langsung. */}
+          {saring.kiri && (
+            <TombolGeserSaring arah="kiri" onClick={() => saring.geser(-1)} className="-left-2" />
+          )}
+          {saring.kanan && (
+            <TombolGeserSaring arah="kanan" onClick={() => saring.geser(1)} className="-right-2" />
+          )}
         </div>
 
         <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -151,10 +204,11 @@ export function DaftarGaleri() {
       </div>
 
       {tersaring.length > 0 ? (
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        // Ponsel: dua kolom kartu ringkas (dulu satu kolom kartu besar).
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {tersaring.map((a) => (
             <li key={a.slug} className="jt-muncul">
-              <KartuAlbum album={a} sizes={UKURAN_KARTU} />
+              <KartuAlbum album={a} sizes={UKURAN_KARTU} ringkasPonsel />
             </li>
           ))}
         </ul>
@@ -177,5 +231,82 @@ export function DaftarGaleri() {
         <PenampilAlbum daftar={tersaring} />
       </Suspense>
     </>
+  );
+}
+
+/**
+ * Baris tombol saring yang bisa digeser mendatar (ponsel): mencatat apakah
+ * masih ada tombol di luar layar di kiri/kanan, menggeser kira-kira satu
+ * layar, dan menengahkan tombol yang baru dipilih. Mulai sm tombolnya
+ * membungkus ke baris baru, jadi kiri/kanan selalu salah dan tidak ada yang
+ * ditampilkan.
+ */
+function useBarisGeser(ref: RefObject<HTMLDivElement | null>) {
+  const kurangiGerak = useKurangiGerak();
+  const [ujung, setUjung] = useState({ kiri: false, kanan: false });
+
+  const ukur = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sisa = el.scrollWidth - el.clientWidth;
+    // Toleransi 2 px: posisi gulir bisa berpecahan di layar berkerapatan tinggi.
+    const kiri = sisa > 2 && el.scrollLeft > 2;
+    const kanan = sisa > 2 && el.scrollLeft < sisa - 2;
+    setUjung((u) => (u.kiri === kiri && u.kanan === kanan ? u : { kiri, kanan }));
+  }, [ref]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Ukur saat dipasang (pengamat memanggil sekali di awal), saat lebar
+    // layar berubah, dan saat lebar tombol berubah (huruf web selesai
+    // dimuat, ukuran teks Aksesibilitas diganti).
+    const amati = new ResizeObserver(ukur);
+    amati.observe(el);
+    for (const anak of el.children) amati.observe(anak);
+    return () => amati.disconnect();
+  }, [ref, ukur]);
+
+  const perilaku: ScrollBehavior = kurangiGerak ? "auto" : "smooth";
+
+  return {
+    ...ujung,
+    ukur,
+    geser: (arah: 1 | -1) => {
+      const el = ref.current;
+      el?.scrollBy({ left: arah * el.clientWidth * 0.7, behavior: perilaku });
+    },
+    tampilkan: (tombol: HTMLElement) => {
+      const el = ref.current;
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      el.scrollTo({ left: tombol.offsetLeft - (el.clientWidth - tombol.offsetWidth) / 2, behavior: perilaku });
+    },
+  };
+}
+
+/** Panah bulat di atas tepi baris saring yang memudar (ponsel). */
+function TombolGeserSaring({
+  arah,
+  onClick,
+  className,
+}: {
+  arah: "kiri" | "kanan";
+  onClick: () => void;
+  className?: string;
+}) {
+  const Ikon = arah === "kiri" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden
+      onClick={onClick}
+      className={cn(
+        "jt-pudar-masuk absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-white text-jt-malam shadow-[0_8px_20px_-8px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis sm:hidden",
+        className,
+      )}
+    >
+      <Ikon className="size-4.5" />
+    </button>
   );
 }
