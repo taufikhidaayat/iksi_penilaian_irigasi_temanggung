@@ -1226,8 +1226,10 @@ Aksesibilitas melayang (posisinya memang tidak tentu antarpotret).
   berubah jadi silang (`IkonMenu`: meluncur ke tengah lalu berputar dengan
   pegas; menutup urutannya dibalik). Laci (`LaciMenu`) terbuka di BAWAH
   navbar (navbar jadi putih), seperti tirai (clip-path) dengan baris yang
-  muncul bergiliran, dan ikut beranimasi saat menutup karena selalu
-  terpasang (`inert` + `invisible` saat tertutup). Bukan dialog modal lagi;
+  muncul bergiliran, dan ikut beranimasi saat menutup karena tetap
+  terpasang (`inert` + `invisible` saat tertutup) setelah tombol menu
+  pertama kali disentuh, disorot, atau difokus; sebelum itu laci tidak ada di
+  DOM sama sekali (hemat hidrasi, apalagi di desktop). Bukan dialog modal lagi;
   saudara navbar lainnya dibekukan `inert` selama laci terbuka. Akordeon
   bertinggi beranimasi (grid-rows 0fr ke 1fr); sepuluh jenis bangunan jadi
   ubin dua kolom. Laci menutup sendiri saat layar melebar sampai lg.

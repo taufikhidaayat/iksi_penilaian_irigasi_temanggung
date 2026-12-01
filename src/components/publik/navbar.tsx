@@ -68,6 +68,15 @@ export function NavbarPublik() {
   const tergulir = useGulirMelewati(24);
   const [buka, setBuka] = useState<string | null>(null);
   const [laci, setLaci] = useState(false);
+  /*
+   * Laci dipasang (dalam keadaan tertutup) baru saat tombol menu pertama kali
+   * disentuh, disorot, atau difokus, lalu dibiarkan terpasang supaya bisa
+   * beranimasi saat membuka dan menutup. Pengunjung yang tidak pernah membuka
+   * menu, dan semua pengunjung desktop (tombolnya hanya ada di bawah lg),
+   * tidak ikut membayar puluhan elemen laci saat halaman dimuat.
+   */
+  const [laciTerpasang, setLaciTerpasang] = useState(false);
+  const pasangLaci = () => setLaciTerpasang(true);
   const [cariBuka, setCariBuka] = useState(false);
   const [jalurTerakhir, setJalurTerakhir] = useState(pathname);
   const navRef = useRef<HTMLElement>(null);
@@ -283,7 +292,17 @@ export function NavbarPublik() {
             <button
               ref={tombolLaci}
               type="button"
-              onClick={() => setLaci((v) => !v)}
+              onPointerEnter={pasangLaci}
+              onPointerDown={pasangLaci}
+              onFocus={pasangLaci}
+              onClick={() => {
+                if (laciTerpasang) return setLaci((v) => !v);
+                // Belum terpasang (mis. klik tanpa sentuhan/fokus sebelumnya):
+                // pasang tertutup dulu, buka di bingkai berikutnya supaya
+                // animasi membukanya tetap jalan.
+                setLaciTerpasang(true);
+                requestAnimationFrame(() => requestAnimationFrame(() => setLaci(true)));
+              }}
               aria-label={laci ? "Tutup menu" : "Buka menu"}
               aria-expanded={laci}
               aria-controls="laci-menu"
@@ -300,15 +319,18 @@ export function NavbarPublik() {
 
       {/* Di luar <header>: backdrop-blur pada header menjadikannya wadah bagi
           elemen `fixed`, sehingga laci di dalamnya akan terpotong setinggi
-          header. Laci selalu terpasang (tersembunyi dan inert saat tertutup)
-          supaya bisa beranimasi saat menutup juga, bukan hanya saat membuka. */}
-      <LaciMenu
-        ref={laciRef}
-        buka={laci}
-        atas={tergulir ? "top-16" : "top-20"}
-        pathname={pathname}
-        onTutup={tutupLaci}
-      />
+          header. Setelah terpasang, laci tetap ada (tersembunyi dan inert saat
+          tertutup) supaya bisa beranimasi saat menutup juga, bukan hanya saat
+          membuka. */}
+      {laciTerpasang && (
+        <LaciMenu
+          ref={laciRef}
+          buka={laci}
+          atas={tergulir ? "top-16" : "top-20"}
+          pathname={pathname}
+          onTutup={tutupLaci}
+        />
+      )}
       {cariBuka && <CariSitus onTutup={() => setCariBuka(false)} />}
     </>
   );
