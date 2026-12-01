@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import type { GeoJSONSource, Map as PetaMaplibre, PointLike } from "maplibre-gl";
+import type { MapSourceDataEvent, Map as PetaMaplibre, PointLike, VectorTileSource } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Loader2, RotateCw, X } from "lucide-react";
@@ -13,8 +13,18 @@ import { cn } from "@/lib/utils";
 import { useKurangiGerak } from "../gerak";
 import { cari, type EntriPeta, entriPeta } from "./cari-peta";
 import { muatIkonPeta } from "./ikon-peta";
-import type { Dasar, FiturPeta, PropertiFitur, Tema } from "./jenis-peta";
-import { ATRIBUSI_DATA, KOSONG, LAPISAN_KLIK, LOKAL, muatGaya, pasangLapisan, terapkanDasar, terapkanLapisan } from "./mesin-peta";
+import type { Dasar, FiturPeta, RincianFitur, Tema } from "./jenis-peta";
+import {
+  ATRIBUSI_DATA,
+  LAPISAN_KLIK,
+  LOKAL,
+  muatGaya,
+  pasangLapisan,
+  SUMBER,
+  terapkanDasar,
+  terapkanLapisan,
+  terapkanPilihan,
+} from "./mesin-peta";
 import {
   CatatanSumber,
   DaftarLapisan,
@@ -26,7 +36,6 @@ import {
   KartuRincian,
   KartuSingkat,
   KepalaPanelMelayang,
-  kotakBatas,
   KotakCari,
   Legenda,
   subjudulFitur,
@@ -38,6 +47,29 @@ import {
 } from "./panel-peta";
 
 const BATAS_HASIL = 40;
+
+/**
+ * Rincian fitur (properti lengkap, titik wakil, kotak batas) untuk kotak cari
+ * dan kartu rincian; peta sendiri digambar dari ubin vektor. Tiga berkas,
+ * diurai satu per satu, supaya tidak ada satu tugas panjang yang membekukan
+ * halaman.
+ */
+const BERKAS_RINCIAN = ["rincian-bangunan.json", "rincian-jaringan.json", "rincian-daerah-irigasi.json"];
+/**
+ * Banyak fitur yang diindeks sebelum memberi giliran ke browser (lihat
+ * muatRincian): ±30 ms per giliran di HP kelas menengah.
+ */
+const PER_GILIRAN = 800;
+const beriGiliran = () => new Promise<void>((r) => setTimeout(r, 0));
+/** Jalankan saat browser senggang (Safari belum punya requestIdleCallback). */
+function saatSenggang(fungsi: () => void) {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(fungsi, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fungsi, 300);
+  return () => window.clearTimeout(id);
+}
 
 const MEDIA_LEBAR = "(min-width: 1024px)";
 function langgananLebar(cb: () => void) {
@@ -112,7 +144,6 @@ export function PetaInteraktif({
   /** Gaya cadangan (OpenFreeMap tak terjangkau): hanya ada citra satelit. */
   const [cadangan, setCadangan] = useState(false);
   const [status, setStatus] = useState<Status>("memuat");
-  const [percobaan, setPercobaan] = useState(0);
   const [aktif, setAktif] = useState<Set<KunciLapisan>>(() => lapisanDariParameter(lapisanAwal));
   const [dasar, setDasar] = useState<Dasar>("peta");
   const [terpilih, setTerpilih] = useState<FiturPeta | null>(null);
@@ -192,15 +223,23 @@ export function PetaInteraktif({
     if (cariAwal) setKueri(cariAwal);
   }
 
+  // ?lapisan= berganti (mis. menu navbar "Bendung" saat sudah di /peta): ikuti.
+  // Alamat yang ditulis peta sendiri (lihat efek alamat di bawah) selalu sama
+  // dengan pilihan lapisan saat itu, jadi tidak mengubah apa pun.
+  const [lapisanTerakhir, setLapisanTerakhir] = useState(lapisanAwal);
+  if (lapisanAwal !== lapisanTerakhir) {
+    setLapisanTerakhir(lapisanAwal);
+    const baru = lapisanDariParameter(lapisanAwal);
+    if (baru.size !== aktif.size || [...baru].some((k) => !aktif.has(k))) setAktif(baru);
+  }
+
   /* Pilih fitur (dari klik peta, hasil cari, atau tautan ?pilih=). */
   const pilih = useCallback(
     (i: number | null, { terbang = false }: { terbang?: boolean } = {}) => {
       const peta = petaRef.current;
       const fitur = i === null ? null : (indeksFitur.current.get(i) ?? null);
       setTerpilih(fitur);
-      peta
-        ?.getSource<GeoJSONSource>("pilihan")
-        ?.setData(fitur ? { type: "Feature", properties: {}, geometry: fitur.geometri } : KOSONG);
+      if (peta?.getSource(SUMBER)) terapkanPilihan(peta, fitur ? fitur.properti : null);
       if (fitur) setPengumuman(`Dipilih: ${judulFitur(fitur.properti)}, ${subjudulFitur(fitur.properti)}.`);
       if (!peta || !fitur || !terbang) return;
 
@@ -218,12 +257,12 @@ export function PetaInteraktif({
         wadahLuar.current?.scrollIntoView({ block: "start", behavior: gerakRef.current ? "auto" : "smooth" });
         padding = { top: 120, bottom: Math.round(tinggi * 0.5), left: 30, right: 30 };
       }
-      if (fitur.geometri.type === "Point") {
-        const opsi = { center: fitur.geometri.coordinates as [number, number], zoom: Math.max(peta.getZoom(), 16.2), padding };
+      const k = fitur.properti.k;
+      if (!k) {
+        const opsi = { center: fitur.properti.t, zoom: Math.max(peta.getZoom(), 16.2), padding };
         if (gerakRef.current) peta.jumpTo(opsi);
         else peta.flyTo({ ...opsi, speed: 1.6 });
       } else {
-        const k = kotakBatas(fitur.geometri);
         peta.fitBounds(
           [
             [k[0], k[1]],
@@ -239,11 +278,78 @@ export function PetaInteraktif({
     pilihRef.current = pilih;
   }, [pilih]);
 
+  /*
+   * Rincian fitur (rincian-*.json) dimuat sekali per kunjungan: di /peta saat
+   * browser senggang setelah ubin pertama tampil, di beranda baru saat
+   * pengunjung menyentuh kartu peta atau kotak carinya (pengunjung yang
+   * sekadar menggulir beranda tidak mengunduhnya). Tiap berkas diurai lalu
+   * memberi giliran ke browser, supaya halaman tetap bisa digulir dan peta
+   * tetap bisa digeser.
+   */
+  const rincianRef = useRef<Promise<void> | null>(null);
+  const muatRincian = useCallback(() => {
+    rincianRef.current ??= (async () => {
+      for (const berkas of BERKAS_RINCIAN) {
+        const r = await fetch(`/data/peta/${berkas}?v=${INFO_DATA.versi}`);
+        if (!r.ok) throw new Error(`${berkas}: ${r.status}`);
+        const daftar = (await r.json()) as RincianFitur[];
+        for (const p of daftar) indeksFitur.current.set(p.i, { properti: p });
+        await beriGiliran();
+      }
+    })().catch((e: unknown) => {
+      // Boleh dicoba lagi (tombol "Coba Lagi" atau sentuhan berikutnya).
+      rincianRef.current = null;
+      throw e;
+    });
+    return rincianRef.current;
+  }, []);
+
+  /*
+   * Bahan cari (nama dinormalkan, awalan kata, dst. untuk ±10 ribu fitur,
+   * ±200 ms di HP kelas menengah) baru dibuat saat kotak cari peta difokus
+   * atau diisi, jadi pengunjung yang tidak mencari tidak membayarnya. Dibuat
+   * bertahap, PER_GILIRAN fitur lalu memberi giliran ke browser.
+   */
+  const cariRef = useRef<Promise<void> | null>(null);
+  const siapkanCari = useCallback(() => {
+    cariRef.current ??= (async () => {
+      await muatRincian();
+      const semua = [...indeksFitur.current.values()];
+      const entri: EntriPeta[] = [];
+      for (let a = 0; a < semua.length; a += PER_GILIRAN) {
+        await beriGiliran();
+        for (const f of semua.slice(a, a + PER_GILIRAN)) entri.push(entriPeta(f.properti));
+      }
+      setDaftarCari(entri);
+    })().catch((e: unknown) => {
+      cariRef.current = null;
+      throw e;
+    });
+    return cariRef.current;
+  }, [muatRincian]);
+  useEffect(() => {
+    if (kueri.trim()) siapkanCari().catch(() => undefined);
+  }, [kueri, siapkanCari]);
+
+  /**
+   * Status "siap" begitu ubin data di layar selesai dimuat (sekali; dipasang
+   * lagi oleh tombol "Coba Lagi").
+   */
+  const tungguUbin = useCallback((peta: PetaMaplibre) => {
+    const cek = (e: MapSourceDataEvent) => {
+      if (e.sourceId !== SUMBER || !e.isSourceLoaded) return;
+      peta.off("sourcedata", cek);
+      setStatus("siap");
+    };
+    peta.on("sourcedata", cek);
+  }, []);
+
   /* Buat peta sekali (beranda: begitu kartunya mendekati layar). */
   useEffect(() => {
     if (!mulai) return;
     let batal = false;
     let peta: PetaMaplibre | null = null;
+    let bingkaiKursor = 0;
     (async () => {
       const [{ default: maplibregl }, gaya] = await Promise.all([import("maplibre-gl"), muatGaya()]);
       if (batal || !wadah.current) return;
@@ -265,6 +371,10 @@ export function PetaInteraktif({
         cooperativeGestures: beranda,
         attributionControl: { compact: true, customAttribution: ATRIBUSI_DATA },
         locale: LOKAL,
+        // Gaya peta dasar dan lapisan data tetap (tidak dari masukan
+        // pengunjung), jadi validasi gaya MapLibre (±100 ms di HP kelas
+        // menengah, tiap kali peta dibuat) dilewati.
+        validateStyle: false,
       });
       petaRef.current = peta;
       peta.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "bottom-right");
@@ -291,10 +401,15 @@ export function PetaInteraktif({
         atribusi?.classList.remove("maplibregl-compact-show");
         atribusi?.removeAttribute("open");
       }
+      // Ubin data gagal dimuat sebelum peta pernah siap: tampilkan pesan dan tombol "Coba Lagi".
+      peta.on("error", (e) => {
+        if ((e as { sourceId?: string }).sourceId === SUMBER) setStatus((s) => (s === "siap" ? s : "gagal"));
+      });
 
       peta.on("load", async () => {
         if (!peta) return;
         const labelPertama = peta.getStyle().layers.find((l) => l.type === "symbol")?.id;
+        tungguUbin(peta);
         pasangLapisan(peta, labelPertama);
         await muatIkonPeta(peta).catch(() => undefined);
         if (batal) return;
@@ -319,10 +434,26 @@ export function PetaInteraktif({
             return Math.hypot(p.x - e.point.x, p.y - e.point.y);
           };
           calon.sort((a, b) => jarak(a) - jarak(b));
-          pilihRef.current(Number(calon[0].properties.i));
+          // Nomor fitur = id fitur di ubin vektor.
+          const i = Number(calon[0].id);
+          if (!Number.isInteger(i)) return;
+          // Rincian belum termuat (klik pertama di beranda): tunggu dulu, baru buka kartunya.
+          if (indeksFitur.current.has(i)) pilihRef.current(i);
+          else muatRincian().then(() => !batal && pilihRef.current(i), () => undefined);
         });
+        // Kursor tangan di atas fitur. Dicek paling banyak sekali per bingkai,
+        // dan tidak sama sekali selama peta bergerak (diseret, diperbesar):
+        // dulu queryRenderedFeatures berjalan di tiap mousemove, termasuk
+        // sepanjang penyeretan, dan ikut memperlambat gambar peta.
+        let titikKursor: { x: number; y: number } | null = null;
         peta.on("mousemove", (e) => {
-          if (peta) peta.getCanvas().style.cursor = kena(e.point, 5).length ? "pointer" : "";
+          titikKursor = e.point;
+          if (bingkaiKursor) return;
+          bingkaiKursor = requestAnimationFrame(() => {
+            bingkaiKursor = 0;
+            if (batal || !peta || !titikKursor || peta.isMoving()) return;
+            peta.getCanvas().style.cursor = kena(titikKursor, 5).length ? "pointer" : "";
+          });
         });
         setCadangan(Boolean(peta.getLayer("latar")));
         setSiapPeta(true);
@@ -332,51 +463,39 @@ export function PetaInteraktif({
     });
     return () => {
       batal = true;
+      cancelAnimationFrame(bingkaiKursor);
       peta?.remove();
       petaRef.current = null;
     };
-  }, [mulai, beranda]);
+  }, [mulai, beranda, muatRincian, tungguUbin]);
 
-  /* Muat data (dan muat ulang saat "Coba lagi"). */
+  /*
+   * /peta: rincian dimuat saat browser senggang setelah ubin pertama tampil,
+   * lalu fitur dari ?pilih= dibuka dan peta terbang ke sana. ?pilih= yang
+   * sama dengan fitur yang sedang terpilih diabaikan: itu alamat yang ditulis
+   * peta sendiri setelah pengunjung mengklik fitur.
+   */
+  const terpilihRef = useRef<FiturPeta | null>(null);
   useEffect(() => {
-    const peta = petaRef.current;
-    if (!siapPeta || !peta) return;
-    let batal = false;
-    const ambil = async (berkas: string) => {
-      const r = await fetch(`/data/peta/${berkas}?v=${INFO_DATA.versi}`);
-      if (!r.ok) throw new Error(`${berkas}: ${r.status}`);
-      return (await r.json()) as GeoJSON.FeatureCollection;
-    };
-    const catat = (fc: GeoJSON.FeatureCollection) => {
-      const item: EntriPeta[] = [];
-      for (const f of fc.features) {
-        const fitur = { properti: f.properties as PropertiFitur, geometri: f.geometry };
-        indeksFitur.current.set(fitur.properti.i, fitur);
-        item.push(entriPeta(fitur.properti));
-      }
-      return item;
-    };
-    (async () => {
-      const [bangunan, jaringan] = await Promise.all([ambil("bangunan.geojson"), ambil("jaringan.geojson")]);
-      if (batal) return;
-      peta.getSource<GeoJSONSource>("bangunan")?.setData(bangunan);
-      peta.getSource<GeoJSONSource>("jaringan")?.setData(jaringan);
-      const item = [...catat(bangunan), ...catat(jaringan)];
-      setDaftarCari(item);
-      setStatus("siap");
-      // Batas daerah irigasi paling berat, dimuat terakhir supaya titik tampil lebih dulu.
-      const di = await ambil("daerah-irigasi.geojson");
-      if (batal) return;
-      peta.getSource<GeoJSONSource>("daerah-irigasi")?.setData(di);
-      setDaftarCari([...item, ...catat(di)]);
-      if (pilihAwal && /^\d+$/.test(pilihAwal)) pilihRef.current(Number(pilihAwal), { terbang: true });
-    })().catch(() => {
-      if (!batal) setStatus("gagal");
+    terpilihRef.current = terpilih;
+  }, [terpilih]);
+  useEffect(() => {
+    if (beranda || status !== "siap") return;
+    const id = pilihAwal && /^\d+$/.test(pilihAwal) ? Number(pilihAwal) : null;
+    return saatSenggang(() => {
+      muatRincian().then(
+        () => {
+          if (id !== null && id !== terpilihRef.current?.properti.i) pilihRef.current(id, { terbang: true });
+        },
+        () => setStatus("gagal"),
+      );
     });
-    return () => {
-      batal = true;
-    };
-  }, [siapPeta, percobaan, pilihAwal]);
+  }, [beranda, status, muatRincian, pilihAwal]);
+
+  /** Beranda: rincian baru diunduh saat kartu peta disentuh atau kotak carinya difokus. */
+  const mintaRincian = () => {
+    if (beranda) muatRincian().catch(() => setStatus("gagal"));
+  };
 
   useEffect(() => {
     if (siapPeta && petaRef.current) terapkanLapisan(petaRef.current, aktif);
@@ -451,6 +570,8 @@ export function PetaInteraktif({
         <div className={cn(beranda ? "lg:flex lg:flex-col" : "lg:sticky lg:top-24")}>
           <div
             ref={wadahLuar}
+            onPointerDownCapture={mintaRincian}
+            onFocusCapture={mintaRincian}
             className={cn(
               "peta-jt relative isolate w-full scroll-mt-20 overflow-hidden rounded-[1.75rem] bg-[#e8edf5] ring-1 ring-jt-malam/10",
               beranda
@@ -466,6 +587,8 @@ export function PetaInteraktif({
             {/* Kotak cari dan hasilnya. Ponsel: selebar peta (layar penuh: sisakan
                 tempat tombol Tutup), baris tombol di bawahnya. */}
             <div
+              // Bahan cari disiapkan begitu kotak cari difokus, sebelum mulai mengetik.
+              onFocusCapture={() => siapkanCari().catch(() => undefined)}
               className={cn(
                 "absolute left-3 top-3 z-20 sm:left-4 sm:right-auto sm:top-4",
                 penuh ? "right-17 sm:w-[min(22rem,calc(100%-23rem))]" : "right-3 sm:w-[min(22rem,calc(100%-25rem))]",
@@ -605,10 +728,15 @@ export function PetaInteraktif({
                     <button
                       type="button"
                       onClick={() => {
-                        // Peta dasarnya sendiri belum jadi: muat ulang halaman. Kalau hanya datanya, ambil ulang data.
-                        if (!siapPeta) return window.location.reload();
+                        // Peta dasarnya sendiri belum jadi: muat ulang halaman. Kalau hanya datanya,
+                        // minta ulang ubin data; rincian ikut dimuat ulang begitu ubin siap.
+                        const peta = petaRef.current;
+                        if (!siapPeta || !peta) return window.location.reload();
                         setStatus("memuat");
-                        setPercobaan((n) => n + 1);
+                        tungguUbin(peta);
+                        const sumber = peta.getSource<VectorTileSource>(SUMBER);
+                        if (sumber) sumber.setTiles(sumber.tiles);
+                        if (beranda) mintaRincian();
                       }}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-jt-kobalt px-3.5 py-1.5 text-white hover:bg-jt-kobalt-tua"
                     >

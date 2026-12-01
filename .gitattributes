@@ -1,0 +1,5 @@
+# Ubin vektor peta (public/data/peta/ubin/, dibuat `npm run peta:impor`) adalah
+# berkas biner protobuf. Ditandai biner supaya git tidak pernah mengubah byte
+# CR/LF di dalamnya (core.autocrlf=true di komputer Windows), yang akan
+# merusak ubin. Ubin kosong 0 byte juga aman.
+*.pbf binary

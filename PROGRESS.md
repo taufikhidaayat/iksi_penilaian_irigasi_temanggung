@@ -1138,6 +1138,100 @@ npm test     →  181 passed
 
 ## Keputusan desain
 
+**Optimasi kecepatan situs publik** (1 Desember 2026, user: "biar semua
+terasa cepat, maps tidak ngelag walaupun semua layer dicentang"; aplikasi
+penilaian IKSI yang ber-login tidak disentuh). Diukur dengan Playwright, HP
+kelas menengah = CPU diperlambat 4x, GPU sungguhan (`--use-angle=d3d11`,
+tanpa itu Chromium headless memakai SwiftShader dan angka gambar peta tidak
+realistis):
+
+| Ukuran | Sebelum | Sesudah |
+|---|---|---|
+| /peta HP: macet saat memuat (jumlah tugas panjang) | 2,8-3,0 s | 1,35-1,4 s |
+| /peta HP: beku terlama | 1,1-1,2 s | 0,19-0,34 s |
+| /peta HP: sendatan >50 ms saat geser/zoom | 3-4 (s/d 117 ms) | 0 |
+| Beranda HP digulir sampai peta: macet / beku terlama | 4,1-4,4 s / 1,5 s | 1,6-2,0 s / 0,3-0,5 s |
+| /peta sampai bita pertama (produksi) | 0,4-1,4 s (render server) | statis dari CDN (halaman statis lain ±0,13 s) |
+
+- **Peta dari ubin vektor, bukan GeoJSON.** Biang beku terbesar: MapLibre 5
+  menyalin GeoJSON yang dimuat lewat `setData(objek)` dengan fungsi
+  serialisasinya sendiri di utas utama (±1,7 s di HP untuk 6,6 MB data), dan
+  data GeoJSON berbasis URL pun tetap DIKIRIM BALIK worker ke utas utama
+  (`geojson_worker_source.ts` loadData: `result.data = params.data`). Kini
+  `npm run peta:impor` membuat ubin MVT zoom 8-14 (`public/data/peta/ubin/`,
+  367 berkas, 157 di antaranya 0 byte supaya tidak ada 404) dengan pustaka
+  yang sama yang dipakai MapLibre di dalam (`@maplibre/geojson-vt` +
+  `@maplibre/vt-pbf`, devDependency), satu sumber `vector` berlapis
+  `daerah-irigasi`, `jaringan`, `bangunan`. Properti di ubin hanya l, f, n
+  (nama hanya di zoom labelnya); nomor fitur `i` = id fitur ubin, dibaca
+  lewat `feature.id`. Zoom 8-13 toleransi penyederhanaan bawaan MapLibre,
+  zoom 14 nyaris utuh (lewat 14 diperbesar). Dicek: tampilan lama dan baru
+  identik di empat tingkat zoom, 23 kartu rincian (11 jenis) identik.
+- **Rincian terpisah** (`rincian-bangunan/jaringan/daerah-irigasi.json`):
+  properti lengkap tanpa geometri + `t` titik wakil, `k` kotak batas, `pj`
+  panjang garis (dihitung saat impor, tidak dibulatkan supaya kartu sama
+  persis). Di /peta dimuat saat browser senggang setelah ubin tampil; di
+  beranda baru saat kartu peta disentuh atau kotak carinya dipakai. Bahan
+  cari (±200 ms CPU di HP) baru dibuat saat kotak cari peta difokus/diisi.
+- **Sorotan fitur terpilih** pakai sumber ubin kedua (`irigasi-pilihan`,
+  ubin yang sama dari cache) dengan saringan `["==", ["id"], i]`; lapisan
+  sorotan disembunyikan saat tidak ada pilihan jadi ubinnya tidak dimuat.
+  Mengganti saringan memaksa MapLibre mengolah ulang semua ubin sumbernya,
+  makanya bukan di sumber data utama.
+- Kursor tangan: `queryRenderedFeatures` paling sekali per bingkai dan tidak
+  selama peta bergerak (dulu tiap mousemove, termasuk sepanjang seretan).
+  `validateStyle: false`. Gedung 3D (fill-extrusion) Liberty dibuang, gedung
+  datar dipakai di semua zoom dan diwarnai mirip atap 3D (peta tidak bisa
+  dimiringkan, jadi dari atas tampak sama).
+- **/peta statis**: ?lapisan=, ?pilih=, ?cari= dibaca di browser
+  (`PetaDariAlamat`, dibungkus Suspense, HTML awal berisi `KerangkaPeta`
+  seukuran peta, CLS 0). `PetaInteraktif` mengikuti perubahan ?lapisan=/?pilih=
+  dari luar (menu navbar saat sudah di /peta) tetapi mengabaikan alamat yang
+  ditulisnya sendiri lewat replaceState.
+- **Proxy melewatkan halaman publik** (`/`, /peta, /galeri, /iksi, termasuk
+  muatan RSC `.rsc`/`.segments`): proxy Next 16 berjalan di runtime Node, jadi
+  di Vercel tiap kunjungan memanggil fungsi server dulu. Diuji terhadap regex
+  hasil kompilasi (`.next/server/functions-config-manifest.json`): 25 alamat,
+  halaman aplikasi IKSI tetap lewat proxy.
+- Panel Aksesibilitas (±700 baris) dimuat saat pertama dibuka (next/dynamic,
+  diunduh lebih awal saat tombolnya disorot/difokus).
+- Bonus perbaikan: kotak cari navbar tidak pernah menemukan kode aset (label
+  "Kode Aset" vs "Kode aset" di `entriPeta`).
+
+**Tampilan ponsel dirapikan** (1 Desember 2026, user: kartu di ponsel "gede
+trus panjang", minta "kiri kanan ... kayak web modern", tapi desktop jangan
+berubah). Semua perubahan hanya di bawah `sm` (640 px): kelas dasar untuk
+ponsel, lalu `sm:` mengembalikan nilai lama. Dicek dengan skrip pembanding
+produksi vs lokal di 640/768/1024/1440 px (/, /galeri, /iksi): 0 beda posisi,
+ukuran, huruf, dan warna; beda piksel hanya ikon hamburger tablet dan tombol
+Aksesibilitas melayang (posisinya memang tidak tentu antarpotret).
+
+- Kenali Bangunan, Dalam Angka, langkah alur /iksi, daftar layanan Tentang:
+  kisi dua kolom berukuran ringkas (ilustrasi bangunan 4 : 3 selebar kartu,
+  nama lalu jumlah bertumpuk, fungsi tetap utuh berhuruf 0,8rem).
+- Kartu dokumen Informasi Publik: mendatar (logo kiri, teks rata kiri),
+  kira-kira separuh tinggi kartu tegak. Dua kolom tidak dipilih karena
+  deskripsi O & P panjang dan tombolnya akan patah baris.
+- /galeri: kisi dua kolom dengan `KartuAlbum ringkasPonsel` (4 : 5, kategori
+  jadi tulisan kuning di atas judul karena kapsulnya tidak muat sebaris
+  dengan jumlah foto). Halaman turun dari ±9.300 ke ±4.600 px.
+- Baris saring /galeri (keluhan "filternya agak kepotong"): tetap bergeser
+  mendatar, tetapi tepinya memudar (mask-image) sesuai arah yang masih bisa
+  digeser, ada panah bulat kiri/kanan, dan tombol yang dipilih digeser ke
+  tengah.
+- Kartu melayang "Dinas PUPR" di Tentang ke tengah tepi bawah kartu logo
+  (di kanan nyaris menempel tepi layar). Footer: Jelajahi dan Informasi
+  Publik berdampingan.
+- **Menu ponsel**: tombol hamburger kini satu tombol buka/tutup yang garisnya
+  berubah jadi silang (`IkonMenu`: meluncur ke tengah lalu berputar dengan
+  pegas; menutup urutannya dibalik). Laci (`LaciMenu`) terbuka di BAWAH
+  navbar (navbar jadi putih), seperti tirai (clip-path) dengan baris yang
+  muncul bergiliran, dan ikut beranimasi saat menutup karena selalu
+  terpasang (`inert` + `invisible` saat tertutup). Bukan dialog modal lagi;
+  saudara navbar lainnya dibekukan `inert` selama laci terbuka. Akordeon
+  bertinggi beranimasi (grid-rows 0fr ke 1fr); sepuluh jenis bangunan jadi
+  ubin dua kolom. Laci menutup sendiri saat layar melebar sampai lg.
+
 **Judul bagian, pita MATUR, dan peta bergaya baru** (30 November 2026, tiga
 rujukan user: portal Pemda DIY jogjaprov.go.id dan halaman Peta Wilayah
 Sungai situs BWS Sumatera VI; plus "warna yang menarik dan sesuai UI UX web
@@ -1333,8 +1427,10 @@ kolom kategori kartu bobot, dipisah garis tipis.
 | `src/lib/publik/peta-indeks.json` | DIBUAT `npm run peta:impor`: jumlah per lapisan, versi data, batas peta |
 | `src/app/(publik)/peta/page.tsx` | Halaman peta interaktif (publik, tanpa login) |
 | `src/components/publik/peta/` | `PetaInteraktif` (MapLibre, varian halaman dan beranda), `mesin-peta.ts` (gaya dan lapisan), kartu panel Lapisan/Legenda, kartu rincian, ikon penanda |
-| `public/data/peta/*.geojson` | DIBUAT `npm run peta:impor`: bangunan (titik), jaringan (garis), daerah irigasi (area) |
-| `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke GeoJSON ringkas (lihat "Peta interaktif" di bawah) |
+| `public/data/peta/ubin/{z}/{x}/{y}.pbf` | DIBUAT `npm run peta:impor`: ubin vektor zoom 8-14 (lapisan daerah-irigasi, jaringan, bangunan) yang digambar peta; sampai November 2026 berupa tiga berkas `.geojson` |
+| `public/data/peta/rincian-*.json` | DIBUAT `npm run peta:impor`: properti lengkap + titik wakil/kotak batas/panjang, untuk kotak cari dan kartu rincian peta |
+| `src/components/publik/peta/peta-dari-alamat.tsx` | `PetaDariAlamat` (membaca ?lapisan=/?pilih=/?cari= di browser, /peta statis) dan `KerangkaPeta` |
+| `scripts/peta-impor.mjs` | Shapefile GIS Dinas ke ubin vektor + rincian + indeks cari (lihat "Peta interaktif" di bawah dan "Optimasi kecepatan" di atas) |
 | `scripts/ilustrasi-bangunan.mjs` | Pembuat 20 SVG ilustrasi bangunan (10 jenis, biasa dan polos) dan ilustrasi lain di `public/img/jagateman/ilustrasi/` (penilaian IKSI) |
 | `scripts/gambar-menu.mjs` | `npm run menu:gambar`: tokoh panel dropdown navbar dari `iconmenu_*.png` buatan user (latar putih jadi transparan, dipotong rapat) |
 | `scripts/ornamen-kuda.mjs` | `npm run ornamen:kuda`: masker ornamen kuda lumping dari `kuda_lumpingbaru.png` buatan user |
@@ -1742,9 +1838,10 @@ kolom kategori kartu bobot, dipisah garis tipis.
     peta beranda (`varian="beranda"`, lihat "Keputusan desain" 30 November).
     Gaya peta dasar, lapisan data, dan warna per tema ada di
     `src/components/publik/peta/mesin-peta.ts`.
-  - Proxy melewatkan `.geojson` dan seluruh `/data/` (sejak 27 November 2026,
-    untuk `cari.json`), `/peta` masuk `RUTE_PUBLIK`. `?cari=<kueri>` mengisi
-    kotak cari peta.
+  - Proxy melewatkan seluruh `/data/` (sejak 27 November 2026, untuk
+    `cari.json`; kini juga ubin `.pbf` dan rincian) dan sejak 1 Desember 2026
+    juga halaman publik `/`, /peta, /galeri, /iksi. `/peta` tetap di
+    `RUTE_PUBLIK` sebagai pengaman. `?cari=<kueri>` mengisi kotak cari peta.
 - **Sembilan ilustrasi bangunan baru** (24 November 2026, gaya datar
   isometrik): bendung, sadap & bagi, bangunan ukur, talang, terjunan,
   gorong-gorong, pelimpah & pembuang, jembatan, pengaman saluran. Dibuat
@@ -2505,3 +2602,29 @@ satu halaman.
     persis; atau mulai ulang `npm run dev`. Cara memeriksa: cari kelasnya di
     berkas CSS `[root-of-the-server]` yang dirujuk HTML. Build produksi tidak
     terkena karena selalu memindai ulang semua berkas.
+54. **`cn()` (tailwind-merge) membuang `leading-*` yang ditulis SEBELUM kelas
+    ukuran huruf.** tailwind-merge menganggap `text-lg`, `text-[0.9rem]`,
+    dst. ikut mengatur tinggi baris (warisan Tailwind v3), jadi
+    `cn("leading-snug", "text-lg")` menjadi `"text-lg"` saja. 1 Desember
+    2026 ini membuat judul kartu album galeri (beranda dan /galeri) bertinggi
+    baris 28 px, bukan 24,75 px, setelah kelasnya dipecah ke beberapa argumen
+    `cn`. Taruh `leading-*` di argumen PALING AKHIR (atau pakai modifier
+    `text-sm/snug`). String className biasa tanpa `cn` tidak terkena.
+    Ketahuan lewat skrip pembanding produksi vs lokal (posisi, ukuran, huruf,
+    warna tiap teks/gambar) yang dipakai untuk memastikan perubahan khusus
+    ponsel tidak menggeser tampilan >= 640 px.
+55. **GeoJSON besar di MapLibre 5 membekukan utas utama, juga lewat URL.**
+    `setData(objek)` menjalankan serialisasi MapLibre (fungsi `serialize`,
+    terlihat sebagai `aE` di profil produksi) atas seluruh objek di utas
+    utama: ±1,7 s di HP kelas menengah untuk 6,6 MB. Memberi URL tidak
+    menolong banyak, karena worker mengirim balik data hasil unduhannya ke
+    utas utama (`loadData` di geojson_worker_source.ts). Untuk data sebesar ini
+    pakai ubin vektor (lihat "Optimasi kecepatan situs publik"). Saat mengukur
+    peta dengan Playwright, luncurkan Chromium dengan
+    `--use-angle=d3d11 --ignore-gpu-blocklist`: tanpa itu WebGL berjalan di
+    SwiftShader (CPU) dan waktu gambar peta jauh lebih buruk dari perangkat
+    sungguhan.
+56. **`next build` gagal `EBUSY ... rmdir .next\static\chunks`** bila ada
+    proses (termasuk shell yang direktori kerjanya) di dalam `.next`, atau
+    `next start` dari build sebelumnya masih jalan. Keluar dari folder itu /
+    matikan servernya dulu, lalu ulangi.

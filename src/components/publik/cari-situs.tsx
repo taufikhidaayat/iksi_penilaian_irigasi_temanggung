@@ -104,7 +104,10 @@ function muatIndeksPeta() {
       f.map(([i, l, n, s, fungsi, nomorDi, kode, nomenklatur, kodeAset]) => {
         const d: [string, string][] = [];
         if (nomenklatur) d.push(["Nomenklatur", nomenklatur]);
-        if (kodeAset) d.push(["Kode Aset", kodeAset]);
+        // Label persis seperti di berkas GIS ("Kode aset", a kecil): entriPeta
+        // mencocokkan label ini. Dulu "Kode Aset" sehingga kode aset tidak
+        // pernah ikut dicari dari kotak cari navbar.
+        if (kodeAset) d.push(["Kode aset", kodeAset]);
         return entriPeta({
           i,
           l,

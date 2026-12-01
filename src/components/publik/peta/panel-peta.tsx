@@ -62,49 +62,9 @@ export function subjudulFitur(p: PropertiFitur) {
   return p.s && p.s.toLowerCase() !== nama.toLowerCase() ? `${nama} · ${judulKata(p.s)}` : nama;
 }
 
-/** Titik wakil sebuah geometri: titiknya sendiri, titik tengah garis, atau tengah kotak batas area. */
-export function titikWakil(g: GeoJSON.Geometry): [number, number] {
-  if (g.type === "Point") return g.coordinates as [number, number];
-  if (g.type === "LineString") return g.coordinates[Math.floor(g.coordinates.length / 2)] as [number, number];
-  if (g.type === "MultiLineString") {
-    const garis = g.coordinates[0];
-    return garis[Math.floor(garis.length / 2)] as [number, number];
-  }
-  const k = kotakBatas(g);
-  return [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2];
-}
-
-export function kotakBatas(g: GeoJSON.Geometry): [number, number, number, number] {
-  const k: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-  const kunjungi = (c: unknown): void => {
-    if (Array.isArray(c) && typeof c[0] === "number") {
-      k[0] = Math.min(k[0], c[0]);
-      k[1] = Math.min(k[1], c[1] as number);
-      k[2] = Math.max(k[2], c[0]);
-      k[3] = Math.max(k[3], c[1] as number);
-    } else if (Array.isArray(c)) c.forEach(kunjungi);
-  };
-  if ("coordinates" in g) kunjungi(g.coordinates);
-  return k;
-}
-
-/** Panjang garis dalam meter (rumus haversine). */
-function panjangGaris(g: GeoJSON.Geometry) {
-  const garis = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
-  let m = 0;
-  for (const g1 of garis) {
-    for (let i = 1; i < g1.length; i++) {
-      const [x1, y1] = g1[i - 1];
-      const [x2, y2] = g1[i];
-      const rad = Math.PI / 180;
-      const a =
-        Math.sin(((y2 - y1) * rad) / 2) ** 2 +
-        Math.cos(y1 * rad) * Math.cos(y2 * rad) * Math.sin(((x2 - x1) * rad) / 2) ** 2;
-      m += 2 * 6371008 * Math.asin(Math.sqrt(a));
-    }
-  }
-  return m;
-}
+/* Titik wakil (t), kotak batas (k), dan panjang garis (pj) dihitung saat
+   impor (scripts/peta-impor.mjs), karena browser tidak lagi menerima
+   geometri utuh; peta digambar dari ubin vektor. */
 
 /* ------------------------------------------------------------------ */
 /* Kotak cari dan hasilnya                                             */
@@ -759,7 +719,7 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
   const p = fitur.properti;
   const info = infoLapisan(p.l);
   const judul = judulFitur(p);
-  const [lng, lat] = titikWakil(fitur.geometri);
+  const [lng, lat] = p.t;
   const koordinat = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   const gambar = info.gambar ? bangunan(p.l as KunciBangunan).gambar.src : null;
 
@@ -771,8 +731,8 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
     if (p.kepmen) baris.push(["Nomor Kepmen", p.kepmen]);
   }
   // Panjang dari berkas Dinas (ruas saluran) lebih tepat daripada hitungan garis yang sudah disederhanakan.
-  if (info.geometri === "garis" && !nilaiRincian(p, "Panjang")) {
-    const m = panjangGaris(fitur.geometri);
+  if (info.geometri === "garis" && !nilaiRincian(p, "Panjang") && p.pj !== undefined) {
+    const m = p.pj;
     baris.push(["Panjang (dari Peta)", m >= 1000 ? `± ${fmtDesimal.format(m / 1000)} km` : `± ${fmt.format(Math.round(m))} m`]);
   }
   // Label dari berkas GIS ("Lebar mercu") ditampilkan berhuruf kapital di awal kata; nilainya apa adanya.

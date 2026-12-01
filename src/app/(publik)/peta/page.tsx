@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { KepalaHalaman } from "@/components/publik/kepala-halaman";
-import { PetaInteraktif } from "@/components/publik/peta/peta-interaktif";
+import { KerangkaPeta, PetaDariAlamat } from "@/components/publik/peta/peta-dari-alamat";
 
 export const metadata: Metadata = {
   title: { absolute: "Peta Interaktif · jagaTeman Kabupaten Temanggung" },
   description:
     "Peta interaktif jaringan irigasi Kabupaten Temanggung: bendung, sadap dan bagi, bangunan ukur, talang, terjunan, gorong-gorong, pelimpah, jembatan, pengaman saluran, saluran irigasi, dan batas daerah irigasi.",
 };
-
-const satu = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 /**
  * Halaman peta, sejak 30 November 2026 berupa halaman biasa (kepala halaman,
@@ -18,12 +17,14 @@ const satu = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
  * Legenda di sampingnya. Dulu peta memenuhi layar di bawah navbar dan footer
  * disembunyikan.
  *
- * Parameter ?lapisan=, ?pilih=, dan ?cari= (dari kotak cari navbar) dibaca
- * di server supaya daftar lapisan dan kotak cari sudah benar sejak HTML
- * pertama, tanpa berkedip.
+ * Halaman ini STATIS (1 Desember 2026): dulu ?lapisan=, ?pilih=, dan ?cari=
+ * dibaca di server supaya HTML pertama sudah benar, tetapi itu membuat /peta
+ * dirender server setiap kali dibuka (0,4 sampai 1,4 detik sebelum bita
+ * pertama, halaman publik lain ±0,13 detik dari CDN). Kini parameternya
+ * dibaca di browser (PetaDariAlamat), dan HTML awal memuat kerangka seukuran
+ * peta. Petanya sendiri memang baru bisa tampil setelah JavaScript berjalan.
  */
-export default async function HalamanPeta({ searchParams }: PageProps<"/peta">) {
-  const sp = await searchParams;
+export default function HalamanPeta() {
   return (
     <>
       <KepalaHalaman
@@ -34,12 +35,9 @@ export default async function HalamanPeta({ searchParams }: PageProps<"/peta">) 
       />
       <div className="px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
         <div className="mx-auto max-w-7xl">
-          <PetaInteraktif
-            varian="halaman"
-            lapisanAwal={satu(sp.lapisan)}
-            pilihAwal={satu(sp.pilih)}
-            cariAwal={satu(sp.cari)}
-          />
+          <Suspense fallback={<KerangkaPeta />}>
+            <PetaDariAlamat />
+          </Suspense>
         </div>
       </div>
     </>

@@ -121,4 +121,10 @@ export const INFO_DATA = {
   diimpor: indeks.diimpor,
   batas: indeks.batas as [number, number, number, number],
   luasDiHa: L["daerah-irigasi"].luasHa,
+  /** Ubin vektor public/data/peta/ubin/: rentang zoom dan batas wilayahnya (lihat scripts/peta-impor.mjs). */
+  ubin: {
+    minzoom: indeks.ubin.minzoom,
+    maxzoom: indeks.ubin.maxzoom,
+    batas: indeks.ubin.batas as [number, number, number, number],
+  },
 };

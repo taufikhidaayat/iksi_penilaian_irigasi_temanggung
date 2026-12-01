@@ -1,6 +1,12 @@
-import type { ExpressionSpecification, FilterSpecification, Map as PetaMaplibre, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  FilterSpecification,
+  Map as PetaMaplibre,
+  StyleSpecification,
+  VectorSourceSpecification,
+} from "maplibre-gl";
 
-import { KUNCI_TITIK, type KunciLapisan, WARNA_KELOMPOK } from "@/lib/publik/lapisan-peta";
+import { INFO_DATA, infoLapisan, KUNCI_TITIK, type KunciLapisan, WARNA_KELOMPOK } from "@/lib/publik/lapisan-peta";
 
 import type { Dasar, Tema } from "./jenis-peta";
 
@@ -29,7 +35,34 @@ export const ATRIBUSI_DATA = "Data irigasi &copy; Bidang SDA DPUPR Kab. Temanggu
  */
 const ZOOM_MAKS_SATELIT = 18;
 
-export const KOSONG: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+/**
+ * Data irigasi digambar dari ubin vektor buatan `npm run peta:impor`
+ * (public/data/peta/ubin/, lapisan daerah-irigasi, jaringan, bangunan),
+ * bukan dari GeoJSON utuh. Sejak 1 Desember 2026: MapLibre 5 menyalin GeoJSON
+ * besar dari dan ke utas utama, dan di HP kelas menengah itu membekukan
+ * halaman sampai 1,7 detik. Ubin dibaca langsung oleh worker MapLibre.
+ *
+ * SUMBER_PILIHAN memakai ubin yang sama (diambil dari cache browser) khusus
+ * untuk lapisan sorotan fitur terpilih: saringannya diganti tiap kali fitur
+ * dipilih, dan penggantian saringan membuat MapLibre mengolah ulang semua
+ * ubin sumbernya. Dengan sumber terpisah yang diolah ulang hanya lapisan
+ * sorotan (satu fitur), bukan seluruh data. Selama tidak ada yang dipilih,
+ * lapisan sorotan disembunyikan sehingga ubinnya tidak dimuat sama sekali.
+ */
+export const SUMBER = "irigasi";
+const SUMBER_PILIHAN = "irigasi-pilihan";
+
+function sumberUbin(): VectorSourceSpecification {
+  return {
+    type: "vector",
+    // Alamat mutlak: worker MapLibre berjalan dari blob:, alamat relatif tidak terbaca di sana.
+    tiles: [`${window.location.origin}/data/peta/ubin/{z}/{x}/{y}.pbf?v=${INFO_DATA.versi}`],
+    minzoom: INFO_DATA.ubin.minzoom,
+    maxzoom: INFO_DATA.ubin.maxzoom,
+    // Ubin di luar batas data tidak pernah diminta.
+    bounds: INFO_DATA.ubin.batas,
+  };
+}
 
 /** Urutan prioritas saat klik mengenai beberapa fitur sekaligus. */
 export const LAPISAN_KLIK = ["bangunan-ikon", "bangunan-titik", "jembatan", "pengaman", "saluran", "saluran-label", "di-isi"];
@@ -74,6 +107,35 @@ export async function muatGaya(): Promise<StyleSpecification> {
       teks = teks.replaceAll(`["get","${kolom}"]`, `["coalesce",["get","${kolom}"],0]`);
     }
     const gaya = JSON.parse(teks) as StyleSpecification;
+    // Gedung 3D (fill-extrusion, mulai zoom 14) dibuang dan gedung datar
+    // dipakai di semua zoom. Kemiringan peta dimatikan, jadi dari atas gedung
+    // 3D tampak sama saja dengan gedung datar, padahal tiap bingkainya perlu
+    // satu lintasan gambar tambahan yang berat di HP.
+    // Mulai zoom 14 gedung datar dibuat mirip atap gedung 3D dilihat dari atas:
+    // sedikit lebih terang, tembus 0,8 seperti gedung 3D, dan tanpa garis tepi
+    // (garis 1 px yang lebih gelap membuat gedung-gedung kecil tampak gelap).
+    // Di bawah zoom 14 sama persis dengan gedung datar Liberty.
+    gaya.layers = gaya.layers.filter((l) => l.type !== "fill-extrusion");
+    const gedung = gaya.layers.find((l) => l.id === "building");
+    if (gedung?.type === "fill") {
+      delete gedung.maxzoom;
+      gedung.paint = {
+        ...gedung.paint,
+        "fill-color": ["step", ["zoom"], "hsl(35,8%,85%)", 14, "hsl(35,10%,90%)"],
+        "fill-opacity": ["step", ["zoom"], 1, 14, 0.8],
+        "fill-outline-color": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          13,
+          "hsla(35,6%,79%,0.32)",
+          13.99,
+          "hsla(35,6%,79%,1)",
+          14,
+          "hsla(35,6%,79%,0)",
+        ],
+      };
+    }
     const i = gaya.layers.findIndex((l) => l.type === "symbol");
     gaya.sources = { ...gaya.sources, satelit };
     gaya.layers.splice(i < 0 ? gaya.layers.length : i, 0, {
@@ -131,7 +193,8 @@ const lebarSaluran = (tambah = 0): ExpressionSpecification => [
   ["+", ["match", ["get", "f"], "primer", 6, "sekunder", 4.2, "tersier", 2.8, 3.2], tambah],
 ];
 
-const jenisGeometri = (...jenis: string[]): FilterSpecification => ["in", ["geometry-type"], ["literal", jenis]];
+/** Saringan lapisan sorotan saat tidak ada fitur terpilih (id fitur selalu >= 0). */
+const TANPA_PILIHAN: FilterSpecification = ["==", ["id"], -1];
 
 /**
  * Sumber dan lapisan data. Daerah irigasi dan jaringan diletakkan di bawah
@@ -139,14 +202,23 @@ const jenisGeometri = (...jenis: string[]): FilterSpecification => ["in", ["geom
  * mudah diklik.
  */
 export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
-  for (const id of ["daerah-irigasi", "jaringan", "bangunan"]) peta.addSource(id, { type: "geojson", data: KOSONG, promoteId: "i" });
-  peta.addSource("pilihan", { type: "geojson", data: KOSONG });
+  peta.addSource(SUMBER, sumberUbin());
+  peta.addSource(SUMBER_PILIHAN, sumberUbin());
+  const di = { source: SUMBER, "source-layer": "daerah-irigasi" };
+  const jaringan = { source: SUMBER, "source-layer": "jaringan" };
+  const bangunan = { source: SUMBER, "source-layer": "bangunan" };
+  const sorotan = (lapis: string) => ({
+    source: SUMBER_PILIHAN,
+    "source-layer": lapis,
+    filter: TANPA_PILIHAN,
+    layout: { visibility: "none" as const },
+  });
 
   peta.addLayer(
     {
       id: "di-isi",
       type: "fill",
-      source: "daerah-irigasi",
+      ...di,
       paint: { "fill-color": "#22b573", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.16, 15, 0.08] },
     },
     sebelum,
@@ -155,7 +227,7 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
     {
       id: "di-garis",
       type: "line",
-      source: "daerah-irigasi",
+      ...di,
       paint: { "line-color": "#12915a", "line-opacity": 0.8, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 14, 1.6] },
     },
     sebelum,
@@ -164,14 +236,13 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
     {
       id: "pilihan-area-isi",
       type: "fill",
-      source: "pilihan",
-      filter: jenisGeometri("Polygon", "MultiPolygon"),
+      ...sorotan("daerah-irigasi"),
       paint: { "fill-color": "#ffb524", "fill-opacity": 0.16 },
     },
     sebelum,
   );
   const garis = { "line-cap": "round" as const, "line-join": "round" as const };
-  const lapisanJaringan = (id: string, kunci: string) => ({ id, type: "line" as const, source: "jaringan", filter: ["==", ["get", "l"], kunci] as FilterSpecification, layout: garis });
+  const lapisanJaringan = (id: string, kunci: string) => ({ id, type: "line" as const, ...jaringan, filter: ["==", ["get", "l"], kunci] as FilterSpecification, layout: garis });
   peta.addLayer({ ...lapisanJaringan("saluran-tepi", "saluran"), paint: { "line-color": "#ffffff", "line-opacity": 0.85, "line-width": lebarSaluran(2) } }, sebelum);
   peta.addLayer({ ...lapisanJaringan("saluran", "saluran"), paint: { "line-color": "#1e50e6", "line-width": lebarSaluran() } }, sebelum);
   peta.addLayer(
@@ -200,14 +271,14 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   peta.addLayer({
     id: "bangunan-bayang",
     type: "circle",
-    source: "bangunan",
+    ...bangunan,
     maxzoom: 14,
     paint: { "circle-color": "#0c1a3d", "circle-opacity": 0.5, "circle-radius": jariTitik(2.4) },
   });
   peta.addLayer({
     id: "bangunan-titik",
     type: "circle",
-    source: "bangunan",
+    ...bangunan,
     maxzoom: 14,
     paint: {
       "circle-color": warnaKelompok("terang"),
@@ -219,7 +290,7 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   peta.addLayer({
     id: "bangunan-ikon",
     type: "symbol",
-    source: "bangunan",
+    ...bangunan,
     minzoom: 14,
     layout: {
       "icon-image": ["concat", "ikon-", ["get", "l"], "-terang"],
@@ -237,7 +308,7 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   peta.addLayer({
     id: "saluran-label",
     type: "symbol",
-    source: "jaringan",
+    ...jaringan,
     filter: ["==", ["get", "l"], "saluran"],
     minzoom: 15,
     layout: {
@@ -255,7 +326,7 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   peta.addLayer({
     id: "di-label",
     type: "symbol",
-    source: "daerah-irigasi",
+    ...di,
     minzoom: 12.5,
     layout: { "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"], "text-size": 12, "text-max-width": 8 },
     paint: { "text-color": "#0d6e43", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
@@ -263,7 +334,7 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   peta.addLayer({
     id: "bangunan-label",
     type: "symbol",
-    source: "bangunan",
+    ...bangunan,
     minzoom: 15.5,
     layout: {
       "text-field": ["coalesce", ["get", "n"], ""],
@@ -278,16 +349,51 @@ export function pasangLapisan(peta: PetaMaplibre, sebelum?: string) {
   });
 
   // Sorotan fitur terpilih: kuning padi, warna yang tidak dipakai data.
-  peta.addLayer({ id: "pilihan-area", type: "line", source: "pilihan", filter: jenisGeometri("Polygon", "MultiPolygon"), paint: { "line-color": "#ffb524", "line-width": 3.5 } });
-  peta.addLayer({ id: "pilihan-garis-tepi", type: "line", source: "pilihan", filter: jenisGeometri("LineString", "MultiLineString"), layout: garis, paint: { "line-color": "#ffffff", "line-width": 12 } });
-  peta.addLayer({ id: "pilihan-garis", type: "line", source: "pilihan", filter: jenisGeometri("LineString", "MultiLineString"), layout: garis, paint: { "line-color": "#ffb524", "line-width": 6 } });
+  peta.addLayer({ id: "pilihan-area", type: "line", ...sorotan("daerah-irigasi"), paint: { "line-color": "#ffb524", "line-width": 3.5 } });
+  peta.addLayer({
+    id: "pilihan-garis-tepi",
+    type: "line",
+    ...sorotan("jaringan"),
+    layout: { ...garis, visibility: "none" },
+    paint: { "line-color": "#ffffff", "line-width": 12 },
+  });
+  peta.addLayer({
+    id: "pilihan-garis",
+    type: "line",
+    ...sorotan("jaringan"),
+    layout: { ...garis, visibility: "none" },
+    paint: { "line-color": "#ffb524", "line-width": 6 },
+  });
   peta.addLayer({
     id: "pilihan-titik",
     type: "circle",
-    source: "pilihan",
-    filter: jenisGeometri("Point"),
+    ...sorotan("bangunan"),
     paint: { "circle-radius": 18, "circle-color": "rgba(255,181,36,0.16)", "circle-stroke-color": "#ffb524", "circle-stroke-width": 3.5 },
   });
+}
+
+/** Lapisan sorotan per bentuk fitur. */
+const LAPISAN_SOROTAN = {
+  area: ["pilihan-area-isi", "pilihan-area"],
+  garis: ["pilihan-garis-tepi", "pilihan-garis"],
+  titik: ["pilihan-titik"],
+} as const;
+
+/**
+ * Sorot fitur terpilih (atau hapus sorotan). Hanya lapisan sorotan bentuk
+ * fitur itu yang dinyalakan, lainnya disembunyikan; tanpa pilihan semuanya
+ * tersembunyi, jadi ubin SUMBER_PILIHAN tidak dimuat.
+ */
+export function terapkanPilihan(peta: PetaMaplibre, fitur: { i: number; l: KunciLapisan } | null) {
+  const bentuk = fitur ? infoLapisan(fitur.l).geometri : null;
+  for (const [kunci, lapisan] of Object.entries(LAPISAN_SOROTAN)) {
+    for (const id of lapisan) {
+      if (!peta.getLayer(id)) continue;
+      const nyala = fitur !== null && kunci === bentuk;
+      if (nyala) peta.setFilter(id, ["==", ["id"], fitur.i]);
+      peta.setLayoutProperty(id, "visibility", nyala ? "visible" : "none");
+    }
+  }
 }
 
 export function terapkanLapisan(peta: PetaMaplibre, aktif: Set<KunciLapisan>) {
@@ -312,13 +418,11 @@ export function terapkanDasar(peta: PetaMaplibre, dasar: Dasar) {
   const tema = temaDasar(peta, dasar);
   const gelap = tema === "gelap";
   if (peta.getLayer("satelit")) peta.setLayoutProperty("satelit", "visibility", gelap ? "visible" : "none");
-  // Gedung gaya Liberty (building, building-3d) terletak di atas lapisan
-  // satelit, jadi di citra satelit kotak putihnya menutupi atap asli saat
-  // diperbesar. Di citra satelit gedung disembunyikan; jembatan dan batas
-  // wilayah yang juga di atasnya tetap tampil.
-  for (const id of ["building", "building-3d"]) {
-    if (peta.getLayer(id)) peta.setLayoutProperty(id, "visibility", gelap ? "none" : "visible");
-  }
+  // Gedung gaya Liberty terletak di atas lapisan satelit, jadi di citra
+  // satelit kotak putihnya menutupi atap asli saat diperbesar. Di citra
+  // satelit gedung disembunyikan; jembatan dan batas wilayah yang juga di
+  // atasnya tetap tampil. (Gedung 3D sudah dibuang di muatGaya.)
+  if (peta.getLayer("building")) peta.setLayoutProperty("building", "visibility", gelap ? "none" : "visible");
   peta.setPaintProperty("bangunan-titik", "circle-color", warnaKelompok(tema));
   peta.setLayoutProperty("bangunan-ikon", "icon-image", ["concat", "ikon-", ["get", "l"], `-${tema}`]);
   peta.setPaintProperty("bangunan-label", "text-color", gelap ? "#ffffff" : "#0c1a3d");

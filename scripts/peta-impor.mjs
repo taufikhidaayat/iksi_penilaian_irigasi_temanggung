@@ -8,11 +8,15 @@
  * namanya (lihat `pola` di LAPISAN), bukan dari nomor urutnya, jadi nomor yang
  * bergeser antarversi tidak masalah.
  * Keluaran:
- *   public/data/peta/bangunan.geojson        semua bangunan titik (7 jenis)
- *   public/data/peta/jaringan.geojson        saluran, jembatan, pengaman saluran
- *   public/data/peta/daerah-irigasi.geojson  batas daerah irigasi
+ *   public/data/peta/ubin/{z}/{x}/{y}.pbf    ubin vektor zoom 8-14 (lapisan daerah-irigasi,
+ *                                            jaringan, bangunan) yang digambar peta
+ *   public/data/peta/rincian-*.json          properti lengkap + titik wakil, kotak batas,
+ *                                            panjang (kotak cari dan kartu rincian peta)
  *   public/data/peta/cari.json               indeks ringkas kotak cari navbar (tanpa geometri)
- *   src/lib/publik/peta-indeks.json          jumlah per lapisan, versi, batas peta
+ *   src/lib/publik/peta-indeks.json          jumlah per lapisan, versi, sidik data, batas peta
+ * Sampai November 2026 peta membaca tiga berkas GeoJSON utuh (bangunan,
+ * jaringan, daerah-irigasi); berkas itu kini dihapus saat impor (lihat
+ * "Ubin vektor" di bawah).
  *
  * Hal yang ditangani:
  *   - Sistem koordinat TIDAK dibaca dari .prj, karena dua berkas Dinas
@@ -35,10 +39,12 @@
  *   npm run peta:impor -- "../PETA DATA Bangunan Irigasi baru"
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GeoJSONVT } from "@maplibre/geojson-vt";
+import { fromGeojsonVt } from "@maplibre/vt-pbf";
 import mapshaper from "mapshaper";
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -466,12 +472,7 @@ for (const lap of LAPISAN) {
 }
 
 mkdirSync(KELUAR_DATA, { recursive: true });
-const tulis = (nama, fitur) => {
-  const isi = JSON.stringify({ type: "FeatureCollection", features: fitur });
-  writeFileSync(path.join(KELUAR_DATA, nama), isi);
-  console.log(`  -> public/data/peta/${nama}  ${(isi.length / 1024).toFixed(0)} KB`);
-  return isi;
-};
+
 // Indeks ringkas untuk kotak cari situs di navbar: tanpa geometri, hanya bahan
 // cari (lihat entriPeta di src/components/publik/peta/cari-peta.ts). Tiap baris
 // [i, lapisan, nama, subjenis, fungsi, nomor D.I., kode D.I., nomenklatur,
@@ -489,21 +490,213 @@ const barisCari = [...keluaran.titik, ...keluaran.garis, ...keluaran.area].map((
   while (baris.at(-1) === null || baris.at(-1) === -1) baris.pop();
   return baris;
 });
-const isiSemua = [
-  tulis("bangunan.geojson", keluaran.titik),
-  tulis("jaringan.geojson", keluaran.garis),
-  tulis("daerah-irigasi.geojson", keluaran.area),
-  (() => {
-    const isi = JSON.stringify({ di: daftarDi, f: barisCari });
-    writeFileSync(path.join(KELUAR_DATA, "cari.json"), isi);
-    console.log(`  -> public/data/peta/cari.json  ${(isi.length / 1024).toFixed(0)} KB (${barisCari.length} fitur)`);
-    return isi;
-  })(),
-].join("");
+const isiCari = JSON.stringify({ di: daftarDi, f: barisCari });
+writeFileSync(path.join(KELUAR_DATA, "cari.json"), isiCari);
+console.log(`  -> public/data/peta/cari.json  ${(isiCari.length / 1024).toFixed(0)} KB (${barisCari.length} fitur)`);
 
-indeks.versi = createHash("sha256").update(isiSemua).digest("hex").slice(0, 10);
-indeks.diimpor = new Date().toISOString().slice(0, 10);
+/*
+ * Sidik data: hash isi fitur (properti + geometri) dan indeks cari, dihitung
+ * persis seperti `versi` sebelum Desember 2026 (saat data masih dikirim
+ * sebagai tiga berkas GeoJSON). Selama sidiknya sama, isi data Dinas tidak
+ * berubah, jadi tanggal `diimpor` (tampil sebagai "diperbarui ..." di /peta)
+ * dipertahankan walau skrip dijalankan ulang atau format keluarannya diganti.
+ */
+const sidik = createHash("sha256")
+  .update(
+    [keluaran.titik, keluaran.garis, keluaran.area].map((f) => JSON.stringify({ type: "FeatureCollection", features: f })).join("") +
+      isiCari,
+  )
+  .digest("hex")
+  .slice(0, 10);
+
+/* ------------------------------------------------------------------ */
+/* Ubin vektor untuk peta (sejak 1 Desember 2026)                       */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Peta tidak lagi menerima tiga berkas GeoJSON (6,6 MB) utuh. MapLibre 5
+ * menyalin data GeoJSON dari dan ke utas utama (serialisasi `setData` objek,
+ * dan data berbasis URL tetap dikirim balik oleh worker), dan di HP kelas
+ * menengah itu membekukan halaman sampai 1,7 detik. Gantinya ubin vektor
+ * (Mapbox Vector Tile) per zoom 8 sampai 14, dibuat sekali di sini dengan
+ * pustaka yang sama yang dipakai MapLibre di dalam (geojson-vt + vt-pbf), jadi
+ * hasil gambarnya sama. Lewat zoom 14 MapLibre memperbesar ubin zoom 14.
+ *
+ * - Satu set ubin berisi tiga lapisan: daerah-irigasi, jaringan, bangunan.
+ * - Properti dipangkas ke yang dipakai gaya peta: l (jenis), f (fungsi
+ *   saluran, untuk lebar garis), n (nama, untuk label); nomor fitur ada di
+ *   id fitur ubin. Nama hanya
+ *   ikut di zoom tempat labelnya tampil (D.I. mulai 12, saluran dan bangunan
+ *   di ubin 14), jadi ubin zoom rendah yang memuat seluruh kabupaten tetap
+ *   kecil. Rincian lengkap ada di rincian-*.json, dimuat saat dibutuhkan.
+ * - Zoom 8-13 disederhanakan dengan toleransi bawaan MapLibre untuk GeoJSON
+ *   (0,375 px); zoom 14 nyaris tanpa penyederhanaan (1/8192 ubin, ±0,3 m)
+ *   supaya garis tetap halus saat diperbesar sampai zoom 19.
+ * - Ubin di dalam batas data yang kosong ditulis sebagai berkas 0 byte, supaya
+ *   tidak ada permintaan 404 (MapLibre membacanya sebagai ubin kosong).
+ */
+/** Kotak batas tepat [barat, selatan, timur, utara] sebuah geometri (tanpa pembulatan). */
+const kotakBatasTepat = (g) => {
+  const k = [Infinity, Infinity, -Infinity, -Infinity];
+  const kunjungi = (c) => {
+    if (typeof c[0] === "number") {
+      k[0] = Math.min(k[0], c[0]);
+      k[1] = Math.min(k[1], c[1]);
+      k[2] = Math.max(k[2], c[0]);
+      k[3] = Math.max(k[3], c[1]);
+    } else c.forEach(kunjungi);
+  };
+  kunjungi(g.coordinates);
+  return k;
+};
+
+const UBIN = { minzoom: 8, maxzoom: 14, extent: 8192 };
+const KELUAR_UBIN = path.join(KELUAR_DATA, "ubin");
+const pilihKolom = (p, kolom) => Object.fromEntries(kolom.filter((k) => p?.[k] !== undefined).map((k) => [k, p[k]]));
+// Nomor fitur `i` menjadi id fitur ubin (promoteId), tidak disimpan lagi
+// sebagai properti: di ubin zoom rendah yang memuat ±10 ribu fitur, nilai
+// unik per fitur itu memakan puluhan KB. Peta membacanya lewat feature.id.
+const SUSUNAN_UBIN = [
+  { nama: "daerah-irigasi", fitur: keluaran.area, buffer: 256, kolom: (z) => (z >= 12 ? ["l", "n"] : ["l"]) },
+  { nama: "jaringan", fitur: keluaran.garis, buffer: 256, kolom: (z) => (z >= 14 ? ["l", "f", "n"] : ["l", "f"]) },
+  // Buffer titik lebih lebar: ikon bangunan di tepi ubin tidak terpotong.
+  { nama: "bangunan", fitur: keluaran.titik, buffer: 512, kolom: (z) => (z >= 14 ? ["l", "n"] : ["l"]) },
+].map((s) => {
+  const fc = {
+    type: "FeatureCollection",
+    features: s.fitur.map((f) => ({ type: "Feature", properties: pilihKolom(f.properties, ["i", "l", "f", "n"]), geometry: f.geometry })),
+  };
+  const opsi = { extent: UBIN.extent, buffer: s.buffer, promoteId: "i", indexMaxZoom: 10 };
+  return {
+    ...s,
+    kasar: new GeoJSONVT(fc, { ...opsi, maxZoom: UBIN.maxzoom - 1, tolerance: 6 }),
+    halus: new GeoJSONVT(fc, { ...opsi, maxZoom: UBIN.maxzoom, tolerance: 1 }),
+  };
+});
+
+const lon2x = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
+const lat2y = (lat, z) => {
+  const r = (lat * Math.PI) / 180;
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
+};
+
+const semuaFitur = [...keluaran.titik, ...keluaran.garis, ...keluaran.area];
+indeks.batas = batas(semuaFitur);
+// Batas sumber ubin di MapLibre: kotak batas tepat yang dibulatkan KE LUAR, supaya
+// fitur paling tepi tidak jatuh di ubin yang tidak pernah diminta.
+const batasUbin = semuaFitur.map((f) => kotakBatasTepat(f.geometry)).reduce((a, k) => [Math.min(a[0], k[0]), Math.min(a[1], k[1]), Math.max(a[2], k[2]), Math.max(a[3], k[3])]);
+const batasUbinBulat = [Math.floor(batasUbin[0] * 1e6) / 1e6, Math.floor(batasUbin[1] * 1e6) / 1e6, Math.ceil(batasUbin[2] * 1e6) / 1e6, Math.ceil(batasUbin[3] * 1e6) / 1e6];
+rmSync(KELUAR_UBIN, { recursive: true, force: true });
+const hashUbin = createHash("sha256");
+let jumlahUbin = 0;
+let jumlahKosong = 0;
+let besarUbin = 0;
+let ubinTerbesar = 0;
+for (let z = UBIN.minzoom; z <= UBIN.maxzoom; z++) {
+  const [barat, selatan, timur, utara] = batasUbinBulat;
+  for (let x = lon2x(barat, z); x <= lon2x(timur, z); x++) {
+    mkdirSync(path.join(KELUAR_UBIN, String(z), String(x)), { recursive: true });
+    for (let y = lat2y(utara, z); y <= lat2y(selatan, z); y++) {
+      const lapis = {};
+      for (const s of SUSUNAN_UBIN) {
+        const t = (z < UBIN.maxzoom ? s.kasar : s.halus).getTile(z, x, y);
+        if (!t?.features.length) continue;
+        lapis[s.nama] = { ...t, features: t.features.map((f) => ({ ...f, tags: pilihKolom(f.tags, s.kolom(z)) })) };
+      }
+      const isi = Object.keys(lapis).length ? Buffer.from(fromGeojsonVt(lapis, { version: 2, extent: UBIN.extent })) : Buffer.alloc(0);
+      writeFileSync(path.join(KELUAR_UBIN, String(z), String(x), `${y}.pbf`), isi);
+      hashUbin.update(`${z}/${x}/${y}:`).update(isi);
+      jumlahUbin++;
+      if (!isi.length) jumlahKosong++;
+      besarUbin += isi.length;
+      ubinTerbesar = Math.max(ubinTerbesar, isi.length);
+    }
+  }
+}
+console.log(
+  `  -> public/data/peta/ubin/  ${jumlahUbin} ubin zoom ${UBIN.minzoom}-${UBIN.maxzoom} (${jumlahKosong} kosong), ` +
+    `total ${(besarUbin / 1024).toFixed(0)} KB, terbesar ${(ubinTerbesar / 1024).toFixed(0)} KB`,
+);
+
+/* ------------------------------------------------------------------ */
+/* Rincian untuk kotak cari dan kartu rincian peta                     */
+/* ------------------------------------------------------------------ */
+
+/** Titik wakil: titiknya sendiri, titik tengah garis, atau tengah kotak batas area. */
+function titikWakil(g) {
+  if (g.type === "Point") return g.coordinates;
+  if (g.type === "LineString") return g.coordinates[Math.floor(g.coordinates.length / 2)];
+  if (g.type === "MultiLineString") return g.coordinates[0][Math.floor(g.coordinates[0].length / 2)];
+  const k = kotakBatasTepat(g);
+  return [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2];
+}
+
+/** Panjang garis dalam meter (rumus haversine). */
+function panjangGaris(g) {
+  const garis = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+  let m = 0;
+  const rad = Math.PI / 180;
+  for (const g1 of garis) {
+    for (let i = 1; i < g1.length; i++) {
+      const [x1, y1] = g1[i - 1];
+      const [x2, y2] = g1[i];
+      const a = Math.sin(((y2 - y1) * rad) / 2) ** 2 + Math.cos(y1 * rad) * Math.cos(y2 * rad) * Math.sin(((x2 - x1) * rad) / 2) ** 2;
+      m += 2 * 6371008 * Math.asin(Math.sqrt(a));
+    }
+  }
+  return m;
+}
+
+/*
+ * Semua properti fitur tanpa geometri, plus hasil hitung geometri yang
+ * dibutuhkan halaman: t = titik wakil [bujur, lintang] (koordinat kartu
+ * rincian, petunjuk arah, terbang ke titik), k = kotak batas garis dan area
+ * (terbang ke fitur), pj = panjang garis dari peta dalam meter (hanya bila
+ * berkas Dinas tidak mencantumkan Panjang). Dipisah per kelompok supaya tiap
+ * berkas cepat diurai di browser.
+ */
+const keRincian = ({ properties: p, geometry: g }) => {
+  const r = { ...p, t: titikWakil(g).map((v) => Number(v.toFixed(6))) };
+  if (g.type !== "Point") r.k = kotakBatasTepat(g).map((v) => Number(v.toFixed(6)));
+  // Panjang tidak dibulatkan: kartu rincian membulatkannya sendiri, dan pembulatan
+  // dua kali bisa menggeser 1 m (22,48 -> 22,5 -> 23). Hanya ±58 garis yang memakainya.
+  if ((g.type === "LineString" || g.type === "MultiLineString") && !nilaiRincian(p, "Panjang")) r.pj = panjangGaris(g);
+  return r;
+};
+const isiRincian = [];
+for (const [nama, fitur] of [
+  ["rincian-bangunan.json", keluaran.titik],
+  ["rincian-jaringan.json", keluaran.garis],
+  ["rincian-daerah-irigasi.json", keluaran.area],
+]) {
+  const isi = JSON.stringify(fitur.map(keRincian));
+  writeFileSync(path.join(KELUAR_DATA, nama), isi);
+  isiRincian.push(isi);
+  console.log(`  -> public/data/peta/${nama}  ${(isi.length / 1024).toFixed(0)} KB`);
+}
+
+// Berkas GeoJSON lama tidak dipakai lagi.
+for (const lama of ["bangunan.geojson", "jaringan.geojson", "daerah-irigasi.geojson"]) rmSync(path.join(KELUAR_DATA, lama), { force: true });
+
+let indeksLama = null;
+try {
+  indeksLama = JSON.parse(readFileSync(KELUAR_INDEKS, "utf8"));
+} catch {
+  /* Impor pertama. */
+}
+// Indeks sebelum Desember 2026 belum punya `sidik`; `versi`-nya dihitung dengan cara yang sama.
+const sidikLama = indeksLama?.sidik ?? indeksLama?.versi;
+
+indeks.versi = createHash("sha256")
+  .update(hashUbin.digest("hex") + isiRincian.join("") + isiCari)
+  .digest("hex")
+  .slice(0, 10);
+indeks.sidik = sidik;
+indeks.diimpor = sidikLama === sidik && indeksLama?.diimpor ? indeksLama.diimpor : new Date().toISOString().slice(0, 10);
 indeks.sumber = path.basename(FOLDER);
-indeks.batas = batas([...keluaran.titik, ...keluaran.garis, ...keluaran.area]);
+indeks.ubin = { minzoom: UBIN.minzoom, maxzoom: UBIN.maxzoom, batas: batasUbinBulat };
 writeFileSync(KELUAR_INDEKS, `${JSON.stringify(indeks, null, 2)}\n`);
-console.log(`  -> src/lib/publik/peta-indeks.json  versi ${indeks.versi}`);
+console.log(
+  `  -> src/lib/publik/peta-indeks.json  versi ${indeks.versi}, sidik data ${sidik}` +
+    (sidikLama === sidik ? ` (data tidak berubah, tanggal impor tetap ${indeks.diimpor})` : ""),
+);

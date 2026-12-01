@@ -89,13 +89,24 @@
       "luasHa": 17696
     }
   },
-  "versi": "b7851293a9",
-  "diimpor": "2026-11-27",
-  "sumber": "PETA DATA Bangunan Irigasi baru",
   "batas": [
     109.9923,
     -7.3988,
     110.3252,
     -7.0972
-  ]
+  ],
+  "versi": "79a426beab",
+  "sidik": "b7851293a9",
+  "diimpor": "2026-11-27",
+  "sumber": "PETA DATA Bangunan Irigasi baru",
+  "ubin": {
+    "minzoom": 8,
+    "maxzoom": 14,
+    "batas": [
+      109.99227,
+      -7.39876,
+      110.325192,
+      -7.09718
+    ]
+  }
 }

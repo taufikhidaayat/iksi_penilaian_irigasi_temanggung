@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   type PointerEvent as PointerEventReact,
   useCallback,
@@ -11,11 +12,19 @@ import {
 
 import { cn } from "@/lib/utils";
 
-import { SidebarAksesibilitas } from "./aksesibilitas-sidebar";
 import { IkonAksesibilitas } from "./ikon-aksesibilitas";
 import { PanduanBaca } from "./panduan-baca";
 import { type PosisiPreset, type PosisiTombol, ubahPosisi, useSimpananAksesibilitas } from "./aksesibilitas-store";
 import { suaraDidukung, useTerapkanAksesibilitas } from "./aksesibilitas-terapkan";
+
+/**
+ * Sidebar (±700 baris, puluhan ikon) baru diunduh saat pertama dibuka, tidak
+ * ikut dimuat di setiap halaman; diunduh lebih awal begitu tombolnya disorot
+ * atau difokus (`pemanasan`), jadi biasanya sudah siap saat diklik.
+ */
+const muatSidebar = () => import("./aksesibilitas-sidebar");
+const SidebarAksesibilitas = dynamic(() => muatSidebar().then((m) => m.SidebarAksesibilitas), { ssr: false });
+const pemanasan = () => void muatSidebar();
 
 /** Diameter tombol, px. */
 const UKURAN = 56;
@@ -178,7 +187,12 @@ export function AksesibilitasMelayang() {
           type="button"
           aria-haspopup="dialog"
           aria-expanded={bukaDi !== null}
-          onPointerDown={mulai}
+          onPointerEnter={pemanasan}
+          onFocus={pemanasan}
+          onPointerDown={(e) => {
+            pemanasan();
+            mulai(e);
+          }}
           onPointerMove={gerak}
           onPointerUp={lepas}
           onPointerCancel={lepas}
