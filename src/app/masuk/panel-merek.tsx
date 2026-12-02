@@ -1,202 +1,116 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
 import Image from "next/image";
 
+import { cn } from "@/lib/utils";
+
+import tokoh from "../../../public/img/masuk/tokoh-iksi.webp";
+
 /**
- * Panel ilustrasi pada halaman masuk.
+ * Panel biru melengkung halaman Masuk (desain ulang 2 Desember 2026, rujukan
+ * user: halaman masuk SITABA Kementerian PU). Layar lebar: kolom kiri yang
+ * tepi kanannya melengkung, dengan pita pucat di luar lengkungnya. Ponsel dan
+ * tablet: pita di atas form yang tepi bawahnya melengkung.
  *
- * Memakai foto di `public/img/ilustrasi-masuk.*` bila tersedia — urutan di
- * bawah menentukan mana yang dipakai kalau ada lebih dari satu. Kalau belum
- * ada sama sekali, panel jatuh ke ilustrasi SVG skema jaringan irigasi yang
- * digambar inline, jadi halaman tidak pernah menampilkan gambar rusak dan
- * mengganti ilustrasi cukup dengan menaruh berkas baru di jalur itu.
+ * Ilustrasinya dua tokoh berompi IKSI buatan user (`icon_login_iksi.png`,
+ * latar putihnya dibuang lewat `npm run gambar:masuk`). Celana dan topi tokoh
+ * biru tua seperti panelnya, jadi tokoh berdiri di depan cakram terang supaya
+ * tidak tenggelam; dua cincin tipis di luarnya seperti riak air.
+ *
+ * Kredit "Sudiyono, S.T." (sudah ada sejak desain lama) ada di pojok kiri
+ * bawah panel seperti tanda tangan. Di ponsel dan tablet tepi bawah pitanya
+ * melengkung, jadi kreditnya pindah ke kaki halaman (page.tsx).
  */
-const BERKAS_ILUSTRASI = [
-  "img/ilustrasi-masuk.jpg",
-  "img/ilustrasi-masuk.jpeg",
-  "img/ilustrasi-masuk.webp",
-  "img/ilustrasi-masuk.png",
-];
-
-function cariIlustrasi(): string | null {
-  for (const berkas of BERKAS_ILUSTRASI) {
-    try {
-      if (existsSync(join(process.cwd(), "public", berkas))) return berkas;
-    } catch {
-      // Akses berkas gagal: perlakukan seperti tidak ada, lanjut ke kandidat berikutnya.
-    }
-  }
-  return null;
-}
-
 export function PanelMerek() {
-  const berkas = cariIlustrasi();
-
   return (
-    <div className="relative hidden overflow-hidden rounded-2xl bg-brand-800 lg:block dark:bg-brand-950">
-      {berkas ? (
-        /* `object-cover` supaya foto mengisi panel penuh dan warnanya utuh;
-           keterbacaan teks dijaga oleh peredam di bawah, bukan dengan
-           memudarkan gambarnya. */
-        <Image
-          src={`/${berkas}`}
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 1024px) 0px, 480px"
-          className="object-cover object-center"
-        />
-      ) : (
-        <IlustrasiIrigasi />
-      )}
-
-      {/* Peredup dari atas supaya judul tetap terbaca di atas gambar apa pun. */}
-      <div className="absolute inset-0 bg-linear-to-b from-brand-950/80 via-brand-950/15 to-transparent" />
-
-      {/*
-        Peredup kedua, khusus nama di pojok kanan bawah. Bentuknya radial dari
-        pojok itu, bukan pita selebar panel, supaya saluran air di kiri bawah
-        foto tetap terang. Rumput di pojok itu belang terang-gelap: tanpa
-        peredup ini teks putih hanya 1,9:1 di titik paling terang, dengan
-        peredup ini paling rendah 5,5:1 (batas WCAG AA 4,5:1). Kalau fotonya
-        diganti, ukur ulang kontras di pojok ini.
-      */}
-      <div className="absolute inset-0 bg-radial-[at_100%_100%] from-brand-950/60 via-brand-950/50 via-25% to-transparent to-60%" />
-
-      <div className="relative flex h-full flex-col p-10">
-        <div className="flex items-start gap-3">
-          <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
-            <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" aria-hidden>
-              <path
-                d="M12 3c3.5 4.2 5.5 7 5.5 9.5a5.5 5.5 0 1 1-11 0C6.5 10 8.5 7.2 12 3Z"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          {/*
-            Judulnya dibiarkan membungkus sendiri, tanpa <br /> yang memaksa
-            patahan di tempat tetap: panel ini melebar mengikuti layar, dan
-            patahan yang dipaksa akan terlihat janggal di lebar yang lain.
-            `text-balance` membagi barisnya rata supaya tidak ada satu kata
-            yang menggantung sendirian di baris terakhir.
-          */}
-          <div className="min-w-0">
-            <h2 className="text-2xl leading-snug font-semibold text-balance text-white drop-shadow-sm">
-              Penilaian Indeks Kinerja Sistem Irigasi
-            </h2>
-            {/*
-              Satu tingkat di bawah judul, bukan dua: `text-base` masih jelas
-              terbaca sebagai bagian dari kepala halaman, sedangkan `text-sm`
-              tadi terbaca seperti keterangan kecil yang tidak penting.
-              Ketebalannya ditahan di `font-medium` supaya tidak bersaing
-              dengan judulnya.
-            */}
-            <p className="mt-1.5 text-base font-medium text-white/90 drop-shadow-sm">
-              Kabupaten Temanggung
-            </p>
-          </div>
-        </div>
-
-        {/*
-          Nama berada di bingkai p-10 yang sama dengan judul, jadi pojok kiri
-          atas dan kanan bawah berjarak sama dari tepi panel. Ukurannya satu
-          tingkat di bawah subjudul (24, 16, lalu 14 px) dengan ketebalan yang
-          sama, supaya terbaca sebagai keterangan, bukan judul kedua. Tanpa
-          wadah atau garis tepi, supaya tidak disangka tombol.
-        */}
-        <p className="mt-auto self-end text-sm font-medium text-white drop-shadow-sm">
-          Sudiyono, S.T.
-        </p>
+    <div className="relative isolate h-74 shrink-0 overflow-hidden sm:h-80 lg:h-auto lg:min-h-dvh lg:w-[46%]">
+      {/* Pita pucat di luar lengkung. Di layar lebar elipsnya digeser sedikit ke
+          atas, jadi pitanya menebal di atas dan menipis di bawah seperti rujukan. */}
+      <div aria-hidden className={cn(ELIPS, "bottom-0 bg-[#d8dff2] lg:right-0 lg:top-[47%] dark:bg-white/[0.07]")} />
+      <div
+        aria-hidden
+        className={cn(
+          ELIPS,
+          "bottom-4 overflow-hidden bg-linear-to-br from-[#172f73] via-brand-900 to-[#2647a3] lg:right-6",
+          "dark:from-[#0b1842] dark:via-[#10235c] dark:to-[#18317a]",
+        )}
+      >
+        <div className="jt-kontur absolute inset-0 opacity-[0.07]" />
       </div>
+
+      {/* Ponsel: pt-16 menurunkan tokoh supaya papan "Penilaian IKSI" di kanan
+          atas tidak tertutup saklar tema di pojok halaman. */}
+      <div className="relative flex h-full items-center justify-center px-6 pt-16 pb-11 sm:pt-12 sm:pb-14 lg:py-16 lg:pr-24 lg:pl-12">
+        <Panggung />
+      </div>
+
+      <p className="absolute bottom-8 left-10 hidden items-center gap-3 text-sm font-medium tracking-wide text-white/85 lg:flex">
+        <span aria-hidden className="h-0.5 w-8 rounded-full bg-[#ffcd00]" />
+        Sudiyono, S.T.
+      </p>
     </div>
   );
 }
 
-/** Cadangan bila berkas ilustrasi belum dipasang: skema jaringan irigasi. */
-function IlustrasiIrigasi() {
+/**
+ * Elips yang tepinya menjadi lengkung panel: tepi bawah di ponsel dan tablet,
+ * tepi kanan di layar lebar. Di layar lebar tingginya 160% panel dan lebarnya
+ * 136%, jadi lengkungnya mundur sekitar 15% lebar panel di tepi atas dan
+ * bawah layar (rujukan: sekitar 100 px pada layar 1440 px).
+ */
+const ELIPS = cn(
+  "absolute left-1/2 h-[250%] w-[180%] -translate-x-1/2 rounded-[50%]",
+  "lg:bottom-auto lg:left-auto lg:top-1/2 lg:h-[160%] lg:w-[136%] lg:translate-x-0 lg:-translate-y-1/2",
+);
+
+/** Pusat mendatar tokoh di dalam gambar (tokoh menempati 0 sampai 76% lebar; papan di kanannya). */
+const PUSAT = "left-[38%] top-1/2 -translate-x-1/2 -translate-y-1/2";
+
+/** Tokoh di depan cakram terang, dengan cincin riak dan kilau kecil. */
+function Panggung() {
   return (
-    <>
-      <div className="absolute inset-0 bg-linear-to-br from-brand-600 via-brand-800 to-brand-950 dark:from-brand-800 dark:via-brand-950 dark:to-slate-950" />
-      <svg
-        className="absolute inset-0 h-full w-full"
-        viewBox="0 0 400 560"
-        preserveAspectRatio="xMidYMid slice"
+    <div className="relative w-52 sm:w-64 lg:w-[min(32vw,38rem)]">
+      <div
         aria-hidden
-      >
-        <defs>
-          <linearGradient id="air" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.25" />
-          </linearGradient>
-          <pattern id="kisi" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M40 0H0v40" fill="none" stroke="#ffffff" strokeOpacity="0.06" />
-          </pattern>
-        </defs>
+        className={cn(
+          PUSAT,
+          "absolute aspect-square w-[150%] rounded-full bg-[radial-gradient(closest-side,rgba(96,146,255,0.32),transparent)]",
+        )}
+      />
+      <div aria-hidden className={cn(PUSAT, "absolute aspect-square w-[126%] rounded-full border border-white/10")} />
+      <div aria-hidden className={cn(PUSAT, "absolute aspect-square w-[107%] rounded-full border border-white/20")} />
+      <div
+        aria-hidden
+        className={cn(
+          PUSAT,
+          "absolute aspect-square w-[88%] rounded-full shadow-[0_30px_60px_-24px_rgba(4,12,40,0.7)]",
+          "bg-[radial-gradient(circle_at_50%_30%,#ffffff_0%,#edf2ff_55%,#d3defb_100%)]",
+          "dark:bg-[radial-gradient(circle_at_50%_30%,#e3eafa_0%,#cfdbf6_55%,#b3c5ee_100%)]",
+        )}
+      />
+      {/* Bayang lembut di bawah kaki, supaya tokoh tampak berpijak. */}
+      <div aria-hidden className="absolute bottom-[-1.5%] left-[3%] h-[6%] w-[72%] rounded-[50%] bg-[#0b1a45]/25 blur-[6px]" />
 
-        <rect width="400" height="560" fill="url(#kisi)" />
+      <Kilau className="absolute left-[-4%] top-[10%] size-5 text-[#ffcd00] lg:size-7" />
+      <Kilau className="absolute right-[2%] bottom-[14%] size-3.5 text-white/80 lg:size-5" />
+      <span aria-hidden className="absolute left-[8%] bottom-[22%] size-1.5 rounded-full bg-white/60 lg:size-2" />
 
-        {[
-          [40, 300],
-          [120, 300],
-          [200, 300],
-          [40, 372],
-          [120, 372],
-          [200, 372],
-          [40, 444],
-          [120, 444],
-        ].map(([x, y]) => (
-          <rect
-            key={`${x}-${y}`}
-            x={x}
-            y={y}
-            width="64"
-            height="56"
-            rx="6"
-            fill="#ffffff"
-            fillOpacity="0.05"
-            stroke="#ffffff"
-            strokeOpacity="0.16"
-          />
-        ))}
+      <Image
+        src={tokoh}
+        alt=""
+        sizes="(min-width: 1024px) 32vw, (min-width: 640px) 16rem, 13rem"
+        // `priority` sudah usang di Next.js 16; gambar di atas lipatan dimuat
+        // segera lewat loading="eager".
+        loading="eager"
+        className="relative h-auto w-full"
+      />
+    </div>
+  );
+}
 
-        <path d="M40 250 H360" stroke="url(#air)" strokeWidth="10" strokeLinecap="round" fill="none" />
-
-        {[72, 152, 232].map((x) => (
-          <path
-            key={x}
-            d={`M${x} 250 V492`}
-            stroke="url(#air)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            fill="none"
-            opacity="0.8"
-          />
-        ))}
-
-        <g transform="translate(150 150)">
-          <path
-            d="M0 60 L26 0 H74 L100 60 Z"
-            fill="#ffffff"
-            fillOpacity="0.12"
-            stroke="#bfdbfe"
-            strokeOpacity="0.7"
-            strokeWidth="2"
-          />
-          <path d="M14 60 H86" stroke="#bfdbfe" strokeOpacity="0.5" strokeWidth="2" />
-          <path d="M50 0 V60" stroke="#bfdbfe" strokeOpacity="0.4" strokeWidth="2" />
-        </g>
-
-        <path
-          d="M200 40 C 200 80, 168 100, 200 150"
-          stroke="url(#air)"
-          strokeWidth="8"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </svg>
-    </>
+/** Kilau bersudut empat, hiasan seperti pada ilustrasi bangunan di beranda. */
+function Kilau({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <path fill="currentColor" d="M12 0c.7 6.2 3.6 9.6 12 12-8.4 2.4-11.3 5.8-12 12-.7-6.2-3.6-9.6-12-12 8.4-2.4 11.3-5.8 12-12Z" />
+    </svg>
   );
 }

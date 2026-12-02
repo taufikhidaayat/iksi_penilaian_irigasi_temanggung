@@ -306,10 +306,16 @@ export function TombolBukaPanel({ onClick, idPanel, className }: { onClick: () =
 }
 
 /**
- * Tab tegak panel Lapisan & Legenda (layar penuh, layar lebar): menempel di
+ * Tab tegak panel Lapisan & Keterangan (layar penuh, layar lebar): menempel di
  * tepi kiri peta, tulisannya tegak; diklik, panel meluncur ke kanan (user, 30
  * November 2026: "floatingnya ga horizontal tapi vertikal ... animasinya ke
- * samping kanan").
+ * samping kanan"). Diperbesar 2 Desember 2026 (user: "kurang lebar ke atas dan
+ * ke bawah, kayak terlalu kecil"): setinggi 16rem, dulu sekitar 180 px.
+ *
+ * Saat disorot tidak bergerak (dulu melebar ke kanan dan chevronnya bergeser;
+ * user menilai gerakan serupa di pegangan Sembunyikan "kayak gerak gerak"):
+ * cukup bayangan menebal dan chevron menggelap. Sama dengan
+ * TombolSembunyikanPanel, cerminannya.
  */
 export function TombolBukaPanelTegak({ onClick, idPanel, className }: { onClick: () => void; idPanel: string; className?: string }) {
   return (
@@ -319,44 +325,75 @@ export function TombolBukaPanelTegak({ onClick, idPanel, className }: { onClick:
       aria-expanded={false}
       aria-controls={idPanel}
       className={cn(
-        "group flex flex-col items-center gap-3 rounded-r-3xl bg-white py-3 pl-2 pr-2.5 text-sm font-bold text-jt-malam shadow-[0_12px_30px_-12px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis transition-[padding,box-shadow] duration-200 hover:pr-4 hover:shadow-[0_16px_34px_-12px_rgba(10,31,92,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt",
+        "group flex min-h-64 flex-col items-center justify-center gap-4 rounded-r-3xl bg-white py-5 pr-3 pl-2.5 text-[0.95rem] font-bold text-jt-malam shadow-[0_12px_30px_-12px_rgba(10,31,92,0.5)] ring-1 ring-jt-garis transition-shadow duration-200 hover:shadow-[0_16px_36px_-12px_rgba(10,31,92,0.62)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt",
         className,
       )}
     >
-      <span aria-hidden className={IKON_KAPSUL}>
-        <Layers className="size-4.5" />
+      <span aria-hidden className={cn(IKON_KAPSUL, "size-10")}>
+        <Layers className="size-5" />
       </span>
-      <span className="rotate-180 tracking-wide [writing-mode:vertical-rl]">Pilih Layer</span>
-      <ChevronRight className="size-4 text-jt-kabut transition-transform group-hover:translate-x-0.5" aria-hidden />
+      <span className="rotate-180 tracking-[0.06em] [writing-mode:vertical-rl]">Pilih Layer</span>
+      <ChevronRight className="size-5 text-jt-kabut transition-colors duration-200 group-hover:text-jt-malam" aria-hidden />
     </button>
   );
 }
 
-/** Kepala panel melayang: ikon dan judul seperti tabnya, tombol Ringkas melipat panel kembali ke kiri. */
-export function KepalaPanelMelayang({ onRingkas, idPanel }: { onRingkas: () => void; idPanel: string }) {
+/**
+ * Pegangan di tengah tepi kanan panel melayang untuk menyembunyikannya
+ * kembali jadi tab tegak. Riwayat (user, 2 Desember 2026): tombol menutup
+ * "taruh kanan sini" (dulu tombol "Ringkas" di kepala panel), lalu pegangan
+ * pertama "kurang panjang ... terlalu sempit", hovernya "kayak gerak gerak",
+ * dan labelnya "Sembunyikan", bukan "Ringkas".
+ *
+ * Cerminan tab tegak: sama tinggi (16rem) dan lebar (±62 px), lingkaran
+ * chevron di atas lalu tulisan tegak. Ikut meluncur bersama panel, seperti
+ * pegangan panel samping Google Maps. Saat disorot tidak bergerak: lingkaran
+ * chevronnya berubah kuning emas (warna ikon tab tegak) dan bayangannya
+ * menebal.
+ */
+export function TombolSembunyikanPanel({ onClick, idPanel, className }: { onClick: () => void; idPanel: string; className?: string }) {
   return (
-    <div className="flex items-center gap-2.5 border-b border-jt-garis py-1.5 pl-1.5 pr-2">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded
+      aria-controls={idPanel}
+      aria-label="Sembunyikan panel lapisan dan keterangan"
+      className={cn(
+        "group flex min-h-64 flex-col items-center justify-center gap-4 rounded-r-3xl bg-white py-5 pr-3 pl-2.5 text-[0.95rem] font-bold text-jt-malam shadow-[10px_12px_28px_-14px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis transition-shadow duration-200 hover:shadow-[12px_16px_34px_-14px_rgba(10,31,92,0.68)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jt-kobalt",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-jt-embun text-jt-kobalt transition-colors duration-200 group-hover:bg-jt-emas group-hover:text-jt-malam"
+      >
+        <ChevronLeft className="size-5" />
+      </span>
+      <span aria-hidden className="rotate-180 tracking-[0.06em] [writing-mode:vertical-rl]">
+        Sembunyikan
+      </span>
+    </button>
+  );
+}
+
+/** Kepala panel melayang: ikon dan judul seperti tabnya. Tombol menyembunyikannya ada di tepi kanan panel (TombolSembunyikanPanel). */
+export function KepalaPanelMelayang() {
+  return (
+    <div className="flex items-center gap-2.5 border-b border-jt-garis py-2 pr-3 pl-2">
       <span aria-hidden className={IKON_KAPSUL}>
         <Layers className="size-4.5" />
       </span>
       <p className="flex-1 text-sm font-bold text-jt-malam">Pilih Layer</p>
-      <button
-        type="button"
-        onClick={onRingkas}
-        aria-expanded
-        aria-controls={idPanel}
-        className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-jt-kabut ring-1 ring-jt-garis transition-shadow hover:text-jt-malam hover:ring-jt-malam/25"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Ringkas
-      </button>
     </div>
   );
 }
 
 /**
- * Isi panel melayang layar penuh: dua tab (Lapisan | Legenda) bergaya pilihan
- * peta dasar, supaya panelnya pendek dan tidak menutupi banyak peta.
+ * Isi panel melayang layar penuh: dua tab (Lapisan | Keterangan) bergaya
+ * pilihan peta dasar, supaya panelnya pendek dan tidak menutupi banyak peta.
+ * "Keterangan", bukan "Legenda" (user, 2 Desember 2026: pakai istilah yang
+ * umum di web); sengaja satu kata karena tiap tab cuma sekitar 154 px.
  */
 export function IsiPanelMelayang({
   tab,
@@ -375,7 +412,7 @@ export function IsiPanelMelayang({
 }) {
   const pilihan = [
     { nilai: "lapisan" as const, label: "Lapisan" },
-    { nilai: "legenda" as const, label: "Legenda" },
+    { nilai: "legenda" as const, label: "Keterangan" },
   ];
   return (
     <div>
@@ -790,12 +827,16 @@ export function KartuRincian({ fitur, idJudul }: { fitur: FiturPeta; idJudul: st
           Petunjuk Arah ke Sini
           <span className="sr-only"> (Google Maps, membuka tab baru)</span>
         </a>
-        <div className="grid grid-cols-2 gap-2">
+        {/* flex, bukan dua kolom sama lebar: tiap tombol selebar isinya lalu
+            sisa ruang dibagi rata, jadi "Lapor Kondisi" tidak patah baris
+            (user, 2 Desember 2026). Bila tetap tidak muat (ponsel sangat
+            sempit), tombol kedua turun ke baris baru, bukan teksnya. */}
+        <div className="flex flex-wrap gap-2">
           <a
             href={`https://wa.me/${NOMOR_MATUR}?text=${encodeURIComponent(pesanMatur)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-jt-wa px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-jt-wa-tua"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-jt-wa px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-jt-wa-tua"
           >
             <FaWhatsapp className="size-4" aria-hidden />
             Lapor Kondisi
@@ -847,7 +888,7 @@ function TombolSalinTautan({ i }: { i: number }) {
         }
       }}
       // Tetap putih saat disorot, cuma garis tepinya menebal (tombol putih tidak berubah warna, user 30 November 2026).
-      className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-jt-tinta ring-1 ring-jt-garis transition-shadow hover:ring-2 hover:ring-jt-malam/20"
+      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-jt-tinta ring-1 ring-jt-garis transition-shadow hover:ring-2 hover:ring-jt-malam/20"
     >
       {tersalin ? <Check className="size-4 text-jt-daun" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
       {tersalin ? "Tersalin" : "Salin Tautan"}

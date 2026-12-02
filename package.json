@@ -33,7 +33,9 @@
     "menu:gambar": "node scripts/gambar-menu.mjs",
     "ornamen:kuda": "node scripts/ornamen-kuda.mjs",
     "ikon:tugu": "node scripts/ikon-tugu.mjs",
-    "ilustrasi:matur": "node scripts/tokoh-matur.mjs"
+    "ilustrasi:matur": "node scripts/tokoh-matur.mjs",
+    "gambar:masuk": "node scripts/gambar-masuk.mjs",
+    "ilustrasi:iksi": "node scripts/ilustrasi-iksi.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

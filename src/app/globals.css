@@ -49,13 +49,6 @@
   --teks: #0f172a;
   --teks-lembut: #64748b;
   --garis: #e2e8f0;
-
-  /* Warna noda gradien mesh pada halaman Masuk. */
-  --mesh-1: rgb(59 130 246 / 0.28);
-  --mesh-2: rgb(14 165 233 / 0.22);
-  --mesh-3: rgb(99 102 241 / 0.22);
-  --mesh-4: rgb(45 212 191 / 0.18);
-  --mesh-latar: #eef4ff;
 }
 
 .gelap {
@@ -64,12 +57,6 @@
   --teks: #e8eefc;
   --teks-lembut: #94a3b8;
   --garis: #1e2b45;
-
-  --mesh-1: rgb(37 99 235 / 0.34);
-  --mesh-2: rgb(14 165 233 / 0.22);
-  --mesh-3: rgb(99 102 241 / 0.30);
-  --mesh-4: rgb(20 184 166 / 0.16);
-  --mesh-latar: #070c17;
 }
 
 /* Peralihan tema tidak dianimasikan pada elemen yang sedang bertransisi
@@ -190,20 +177,6 @@ html.transisi-tema * {
     .kerangka {
       animation: none;
     }
-  }
-}
-
-/* Latar mesh gradient halaman Masuk: beberapa noda radial yang saling menimpa.
-   Memakai gradien, bukan gambar, agar tetap tajam di layar mana pun dan ikut
-   berubah saat tema diganti. */
-@layer components {
-  .latar-mesh {
-    background-color: var(--mesh-latar);
-    background-image:
-      radial-gradient(at 18% 22%, var(--mesh-1) 0px, transparent 55%),
-      radial-gradient(at 82% 12%, var(--mesh-2) 0px, transparent 50%),
-      radial-gradient(at 72% 78%, var(--mesh-3) 0px, transparent 55%),
-      radial-gradient(at 22% 88%, var(--mesh-4) 0px, transparent 50%);
   }
 }
 
@@ -381,6 +354,10 @@ html.transisi-tema * {
   --animate-jt-jaran: jt-jaran 9s ease-in-out infinite;
   /* Batang hijau dasbor mini di sorotan IKSI beranda: naik turun. */
   --animate-jt-batang: jt-batang 2.6s ease-in-out infinite;
+  /* Kilau yang sesekali menyapu tombol "Buka Aplikasi Penilaian" di /iksi:
+     sapuan 1,5 detik lalu jeda 2 detik, jadi muncul tiap 3,5 detik (lihat
+     @keyframes jt-kilap). */
+  --animate-jt-kilap: jt-kilap 3.5s ease-in-out infinite;
 }
 
 /* `inline` wajib di sini. Variabel --font-plus-jakarta dipasang next/font pada
@@ -456,6 +433,23 @@ html.transisi-tema * {
   }
   50% {
     transform: translateY(var(--ke, 10%));
+  }
+}
+
+/* Pita terang yang menyapu tombol dari kiri ke kanan dalam 43% pertama
+   putaran (1,5 dari 3,5 detik), lalu diam 2 detik sampai putaran berikutnya.
+   Dulu jedanya 3,5 detik (putaran 5 detik); user 2 Desember 2026: jeda
+   munculnya "kurang cepet dikit", kecepatan sapuannya sudah pas. Memakai
+   properti `translate` (sama dengan utilitas translate Tailwind v4), jadi
+   posisi diamnya di luar tombol (-translate-x-[150%]) tetap berlaku saat
+   animasi dimatikan. */
+@keyframes jt-kilap {
+  0% {
+    translate: -150% 0;
+  }
+  43%,
+  100% {
+    translate: 350% 0;
   }
 }
 

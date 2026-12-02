@@ -43,6 +43,7 @@ import {
   TombolBukaPanelTegak,
   TombolDasar,
   TombolLayarPenuh,
+  TombolSembunyikanPanel,
   TombolSemuaBangunan,
 } from "./panel-peta";
 
@@ -591,7 +592,10 @@ export function PetaInteraktif({
               onFocusCapture={() => siapkanCari().catch(() => undefined)}
               className={cn(
                 "absolute left-3 top-3 z-20 sm:left-4 sm:right-auto sm:top-4",
-                penuh ? "right-17 sm:w-[min(22rem,calc(100%-23rem))]" : "right-3 sm:w-[min(22rem,calc(100%-25rem))]",
+                // Lebarnya disamakan dengan panel di bawahnya (25rem) supaya tepi kanannya segaris.
+                penuh
+                  ? "right-17 sm:w-[min(25rem,calc(100%-23rem))]"
+                  : "right-3 sm:w-[min(22rem,calc(100%-25rem))] xl:w-[min(25rem,calc(100%-25rem))]",
               )}
             >
               <KotakCari kueri={kueri} onUbah={setKueri} onKirim={kirimCari} idHasil="hasil-cari-peta" latar="putih" />
@@ -639,22 +643,37 @@ export function PetaInteraktif({
                     className="absolute left-3 top-17 z-10 sm:left-4 sm:top-20"
                   />
                 )}
+                {/* Pembungkus luar = ruang yang boleh dipakai panel (top-20 sampai
+                    bottom-11, sama dengan max-h lama calc(100% - 7.75rem)) dan
+                    tembus klik. Pembungkus dalam setinggi panel (flex meregangkan
+                    aside, dibatasi max-h-full), jadi pegangan Sembunyikan tepat
+                    di tengah tepi kanan panel dan ikut meluncur bersamanya. Panel
+                    w-100 (dulu w-88, user 2 Desember 2026: "kurang lebar"). */}
                 {lebar && panelBuka && !terpilih && !hasilCari && (
-                  <aside
-                    id={idPanel}
-                    aria-label="Lapisan dan legenda"
-                    className="absolute left-4 top-20 z-10 motion-safe:animate-[jt-geser-panel_320ms_cubic-bezier(0.2,0.7,0.2,1)_both] flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
-                  >
-                    <KepalaPanelMelayang onRingkas={() => setPanelBuka(false)} idPanel={idPanel} />
-                    <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto p-4">{isiPanel}</div>
-                  </aside>
+                  <div className="pointer-events-none absolute top-20 bottom-11 left-4 z-10 flex items-start">
+                    <div className="pointer-events-auto relative flex max-h-full motion-safe:animate-[jt-geser-panel_320ms_cubic-bezier(0.2,0.7,0.2,1)_both]">
+                      <aside
+                        id={idPanel}
+                        aria-label="Lapisan dan keterangan"
+                        className="flex w-100 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
+                      >
+                        <KepalaPanelMelayang />
+                        <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto p-4">{isiPanel}</div>
+                      </aside>
+                      <TombolSembunyikanPanel
+                        onClick={() => setPanelBuka(false)}
+                        idPanel={idPanel}
+                        className="absolute top-1/2 left-[calc(100%-1px)] -translate-y-1/2"
+                      />
+                    </div>
+                  </div>
                 )}
                 {/* Ponsel dan tablet: lembar bawah di dalam kartu peta (di luar
                     elemen layar penuh tidak ada yang tampil). */}
                 {!lebar && !hasilCari && (terpilih || panelBuka) && (
                   <section
                     id={terpilih ? undefined : idPanel}
-                    aria-label={terpilih ? "Rincian" : "Lapisan dan legenda"}
+                    aria-label={terpilih ? "Rincian" : "Lapisan dan keterangan"}
                     className="jt-pudar-masuk absolute inset-x-0 bottom-0 z-30 flex max-h-[72%] flex-col rounded-t-[1.75rem] bg-white shadow-[0_-24px_60px_-24px_rgba(10,31,92,0.5)]"
                   >
                     <div className="relative flex items-center justify-between px-5 pb-1 pt-4">
@@ -668,7 +687,7 @@ export function PetaInteraktif({
                         <button
                           type="button"
                           onClick={() => setPanelBuka(false)}
-                          aria-label="Ringkas panel lapisan dan legenda"
+                          aria-label="Sembunyikan panel lapisan dan keterangan"
                           className="grid size-9 shrink-0 place-items-center rounded-full text-jt-kabut transition-colors hover:text-jt-tinta"
                         >
                           <X className="size-5" aria-hidden />
@@ -690,7 +709,13 @@ export function PetaInteraktif({
             {(!beranda || penuh) && lebar && terpilih && !hasilCari && (
               <aside
                 aria-label="Rincian"
-                className="jt-turun absolute left-4 top-20 z-10 flex max-h-[calc(100%-7.75rem)] w-88 flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis"
+                className={cn(
+                  "jt-turun absolute left-4 top-20 z-10 flex max-h-[calc(100%-7.75rem)] flex-col overflow-clip rounded-3xl bg-white shadow-[0_30px_70px_-30px_rgba(10,31,92,0.55)] ring-1 ring-jt-garis",
+                  // Selebar panel melayang (w-100). Halaman /peta di luar layar
+                  // penuh pada 1024 sampai 1279 px tetap w-88: kartu petanya
+                  // cuma ±600 px, jangan sampai dua pertiganya tertutup.
+                  penuh ? "w-100" : "w-88 xl:w-100",
+                )}
               >
                 <div className="flex items-center justify-between border-b border-jt-garis py-2 pl-5 pr-2">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">Rincian</p>
@@ -750,7 +775,8 @@ export function PetaInteraktif({
           </div>
         </div>
 
-        {/* Kartu Lapisan dan Legenda. */}
+        {/* Kartu Lapisan dan Keterangan. Judulnya "Keterangan", bukan
+            "Legenda" (user, 2 Desember 2026: pakai istilah yang umum di web). */}
         <div className={cn("flex flex-col gap-5", beranda && "sm:grid sm:grid-cols-2 sm:items-start lg:flex lg:items-stretch")}>
           <KartuPanel
             judul="Lapisan"
@@ -764,7 +790,7 @@ export function PetaInteraktif({
               <DaftarLapisan aktif={aktif} onUbah={ubahLapisan} />
             )}
           </KartuPanel>
-          <KartuPanel judul="Legenda" idJudul={`judul-legenda-${varian}`} tingkat={beranda ? "h3" : "h2"}>
+          <KartuPanel judul="Keterangan" idJudul={`judul-legenda-${varian}`} tingkat={beranda ? "h3" : "h2"}>
             <Legenda tema={tema} />
           </KartuPanel>
           {!beranda && <CatatanSumber />}

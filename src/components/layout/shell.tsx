@@ -85,7 +85,7 @@ export function Shell({
 
   async function mintaKeluar() {
     const setuju = await konfirmasi({
-      judul: "Keluar dari SIKSI?",
+      judul: "Keluar dari Penilaian IKSI?",
       pesan: `Anda akan keluar dari akun ${nama}. Perlu masuk lagi untuk melanjutkan.`,
       catatan: "Perubahan penilaian yang belum tersimpan akan hilang.",
       tombolYa: "Ya, keluar",
@@ -204,10 +204,11 @@ export function Shell({
             className="h-16 w-auto drop-shadow-sm"
           />
           <div>
-            <p className="text-sm font-semibold tracking-tight text-white">SIKSI</p>
-            {/* Kepanjangan IKSI ditulis utuh di sini, sama dengan halaman masuk. */}
+            {/* Tanpa nama "SIKSI" (user, 2 Desember 2026: S-nya "Sistem", dobel
+                dengan S di IKSI). Judul dan kepanjangannya sama dengan halaman masuk. */}
+            <p className="text-sm font-semibold tracking-tight text-white">Penilaian IKSI</p>
             <p className="mt-0.5 text-[11px] leading-snug text-brand-300">
-              Penilaian Indeks Kinerja Sistem Irigasi
+              Indeks Kinerja Sistem Irigasi
             </p>
             <p className="mt-1 text-[11px] text-brand-400">Kab. Temanggung</p>
           </div>
@@ -341,7 +342,7 @@ export function Shell({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold text-brand-700">SIKSI</span>
+          <span className="text-sm font-semibold text-brand-700">Penilaian IKSI</span>
           <div className="ml-auto flex items-center gap-1.5">
             <TombolPemberitahuan letak="kepala" />
             <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">

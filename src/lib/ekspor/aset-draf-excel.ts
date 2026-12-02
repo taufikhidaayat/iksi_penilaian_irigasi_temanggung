@@ -27,7 +27,7 @@ export async function bangunDrafExcel(
   baris: AsetDraf[],
 ): Promise<ExcelJS.Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SIKSI - Dinas PUPR Kabupaten Temanggung";
+  wb.creator = "Penilaian IKSI - Dinas PUPR Kabupaten Temanggung";
   wb.created = new Date();
 
   // Nama sheet Excel maksimal 31 karakter dan tidak boleh memuat : \ / ? * [ ]

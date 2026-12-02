@@ -25,8 +25,10 @@ export function PetaBeranda() {
           deskripsi="Bangunan, saluran, dan batas daerah irigasi dari berkas GIS Dinas dalam satu peta. Cari atau klik di peta untuk melihat namanya."
           idJudul="judul-peta"
         />
+        {/* "Lengkap" ditambahkan atas permintaan user (2 Desember 2026): peta
+            di bawahnya versi ringkas, tombol ini ke halaman /peta. */}
         <div className="mt-8 flex justify-end lg:mt-6">
-          <TautanLihatSemua href={TAUTAN_PETA}>Buka Peta Interaktif</TautanLihatSemua>
+          <TautanLihatSemua href={TAUTAN_PETA}>Buka Peta Interaktif Lengkap</TautanLihatSemua>
         </div>
         <div className="jt-muncul mt-4">
           <PetaInteraktif varian="beranda" />

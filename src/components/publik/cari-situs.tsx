@@ -71,7 +71,9 @@ const HALAMAN: Halaman[] = [
   // mencari "masuk" atau "login". Kata kunci tersembunyi tetap memuat "petugas"
   // supaya pencarian lama tetap kena, tetapi teks tampilnya tanpa kata itu
   // (user, 29 November 2026).
-  halaman("Mulai Menilai IKSI", "Layanan · Aplikasi Penilaian IKSI", TAUTAN_MASUK_IKSI, { Ikon: IKON_MENU.iksi }, "masuk login akun petugas penilai upt administrator aplikasi"),
+  // Judulnya sama dengan tombol di /iksi sejak 2 Desember 2026; "mulai menilai"
+  // (label lama) ikut kata kunci supaya pencarian lama tetap kena.
+  halaman("Buka Aplikasi Penilaian IKSI", "Layanan · Penilaian IKSI", TAUTAN_MASUK_IKSI, { Ikon: IKON_MENU.iksi }, "masuk login akun petugas penilai upt administrator aplikasi mulai menilai"),
   halaman("Tentang Kami", "Beranda", "/#tentang", { Ikon: Info }, "bidang sumber daya air dinas pupr"),
   // Album galeri: membuka /galeri dengan modal album itu terbuka.
   ...ALBUM_GALERI.map((a) =>

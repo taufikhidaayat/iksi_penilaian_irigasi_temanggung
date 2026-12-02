@@ -9,6 +9,23 @@ import { cn } from "@/lib/utils";
 import { JudulBagian } from "./judul-bagian";
 
 /**
+ * Jumlah dan "Lihat di Peta" baru tampak saat kartu disorot kursor atau
+ * tautannya difokus keyboard (user, 2 Desember 2026: supaya kartu tidak
+ * ramai). Polanya sama dengan pil kartu Data Aset Draf (kartu-jenis.tsx):
+ * - opacity, bukan hidden: ruangnya tetap dipesan, jadi tinggi kartu tidak
+ *   melonjak saat kursor lewat;
+ * - hanya di perangkat yang bisa menyorot (`[@media(hover:hover)]`); di ponsel
+ *   dan tablet sentuh keduanya tetap tampil, sebab hover tidak pernah terjadi
+ *   di sana;
+ * - `group-focus-within`: pengguna keyboard ikut melihatnya saat tautan
+ *   difokus.
+ * Tautannya sengaja tanpa geser (translate): tautan itu membentangkan
+ * `::after` ke seluruh kartu, dan translate menjadikan tautan containing
+ * block, jadi area kliknya menyusut ke teksnya saja.
+ */
+const MUNCUL_SAAT_SOROT = "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
+
+/**
  * Kartu sepuluh jenis bangunan: ilustrasi, fungsi, jumlah di berkas GIS
  * terbaru, dan tautan ke peta dengan hanya lapisan itu yang tampil.
  *
@@ -71,7 +88,12 @@ export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean 
                 <div className="flex flex-1 flex-col p-3.5 pt-2 sm:p-6 sm:pt-3">
                   <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <h3 className="text-[0.95rem]/snug font-bold text-jt-tinta sm:text-xl">{b.nama}</h3>
-                    <span className="shrink-0 rounded-full bg-jt-embun px-2 py-0.5 text-[0.7rem] font-bold text-jt-kobalt sm:px-3 sm:py-1 sm:text-xs">
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full bg-jt-embun px-2 py-0.5 text-[0.7rem] font-bold text-jt-kobalt transition-opacity duration-300 sm:px-3 sm:py-1 sm:text-xs",
+                        MUNCUL_SAAT_SOROT,
+                      )}
+                    >
                       {fmt.format(b.jumlah)} {b.satuan}
                     </span>
                   </div>
@@ -79,7 +101,10 @@ export function KenaliBangunan({ diBawahHero = false }: { diBawahHero?: boolean 
                   {/* Seluruh kartu bisa diklik lewat tautan yang dibentangkan (after:inset-0). */}
                   <Link
                     href={b.peta}
-                    className="mt-3 inline-flex items-center gap-1 self-start text-[0.8rem] font-semibold text-jt-kobalt transition-colors after:absolute after:inset-0 after:rounded-2xl hover:text-jt-kobalt-tua sm:mt-5 sm:gap-1.5 sm:text-sm sm:after:rounded-3xl"
+                    className={cn(
+                      "mt-3 inline-flex items-center gap-1 self-start text-[0.8rem] font-semibold text-jt-kobalt transition-[color,opacity] duration-300 after:absolute after:inset-0 after:rounded-2xl hover:text-jt-kobalt-tua sm:mt-5 sm:gap-1.5 sm:text-sm sm:after:rounded-3xl",
+                      MUNCUL_SAAT_SOROT,
+                    )}
                   >
                     Lihat di Peta
                     <span className="sr-only"> {b.nama.toLowerCase()}</span>

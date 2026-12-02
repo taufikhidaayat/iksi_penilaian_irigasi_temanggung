@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { BadgeCheck, ChevronRight, ClipboardCheck, FileSpreadsheet, Send } from "lucide-react";
+import { BadgeCheck, ChevronRight, ClipboardCheck, FileSpreadsheet, LayoutDashboard, Send } from "lucide-react";
 
 import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
 import { INFO_KATEGORI_IKSI } from "@/lib/iksi/scoring";
@@ -57,15 +57,19 @@ export const KATEGORI_IKSI: { kunci: KategoriIksi; rentang: string; warna: strin
 export const labelKategoriIksi = (kunci: KategoriIksi) => INFO_KATEGORI_IKSI[kunci].singkat;
 
 /**
- * Ilustrasi penilaian IKSI buatan sendiri (29 November 2026, user minta
- * vektor khusus pengganti gambar bangunan ukur): papan penilaian raksasa
- * berisi pengukur empat warna kategori IKSI dan daftar periksa, penilai
- * mencatat, saluran dengan pintu air, di atas latar gumpalan kuning dan biru
- * muda. Dibuat `scripts/ilustrasi-bangunan.mjs penilaian-iksi` dengan gaya
- * isometrik yang sama dengan ilustrasi bangunan. Dipakai sorotan IKSI di
- * beranda dan pengantar halaman /iksi.
+ * Ilustrasi penilaian IKSI (2 Desember 2026, permintaan user): dua tokoh
+ * berompi IKSI, yang laki-laki berpapan nama "SUDIYONO, S.T.", dan papan
+ * "IKSI", dari gambar buatan user `icon_login_iksi_sdy.png`, di atas latar
+ * gumpalan krem dan biru muda bawaan gambar (`npm run ilustrasi:iksi`). Tokoh
+ * di kiri-tengah, papan di kanan atas. Dipakai sorotan IKSI di beranda dan
+ * pengantar halaman /iksi. Menggantikan ilustrasi isometris buatan sendiri
+ * (29 November 2026, `penilaian-iksi.svg` dari
+ * `scripts/ilustrasi-bangunan.mjs penilaian-iksi`).
+ *
+ * Ukurannya ukuran tampil kira-kira; berkasnya dua kali lipat (1252 x 1002
+ * px), jadi next/image punya bahan untuk layar 2x.
  */
-export const ILUSTRASI_IKSI = { src: "/img/jagateman/ilustrasi/penilaian-iksi.svg", width: 480, height: 360 };
+export const ILUSTRASI_IKSI = { src: "/img/jagateman/ilustrasi/penilaian-iksi.webp", width: 626, height: 501 };
 
 /**
  * Latar pita rincian: hijau daun (#22b573, palet jagaTeman) yang menebal ke
@@ -156,7 +160,7 @@ export function AlurIksi({ className }: { className?: string }) {
 
 /**
  * Kartu bobot komponen (daftar batang terhadap 100%) dan kategori kinerja,
- * ditutup ajakan (CTA) "Mulai menilai" ke aplikasi.
+ * ditutup kartu peluncur aplikasi ("Buka Aplikasi Penilaian").
  */
 export function BobotKategoriIksi({ className }: { className?: string }) {
   return (
@@ -206,24 +210,40 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
           ))}
         </ul>
 
-        {/* Ajakan Mulai menilai: satu-satunya jalan ke aplikasi di /iksi sejak
-            kartu "Aplikasi Penilaian IKSI" di samping pengantar dihapus (user,
-            29 November 2026: "button bawahnya kasih cta"). Judul dan
-            keterangannya pindahan dari kartu itu. */}
-        <div className="mt-8 border-t border-jt-garis pt-6 lg:mt-auto">
-          <div className="flex items-start gap-3.5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-jt-embun text-jt-kobalt">
-              <ClipboardCheck className="size-5.5" aria-hidden />
+        {/* Kartu peluncur aplikasi: satu-satunya jalan ke aplikasi di situs
+            publik (user, 29 November 2026: "button bawahnya kasih cta"; 2
+            Desember 2026: tetap di sini, navbar tidak ditambah, tetapi
+            tombolnya harus mudah ditemukan). Dibuat beda dari isi kartu lain:
+            biru tua seperti panel halaman Masuk, medali menyembul seperti
+            lencana judul bagian, dan tombol kuning PU berkilau.
+            pt-10 (padding, bukan margin) menyisakan ruang bagi medali yang
+            menjulang di atas kartu, termasuk saat lg:mt-auto bernilai 0. */}
+        <div className="mt-2 pt-10 lg:mt-auto">
+          <div className="relative isolate">
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-10 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#24449e_0%,#1e3a8a_45%,#152c6b_100%)] shadow-[0_24px_44px_-24px_rgba(10,31,92,0.8)]"
+            >
+              <div className="jt-kontur absolute inset-0 opacity-[0.12]" />
+              <div className="absolute -top-14 -right-10 size-44 rounded-full bg-[#ffcd00]/15 blur-2xl" />
+            </div>
+            <span
+              aria-hidden
+              className="absolute -top-7 right-4 grid size-14 place-items-center rounded-full bg-white text-brand-900 shadow-[0_12px_24px_-10px_rgba(10,31,92,0.7)] ring-4 ring-[#ffcd00]"
+            >
+              <ClipboardCheck className="size-6" />
             </span>
-            <div>
-              <h3 className="text-lg font-bold">Aplikasi Penilaian IKSI</h3>
-              <p className="mt-1 text-sm leading-relaxed text-jt-kabut">
-                UPT Regional mengisi penilaian dan Administrator memeriksanya langsung di jagaTeman.
-              </p>
+
+            {/* pr-16 hanya pada baris pertama yang sejajar medali; judul
+                sudah di bawah medali. */}
+            <div className="p-4 sm:p-5">
+              {/* Ajakan, bukan syarat akun (user, 2 Desember 2026: "gausah
+                  pakai kata khusus UPT dll"). */}
+              <p className="pr-16 text-xs font-semibold text-[#ffcd00]">Mulai Menilai di Sini</p>
+              <h3 className="mt-1 text-lg font-bold text-white">Aplikasi Penilaian IKSI</h3>
+              <TombolMasukIksi className="mt-5" />
             </div>
           </div>
-          <TombolMasukIksi className="mt-5" />
-          <p className="mt-3 text-center text-sm text-jt-kabut">Perlu akun UPT Regional atau Administrator.</p>
         </div>
       </div>
     </div>
@@ -231,21 +251,41 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
 }
 
 /**
- * Tombol "Mulai menilai": membuka aplikasi Penilaian IKSI. Yang belum masuk
- * diarahkan ke halaman Masuk lebih dulu. Dulu berlabel "Masuk ke Penilaian
- * IKSI"; user minta tanpa kata masuk/petugas (29 November 2026).
+ * Tombol "Buka Aplikasi Penilaian": membuka aplikasi Penilaian IKSI; yang
+ * belum masuk diarahkan ke halaman Masuk lebih dulu. Riwayat label: "Masuk ke
+ * Penilaian IKSI", lalu "Mulai Menilai" (29 November 2026, tanpa kata
+ * masuk/petugas), lalu label ini (2 Desember 2026, user: "Mulai Menilai"
+ * kurang jelas sebagai jalan ke aplikasi).
+ *
+ * Kuning logo PU (#ffcd00) bertulisan biru tua, kontras 7 : 1, dengan ikon
+ * dasbor di kotak biru tua. Pita terang (jt-kilap) sesekali menyapunya supaya
+ * mata tertuju ke sini; mati bila gerakan dikurangi atau "Hentikan animasi"
+ * dinyalakan, dan saat mati pitanya diam di luar tombol.
+ *
+ * Ponsel (di bawah sm): kotak ikon disembunyikan dan label ditengahkan,
+ * supaya "Buka Aplikasi Penilaian" tetap satu baris sampai layar 360 px.
  */
 export function TombolMasukIksi({ className }: { className?: string }) {
   return (
     <Link
       href={TAUTAN_MASUK_IKSI}
       className={cn(
-        "group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-jt-kobalt px-7 py-3.5 font-bold text-white shadow-[0_14px_30px_-12px_rgba(30,80,230,0.7)] transition-all hover:-translate-y-0.5 hover:bg-jt-kobalt-tua",
+        "group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-[#ffcd00] py-2.5 pr-3.5 pl-4 text-[0.9rem] font-bold text-brand-900 sm:justify-start sm:pl-2.5 sm:text-[0.95rem]",
+        "shadow-[0_14px_28px_-14px_rgba(255,190,0,0.9)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_32px_-14px_rgba(255,190,0,1)]",
+        "focus-visible:ring-4 focus-visible:ring-[#ffcd00]/50 focus-visible:outline-none",
         className,
       )}
     >
-      Mulai Menilai
-      <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-[150%] -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent motion-safe:animate-jt-kilap"
+      />
+      <span aria-hidden className="relative hidden size-10 shrink-0 place-items-center rounded-lg bg-brand-900 text-[#ffcd00] sm:grid">
+        <LayoutDashboard className="size-5" />
+      </span>
+      {/* min-h-10 = tinggi kotak ikon, jadi tombol sama tinggi di ponsel walau ikonnya disembunyikan. */}
+      <span className="relative flex min-h-10 items-center sm:flex-1">Buka Aplikasi Penilaian</span>
+      <ChevronRight className="relative size-5 transition-transform group-hover:translate-x-1" aria-hidden />
     </Link>
   );
 }

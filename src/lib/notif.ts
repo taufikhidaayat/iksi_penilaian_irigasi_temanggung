@@ -24,7 +24,7 @@ export const PESAN_NOTIF: Record<
   masuk: {
     jenis: "sukses",
     judul: "Berhasil masuk",
-    pesan: "Selamat datang kembali di SIKSI.",
+    pesan: "Selamat datang kembali di Penilaian IKSI.",
   },
   keluar: {
     jenis: "info",

@@ -31,13 +31,13 @@ const ANGKA = [
  * jagaTeman, jadi beranda cukup memuat sorotannya (SorotanIksi) dan rinciannya
  * pindah ke sini: pengantar berilustrasi, lalu pita hijau berisi alur
  * penilaian serta bobot dan kategori kinerja (dulu section tepat di bawah hero
- * beranda). Tombol "Mulai menilai" hanya satu, berikut ajakannya, di kartu
- * bobot dan kategori; kartu "Aplikasi Penilaian IKSI" di samping pengantar
- * dihapus (user, 29 November 2026) dan tempatnya diisi ilustrasi.
+ * beranda). Tombol ke aplikasi hanya satu, di kartu peluncur biru tua di
+ * ujung kartu bobot dan kategori; kartu "Aplikasi Penilaian IKSI" di samping
+ * pengantar dihapus (user, 29 November 2026) dan tempatnya diisi ilustrasi.
  *
  * Tanpa kata "petugas" di halaman publik (user, 29 November 2026: "masuk
  * petugas" terasa aneh); yang menilai disebut UPT Regional, tombolnya
- * "Mulai menilai".
+ * "Buka Aplikasi Penilaian" (2 Desember 2026, dulu "Mulai menilai").
  *
  * Kepala halaman bersama halaman publik lain (KepalaHalaman). Rute aplikasi
  * IKSI sendiri tetap di /dasbor, /penilaian, dst. (wajib masuk); alamat
@@ -70,10 +70,14 @@ export default function HalamanIksi() {
                 disusun dari enam komponen, mulai dari prasarana fisik sampai perkumpulan petani pemakai air, mengikuti
                 Permen PUPR Nomor 12/PRT/M/2015.
               </p>
+              {/* Deskripsi saja (user, 2 Desember 2026): tanpa membandingkan
+                  dengan cara lama ("jangan sebut tidak lagi menggunakan
+                  Excel") dan tanpa rincian teknis seperti triwulan atau
+                  pemeriksaan Administrator, karena itu sudah dijelaskan alur
+                  penilaian di bawahnya. */}
               <p>
-                Di Kabupaten Temanggung, penilaian diisi langsung di jagaTeman oleh UPT Regional tiap triwulan, tidak
-                lagi lewat berkas Excel terpisah. Administrator memeriksa setiap penilaian sebelum masuk rekap
-                kabupaten.
+                Di Kabupaten Temanggung, penilaian IKSI dilakukan langsung di jagaTeman, supaya kondisi setiap
+                daerah irigasi bisa dipantau dari waktu ke waktu.
               </p>
             </div>
             <dl className="jt-muncul mt-8 grid grid-cols-3 gap-3 sm:gap-4">

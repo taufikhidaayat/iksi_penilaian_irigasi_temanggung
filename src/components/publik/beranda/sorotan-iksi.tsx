@@ -11,9 +11,12 @@ import { ILUSTRASI_IKSI as ILUSTRASI, JUMLAH_INDIKATOR_IKSI, KATEGORI_IKSI, KOMP
 import { JudulBagian } from "./judul-bagian";
 
 /*
- * Ilustrasi penilaian (ILUSTRASI_IKSI, dipakai juga di halaman /iksi): papan
- * dan penilai sengaja di kanan atas, karena kiri bawah gambar ditumpangi
- * DasborMini di layar lebar.
+ * Ilustrasi penilaian (ILUSTRASI_IKSI, dipakai juga di halaman /iksi): sejak
+ * 2 Desember 2026 dua tokoh berompi IKSI yang berdiri penuh di kiri-tengah
+ * (yang laki-laki berpapan nama Sudiyono, S.T.) dan papan IKSI di kanan atas.
+ * Satu-satunya ruang lowong ada di kanan bawah, di bawah papan, jadi
+ * DasborMini menumpang di sana (dulu di kiri bawah, yang kini berisi kaki
+ * tokoh).
  */
 
 /**
@@ -70,12 +73,15 @@ export function SorotanIksi() {
             {/* Satu tombol saja (user, 29 November 2026): pengunjung dibawa ke
                 halaman /iksi dulu; tombol masuk aplikasi ada di sana. Saat
                 disorot tetap putih, cuma terangkat dan panahnya bergeser (user,
-                30 November 2026: putih yang berubah hijau muda "kayak aneh"). */}
+                30 November 2026: putih yang berubah hijau muda "kayak aneh").
+                Label "Lihat", bukan "Pelajari" (user, 2 Desember 2026) dan
+                bukan "Masuk": tombol ini cuma ke halaman /iksi, dan kata masuk
+                sudah dibuang dari tombol aplikasi (29 November 2026). */}
             <Link
               href={TAUTAN_IKSI}
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#0d6a43] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-12px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd27a]"
             >
-              Pelajari Penilaian IKSI
+              Lihat Penilaian IKSI
               <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
           </div>
@@ -88,14 +94,15 @@ export function SorotanIksi() {
               alt=""
               className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.25)]"
             />
-            {/* Layar lebar: menumpang di pojok kiri bawah ilustrasi dan
-                melayang pelan (mati bila gerakan dikurangi). Pada 1024 sampai
-                1279 px kolomnya sempit, jadi kartu diperkecil (scale, tidak
-                mengubah tata letak) dan diturunkan supaya papan penilaian di
-                ilustrasi tetap tampak; geser ke kiri baru mulai xl, di bawahnya
-                kartu akan menabrak kotak angka. Ponsel dan tablet: di bawah
-                ilustrasi, hanya menumpang sedikit di tepinya. */}
-            <DasborMini className="relative z-10 mx-auto -mt-8 lg:absolute lg:-bottom-16 lg:left-0 lg:mx-0 lg:mt-0 lg:origin-bottom-left lg:scale-80 lg:motion-safe:animate-jt-melayang xl:-bottom-6 xl:-left-14 xl:scale-100" />
+            {/* Layar lebar: menumpang di pojok kanan bawah ilustrasi, di bawah
+                papan IKSI, dan melayang pelan (mati bila gerakan dikurangi).
+                Diperkecil lewat scale (tidak mengubah tata letak): 0,5 pada
+                1024 sampai 1279 px, 0,62 mulai xl. Lebih besar dari itu kartu
+                menutupi kaki tokoh perempuan; di kiri bawah (letak lama) ia
+                menutupi tokoh laki-laki. Ponsel dan tablet: di bawah
+                ilustrasi, hanya menumpang di tepi bawah gumpalan krem, di
+                bawah sepatu tokoh. Diperiksa 390, 1100, dan 1440 px. */}
+            <DasborMini className="relative z-10 mx-auto -mt-4 lg:absolute lg:-right-7 lg:-bottom-3 lg:mx-0 lg:mt-0 lg:origin-bottom-right lg:scale-50 lg:motion-safe:animate-jt-melayang xl:-bottom-4 xl:scale-[0.62]" />
           </div>
         </div>
       </div>

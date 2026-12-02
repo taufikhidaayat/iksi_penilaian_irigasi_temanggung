@@ -31,7 +31,7 @@ export const TAUTAN_BERANDA = "/";
 export const TAUTAN_MASUK = "/masuk";
 /**
  * Halaman publik Penilaian IKSI: cara kerja, alur, bobot, dan kategori, plus
- * tombol "Mulai menilai" ke aplikasi. Sejak 29 November 2026 beranda hanya
+ * tombol "Buka Aplikasi Penilaian" ke aplikasi. Sejak 29 November 2026 beranda hanya
  * memuat sorotan singkatnya (user: IKSI bukan bagian utama jagaTeman).
  */
 export const TAUTAN_IKSI = "/iksi";

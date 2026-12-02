@@ -23,7 +23,7 @@ test.describe("dialog konfirmasi keluar", () => {
 
     const dialog = page.locator("dialog[open]");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("Keluar dari SIKSI?");
+    await expect(dialog).toContainText("Keluar dari Penilaian IKSI?");
     await expect(dialog).toContainText("Perubahan penilaian yang belum tersimpan akan hilang");
 
     await dialog.getByRole("button", { name: "Batal" }).click();

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Tombol kapsul bergaris tepi dengan panah chevron berlingkar di kanan, untuk
- * "Lihat semua" (Galeri) dan "Buka peta lengkap" (Peta) di beranda.
+ * "Lihat Semua" (Galeri) dan "Buka Peta Interaktif Lengkap" (Peta) di beranda.
  *
  * Satu tombol utuh: seluruh kapsul (teks dan panah) berubah saat disorot,
  * bukan panahnya saja (permintaan user 28 November 2026).

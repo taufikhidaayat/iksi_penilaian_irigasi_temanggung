@@ -98,7 +98,7 @@ export async function bangunRekapExcel(
   opsi: OpsiEkspor = {},
 ): Promise<ExcelJS.Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SIKSI, Dinas PUPR Kabupaten Temanggung";
+  wb.creator = "Penilaian IKSI, Dinas PUPR Kabupaten Temanggung";
   wb.created = new Date();
 
   const ws = wb.addWorksheet(NAMA_SHEET, {
