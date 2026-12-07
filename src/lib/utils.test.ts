@@ -1,6 +1,48 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAngkaPotong, formatPanjang } from "@/lib/utils";
+import {
+  bacaAngkaDesimal,
+  formatAngkaPotong,
+  formatPanjang,
+  teksAngkaDesimal,
+} from "@/lib/utils";
+
+describe("bacaAngkaDesimal", () => {
+  it("menerima koma maupun titik sebagai pemisah desimal", () => {
+    expect(bacaAngkaDesimal("0,5")).toBe(0.5);
+    expect(bacaAngkaDesimal("0.5")).toBe(0.5);
+    expect(bacaAngkaDesimal("12,375")).toBe(12.375);
+  });
+
+  it("angka di bawah 1 tidak berubah jadi bilangan bulat", () => {
+    // Kotak isian lama menghapus angka 0 yang diketik pertama, sehingga
+    // "0,5" tersimpan sebagai 5.
+    expect(bacaAngkaDesimal("0")).toBe(0);
+    expect(bacaAngkaDesimal("0,")).toBe(0);
+    expect(bacaAngkaDesimal("0,05")).toBe(0.05);
+  });
+
+  it("ketikan yang belum selesai tetap terbaca", () => {
+    expect(bacaAngkaDesimal("")).toBe(0);
+    expect(bacaAngkaDesimal(",")).toBe(0);
+    expect(bacaAngkaDesimal("12,")).toBe(12);
+    expect(bacaAngkaDesimal(",5")).toBe(0.5);
+  });
+
+  it("menolak ketikan yang tidak sah", () => {
+    expect(bacaAngkaDesimal("1,2,3")).toBeNull();
+    expect(bacaAngkaDesimal("1.2,3")).toBeNull();
+    expect(bacaAngkaDesimal("abc")).toBeNull();
+    expect(bacaAngkaDesimal("-3")).toBeNull();
+    expect(bacaAngkaDesimal("1,23456")).toBeNull(); // lebih dari 4 desimal
+  });
+
+  it("teks tampilan memakai koma dan mengosongkan nol", () => {
+    expect(teksAngkaDesimal(12.5)).toBe("12,5");
+    expect(teksAngkaDesimal(0)).toBe("");
+    expect(teksAngkaDesimal(bacaAngkaDesimal("0,75")!)).toBe("0,75");
+  });
+});
 
 describe("formatAngkaPotong", () => {
   it("memotong pecahan, tidak membulatkan", () => {

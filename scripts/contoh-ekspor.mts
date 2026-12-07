@@ -16,7 +16,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import type { BarisRekap, RekapPeriode } from "@/lib/data/rekap";
 import { bangunRekapExcel, namaBerkasRekap } from "@/lib/ekspor/rekap-excel";
-import { kategoriIksi } from "@/lib/iksi/scoring";
+import { KOMPONEN_PRASARANA, kategoriIksi } from "@/lib/iksi/scoring";
 import type { PeriodeTriwulan } from "@/lib/supabase/types";
 
 for (const baris of readFileSync(resolve(process.cwd(), ".env.local"), "utf8").split("\n")) {
@@ -61,6 +61,10 @@ const KOSONG = {
   kantorPerumahanGudang: null,
 };
 
+// Berkas Excel rekap tidak memakai nilai komponen Prasarana Fisik (I.1..I.6),
+// jadi cukup dikosongkan di sini.
+const PRASARANA_KOSONG = Object.fromEntries(KOMPONEN_PRASARANA.map((n) => [n.kode, null]));
+
 const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
   const p = byDi.get(d.id);
   const sk = (p?.skor_komponen ?? null) as Record<string, number> | null;
@@ -74,6 +78,7 @@ const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
     uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? "—") : "—",
     luasBaku: d.luas_baku,
     areal: KOSONG,
+    prasarana: PRASARANA_KOSONG,
     skor: {
       prasaranaFisik: sk?.I ?? null,
       produktivitas: sk?.II ?? null,
@@ -96,6 +101,7 @@ const rekap: RekapPeriode = {
   total: {
     luasBaku: baris.reduce((a, b) => a + (b.luasBaku ?? 0), 0),
     areal: KOSONG,
+    prasarana: {},
     skor: {
       prasaranaFisik: 0,
       produktivitas: 0,

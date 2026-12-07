@@ -17,6 +17,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Loader2,
   PanelRightClose,
@@ -53,11 +54,10 @@ import {
   kategoriIksi,
 } from "@/lib/iksi/scoring";
 import type { KantongLumpur, NilaiInput } from "@/lib/iksi/types";
-import type { ArealTerdampak, DaerahIrigasi, JenisAset, Penilaian } from "@/lib/supabase/types";
+import type { DaerahIrigasi, JenisAset, Penilaian } from "@/lib/supabase/types";
 import { INFO_STATUS, nadaKategori } from "@/lib/tampilan";
 import { cn, formatAngka } from "@/lib/utils";
 
-import { PanelAreal, type NilaiAreal } from "./panel-areal";
 import { PanelAsetDi, type KelompokAset } from "./panel-aset-di";
 import { PanelPerBangunan, kunciSel, type PetaNilaiAset } from "./panel-per-bangunan";
 import { PohonIndikator } from "./pohon-indikator";
@@ -72,7 +72,6 @@ type HasilSalinan = {
   nilai: NilaiInput;
   keterangan: Record<string, string>;
   nilaiAset: BarisNilaiAsetTerisi[];
-  areal: NilaiAreal | null;
 };
 
 /** Tab khusus penilaian per bangunan, disisipkan tepat setelah Komponen I. */
@@ -95,15 +94,18 @@ const AMBANG_CAKUPAN_RENDAH = 0.5;
  *
  * "Per Bangunan" duduk tepat setelah Prasarana Fisik karena isinya memang
  * bagian dari komponen itu, cuma diisi dengan cara yang berbeda.
+ *
+ * Tab "Areal Terdampak" yang dulu ada di ujung dihapus 7 Desember 2026 atas
+ * permintaan user. Isiannya hanya dipakai kolom 4-9 berkas Excel rekap, dan
+ * petugas mengira angkanya nilai penilaian.
  */
 const URUTAN_TAB: string[] = (() => {
   const kode = KOMPONEN_UTAMA.map((k) => k.kode);
   const i = kode.indexOf("I");
-  return [...kode.slice(0, i + 1), TAB_BANGUNAN, ...kode.slice(i + 1), "areal"];
+  return [...kode.slice(0, i + 1), TAB_BANGUNAN, ...kode.slice(i + 1)];
 })();
 
 function labelTab(kode: string): string {
-  if (kode === "areal") return "Areal Terdampak";
   if (kode === TAB_BANGUNAN) return "Per Bangunan";
   const node = NODE_BY_KODE.get(kode);
   return node ? `${node.nomor}. ${node.label}` : kode;
@@ -117,7 +119,6 @@ export interface FormPenilaianProps {
   keteranganAwal: Record<string, string>;
   /** Nilai per bangunan yang sudah tersimpan. */
   nilaiAsetAwal: BarisNilaiAset[];
-  arealAwal: ArealTerdampak | null;
   bisaEdit: boolean;
   /** Menampilkan tombol verifikasi saat penilaian berstatus "diajukan". */
   isAdmin: boolean;
@@ -148,7 +149,6 @@ export interface FormPenilaianProps {
      * mengirim ribuan baris tiap dua detik.
      */
     nilaiAset?: BarisNilaiAsetTerisi[];
-    areal: NilaiAreal | null;
   }) => Promise<Simpanan>;
   onAjukan: () => Promise<Simpanan>;
   onSetujui: () => Promise<Simpanan>;
@@ -158,15 +158,6 @@ export interface FormPenilaianProps {
   /** Menghapus penilaian ini tanpa menggantinya — hilang begitu saja dari daftar. */
   onHapus: () => Promise<Simpanan>;
 }
-
-const AREAL_KOSONG: NilaiAreal = {
-  bangunan_utama: 0,
-  saluran_pembawa: 0,
-  bangunan_saluran_pembawa: 0,
-  saluran_pembuang: 0,
-  jalan_inspeksi: 0,
-  kantor_perumahan_gudang: 0,
-};
 
 /**
  * Jenis aset yang paling berkaitan dengan tiap komponen IKSI.
@@ -234,18 +225,6 @@ export function FormPenilaian(props: FormPenilaianProps) {
   const [kantongLumpur, setKantongLumpur] = useState<KantongLumpur>(penilaian.kantong_lumpur);
   const [jumlahP3a, setJumlahP3a] = useState<string>(penilaian.jumlah_p3a?.toString() ?? "");
   const [jumlahGp3a, setJumlahGp3a] = useState<string>(penilaian.jumlah_gp3a?.toString() ?? "");
-  const [areal, setAreal] = useState<NilaiAreal>(() =>
-    props.arealAwal
-      ? {
-          bangunan_utama: Number(props.arealAwal.bangunan_utama),
-          saluran_pembawa: Number(props.arealAwal.saluran_pembawa),
-          bangunan_saluran_pembawa: Number(props.arealAwal.bangunan_saluran_pembawa),
-          saluran_pembuang: Number(props.arealAwal.saluran_pembuang),
-          jalan_inspeksi: Number(props.arealAwal.jalan_inspeksi),
-          kantor_perumahan_gudang: Number(props.arealAwal.kantor_perumahan_gudang),
-        }
-      : AREAL_KOSONG,
-  );
   const [sumberSalinan, setSumberSalinan] = useState<string>(riwayat[0]?.id ?? "");
 
   const toast = useToast();
@@ -447,7 +426,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
   const nomorUbahAset = useRef(0);
   useEffect(() => {
     nomorUbah.current += 1;
-  }, [nilai, keterangan, nilaiAset, kantongLumpur, jumlahP3a, jumlahGp3a, areal]);
+  }, [nilai, keterangan, nilaiAset, kantongLumpur, jumlahP3a, jumlahGp3a]);
   useEffect(() => {
     nomorUbahAset.current += 1;
   }, [nilaiAset]);
@@ -465,7 +444,6 @@ export function FormPenilaian(props: FormPenilaianProps) {
       nilai: nilai as Record<string, number | null>,
       keterangan,
       nilaiAset: asetKotor ? keBaris(nilaiAset) : undefined,
-      areal,
     });
     setMenyimpan(false);
     if (hasil.ok) {
@@ -485,7 +463,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       toast.galat("Gagal menyimpan", hasil.pesan ?? "Periksa koneksi lalu coba lagi.");
     }
     return hasil;
-  }, [penilaian.id, penilaian.catatan, kantongLumpur, jumlahP3a, jumlahGp3a, nilai, keterangan, asetKotor, nilaiAset, areal, toast]);
+  }, [penilaian.id, penilaian.catatan, kantongLumpur, jumlahP3a, jumlahGp3a, nilai, keterangan, asetKotor, nilaiAset, toast]);
 
   // Simpan otomatis 2 detik setelah perubahan terakhir berhenti.
   useEffect(() => {
@@ -507,6 +485,31 @@ export function FormPenilaian(props: FormPenilaianProps) {
     const t = setTimeout(() => setPesan(null), 3000);
     return () => clearTimeout(t);
   }, [pesan]);
+
+  /**
+   * Pindah ke halaman Hasil Penilaian per D.I. untuk penilaian ini.
+   *
+   * Halaman itu membaca isian yang TERSIMPAN, jadi perubahan yang belum
+   * sempat disimpan autosave dikirim dulu. Tanpa ini, isian dua detik
+   * terakhir belum ikut di hasil maupun di berkas Excel-nya.
+   */
+  const [keHasil, setKeHasil] = useState(false);
+  const lihatHasil = useCallback(async () => {
+    setKeHasil(true);
+    if (kotor && bisaEdit) {
+      const hasil = await kirim(true);
+      if (!hasil.ok) {
+        setKeHasil(false);
+        return;
+      }
+    }
+    const params = new URLSearchParams({
+      di: di.kode,
+      tahun: String(penilaian.tahun),
+      triwulan: penilaian.triwulan,
+    });
+    router.push(`/hasil?${params}`);
+  }, [kotor, bisaEdit, kirim, di.kode, penilaian.tahun, penilaian.triwulan, router]);
 
   const ubahNilai = useCallback((kode: string, v: number | null) => {
     setNilai((s) => ({ ...s, [kode]: v }));
@@ -710,7 +713,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       pesan:
         skor.terisi > 0
           ? `Seluruh isian yang sudah ada di ${penilaian.triwulan} ${penilaian.tahun} akan ditimpa dengan nilai dari ${labelSumber}.`
-          : `Nilai indikator, kantong lumpur, dan areal terdampak dari ${labelSumber} akan disalin ke sini.`,
+          : `Nilai indikator dan kantong lumpur dari ${labelSumber} akan disalin ke sini.`,
       catatan: "Nilai yang tersalin tetap bisa diubah lagi sebelum diajukan.",
       tombolYa: "Ya, salin",
       nada: skor.terisi > 0 ? "peringatan" : "biasa",
@@ -737,7 +740,6 @@ export function FormPenilaian(props: FormPenilaianProps) {
     setKantongLumpur(data.kantongLumpur);
     setJumlahP3a(data.jumlahP3a?.toString() ?? "");
     setJumlahGp3a(data.jumlahGp3a?.toString() ?? "");
-    setAreal(data.areal ?? AREAL_KOSONG);
     setAsetKotor(true);
     setKotor(true);
     toast.sukses("Nilai disalin", `Dari ${labelSumber}. Tersimpan otomatis sebentar lagi.`);
@@ -983,19 +985,6 @@ export function FormPenilaian(props: FormPenilaianProps) {
                     </button>,
                   ],
             )}
-            <button
-              role="tab"
-              aria-selected={tab === "areal"}
-              onClick={() => gantiTab("areal")}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
-                tab === "areal"
-                  ? "border-brand-600 bg-brand-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-              )}
-            >
-              Areal Terdampak
-            </button>
           </div>
         </div>
 
@@ -1011,16 +1000,6 @@ export function FormPenilaian(props: FormPenilaianProps) {
             onGantiJenis={setJenisBangunan}
             onUbah={ubahNilaiAset}
             onSalinKeSemua={salinKeSemua}
-          />
-        ) : tab === "areal" ? (
-          <PanelAreal
-            nilai={areal}
-            luasBaku={di.luas_baku}
-            terkunci={!bisaEdit}
-            onUbah={(v) => {
-              setAreal(v);
-              setKotor(true);
-            }}
           />
         ) : (
           <Kartu>
@@ -1252,6 +1231,24 @@ export function FormPenilaian(props: FormPenilaianProps) {
                   {info.keterangan}
                 </p>
               )}
+
+              {/* Hasil boleh dilihat dan diunduh kapan saja, tidak menunggu
+                  lengkap atau disetujui; halaman hasilnya menandai nilai
+                  sementara dengan jelas. */}
+              <Tombol
+                varian="garis"
+                className="w-full"
+                onClick={() => void lihatHasil()}
+                disabled={keHasil}
+                title="Lihat nilai akhir D.I. ini dan unduh dalam format Form Penilaian Excel"
+              >
+                {keHasil ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ClipboardCheck className="h-4 w-4" />
+                )}
+                Lihat Hasil &amp; Unduh Excel
+              </Tombol>
 
               {isAdmin && penilaian.status === "diajukan" ? (
                 <div className="space-y-2 border-t border-slate-100 pt-3">

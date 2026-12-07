@@ -45,6 +45,7 @@ import {
   hitungSkor,
   isRelevan,
   kategoriIksi,
+  skorKomponenTersimpan,
 } from "@/lib/iksi/scoring";
 import type { KantongLumpur, KategoriKondisi, NilaiInput } from "@/lib/iksi/types";
 import { tahunBerjalan, triwulanBerjalan } from "@/lib/periode";
@@ -321,9 +322,8 @@ async function simpanContoh(
   if (skor.belumTerisi.length > 0) {
     throw new Error(`${di.nama} masih menyisakan ${skor.belumTerisi.length} indikator kosong.`);
   }
-  const skorKomponen = Object.fromEntries(
-    skor.komponen.map((k) => [k.nomor, Number(k.nilai.toFixed(4))]),
-  );
+  // Bentuknya sama persis dengan yang ditulis simpanPenilaian.
+  const skorKomponen = skorKomponenTersimpan(skor);
 
   const nilaiBaris = Object.entries(gabungan).filter(([, v]) => v !== null && v !== undefined) as [
     string,

@@ -5,6 +5,7 @@ import { KATALOG_INDIKATOR } from "./catalog";
 import {
   ANAK_BY_PARENT,
   INDIKATOR_INPUT,
+  KOMPONEN_PRASARANA,
   KOMPONEN_UTAMA,
   NODE_BY_KODE,
   bobotEfektif,
@@ -12,6 +13,8 @@ import {
   isRelevan,
   kategoriIksi,
   kategoriKondisi,
+  nilaiPrasarana,
+  skorKomponenTersimpan,
 } from "./scoring";
 import type { KantongLumpur, NilaiInput } from "./types";
 
@@ -189,5 +192,39 @@ describe("kategori", () => {
     [0, "JELEK"],
   ])("kondisi %s -> %s", (nilai, harap) => {
     expect(kategoriKondisi(nilai as number)).toBe(harap);
+  });
+});
+
+describe("komponen Prasarana Fisik (kolom Rekapitulasi)", () => {
+  it("enam komponen I.1..I.6 berbobot 13, 10, 9, 4, 4, 5, berjumlah 45 di kedua skenario", () => {
+    expect(KOMPONEN_PRASARANA.map((n) => n.kode)).toEqual(["I.1", "I.2", "I.3", "I.4", "I.5", "I.6"]);
+    for (const kl of ["ada", "tidak"] as const) {
+      expect(KOMPONEN_PRASARANA.map((n) => bobotEfektif(n, kl))).toEqual([13, 10, 9, 4, 4, 5]);
+    }
+  });
+
+  it("nilai keenamnya berjumlah sama dengan nilai Komponen I", () => {
+    const skor = hitungSkor(fixture.inputs as NilaiInput, "ada");
+    const jumlah = Object.values(nilaiPrasarana(skor)).reduce<number>((a, v) => a + (v ?? 0), 0);
+    expect(jumlah).toBeCloseTo(fixture.expected.I, 9);
+  });
+
+  it("komponen yang belum punya isian bernilai null, bukan 0", () => {
+    const skor = hitungSkor({ "I.1.1-1.a.i": 80 }, "ada");
+    const p = nilaiPrasarana(skor);
+    expect(p["I.1"]).toBeCloseTo(0.8 * 60 * 80 / 100 / 100, 9);
+    expect(p["I.2"]).toBeNull();
+    expect(p["I.6"]).toBeNull();
+  });
+
+  it("skor_komponen yang disimpan memuat komponen utama dan keenam komponen Prasarana Fisik", () => {
+    const skor = hitungSkor(semuaSeratus(), "ada");
+    const tersimpan = skorKomponenTersimpan(skor);
+    expect(Object.keys(tersimpan).sort()).toEqual(
+      ["I", "II", "III", "IV", "V", "VI", "I.1", "I.2", "I.3", "I.4", "I.5", "I.6"].sort(),
+    );
+    expect(tersimpan.I).toBe(45);
+    expect(tersimpan["I.1"]).toBe(13);
+    expect(tersimpan["I.6"]).toBe(5);
   });
 });

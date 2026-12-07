@@ -19,6 +19,17 @@ const nextConfig: NextConfig = {
   },
 
   /*
+   * Ekspor "Hasil Penilaian per D.I." mengisi templat Excel yang dibaca dari disk saat
+   * permintaan datang (src/lib/ekspor/templat/). Berkas yang dibaca lewat fs
+   * tidak selalu terlacak otomatis ke fungsi server Vercel, jadi diikutkan
+   * terang-terangan; tanpa ini unduhan bisa gagal di produksi padahal lancar
+   * di komputer sendiri.
+   */
+  outputFileTracingIncludes: {
+    "/api/hasil/ekspor": ["./src/lib/ekspor/templat/*.xlsx"],
+  },
+
+  /*
    * Beranda jagaTeman sempat di /beranda sebelum pindah ke akar situs. Tautan
    * lama yang terlanjur dibagikan tetap sampai, lewat pengalihan permanen
    * (308). Dashboard IKSI kini di /dasbor; "/" adalah beranda publik.

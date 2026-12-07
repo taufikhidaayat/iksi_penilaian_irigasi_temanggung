@@ -93,7 +93,7 @@ Selanjutnya akun UPT dibuat lewat menu **Pengguna** di aplikasi.
 ### Perintah lain
 
 ```bash
-npm test            # 148 test — paritas hitungan & ekspor terhadap Excel, identitas aset
+npm test            # 224 test — paritas hitungan & ekspor terhadap Excel, identitas aset
 npm run build       # build produksi
 npm run lint        # eslint
 npx next typegen    # regenerasi tipe route (WAJIB setelah menambah halaman)
@@ -973,14 +973,14 @@ alamat sel yang sama. Membandingkan alamat yang sama akan lolos secara palsu.
 - **Inkonsistensi di file sumber:** penomoran baris 9 memberi M=11…S=17, tetapi catatan
   baris 598 menyebut "Kolom 9…15" (selisih 2). Ekspor mengikuti **layout sel**, dan
   teks catatan disalin apa adanya.
-- Areal terdampak **tidak diturunkan** dari Form Penilaian → jadi input terpisah (tab "Areal Terdampak").
+- Areal terdampak **tidak diturunkan** dari Form Penilaian. Dulu input terpisah (tab "Areal Terdampak"); tab itu dihapus 7 Desember 2026, kolomnya kini dilengkapi langsung di berkas Excel.
 
 ---
 
 ## Verifikasi (WAJIB tetap hijau)
 
 ```
-npm test     →  181 passed
+npm test     →  224 passed
 ```
 
 **Mesin skoring** (`scoring.test.ts`, 32 test)
@@ -996,6 +996,15 @@ npm test     →  181 passed
 - Kolom Jumlah ditulis sebagai formula hidup, bukan angka mati
 - Catatan kriteria IKSI lengkap
 
+**Ekspor Form Penilaian per D.I.** (`form-penilaian-excel.test.ts`, 23 test),
+acuannya templat `src/lib/ekspor/templat/form-penilaian-master.xlsx` (salinan
+byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
+- 270 node katalog terpetakan ke barisnya; templat yang bergeser ditolak
+- Hasil 270 rumus kolom H sama dengan yang dihitung Excel di file master,
+  0 mismatch; total **99.946** ✓
+- Rumus, 1.682 sel gabungan, lebar kolom, dan tinggi baris templat utuh;
+  hanya sheet "Form Penilaian" yang ikut
+
 ---
 
 ## Yang SUDAH selesai
@@ -1010,7 +1019,7 @@ npm test     →  181 passed
 - [x] **Dasbor** — statistik, donut kategori, bar per-UPT, tabel progres
 - [x] **Penilaian** — daftar + filter + dialog buat baru
 - [x] **Form penilaian** — tab per komponen, kartu 4-deskriptor klik-cepat,
-      slider penyetel, skor langsung, autosave 2 detik, tab Areal Terdampak
+      slider penyetel, skor langsung, autosave 2 detik (tab Areal Terdampak dihapus 7 Desember 2026)
 - [x] Alur status: draft → diajukan → disetujui / revisi
 - [x] **Salin penilaian periode sebelumnya** — per D.I. dari dalam form, dan
       satu periode sekaligus lewat fungsi SQL; yang sudah dinilai dilewati
@@ -1039,6 +1048,9 @@ npm test     →  181 passed
       atau penilaian dikembalikan/disetujui, panel antrean verifikasi di
       Dashboard, kartu "Menunggu Verifikasi", bilah Status Penilaian, dan kolom
       "Menunggu" di tabel per UPT. Lihat "Pemberitahuan" di Keputusan desain
+- [x] **Hasil Penilaian per D.I.** (7 Desember 2026): menu baru `/hasil`, nilai tiap
+      indikator dan nilai akhir IKSI satu D.I., plus unduhan Excel berformat
+      sheet "Form Penilaian" file master. Lihat "Hasil Penilaian per D.I." di Keputusan desain
 
 - [x] Migrasi dijalankan ke Supabase (proyek `zegnkphfhvcjydjuhbrq`)
 - [x] Uji end-to-end auth + isolasi RLS antar UPT (`npm run db:uji`)
@@ -1137,6 +1149,100 @@ npm test     →  181 passed
 ---
 
 ## Keputusan desain
+
+**Rekapitulasi di web: kolom Bangunan Utama sampai Kantor/Perumahan berisi
+NILAI komponen Prasarana Fisik; berkas Excel rekap tetap areal terdampak** (7
+Desember 2026). Petugas UPT Kranggan mengisi D.I. Jarak lalu bertanya kenapa
+keenam kolom itu "masih 0". Di template resmi (IKSI 2026 FINAL.xlsx) keenamnya
+memang areal terdampak dalam hektar: catatan "Kolom 4-8: Diisi areal terdampak
+...", rumus seperti Kantor = Luas - Bangunan Utama - Saluran - Bangunan
+Saluran, dan 229 D.I. ber-Bangunan Utama di atas 13. User memilih: **web
+menampilkan nilai komponen** (maks 13%, 10%, 9%, 4%, 4%, 5%, berjumlah Total
+Prasarana Fisik 45%), **berkas Excel rekap dan pratinjaunya di menu Ekspor
+tetap areal** sesuai template.
+- **Tab Areal Terdampak dihapus dari form** (permintaan user berikutnya, hari
+  yang sama: "tab areal terdampak itu gausah di form"). Ikut dibuang: state
+  dan pengirimannya di autosave, `areal` di skema `simpanPenilaian` (kiriman
+  form lama dibuang Zod, tidak gagal), salinan areal di "salin dari periode
+  lain", dan pengambilan `areal_terdampak` di `ambilPenilaian()`;
+  panel-areal.tsx dihapus. Tabel `areal_terdampak` dan isinya TIDAK
+  disentuh, dan masih dibaca ekspor Excel rekap. Karena form dulu menyimpan
+  enam angka 0 di setiap autosave, `ambilRekap()` kini memperlakukan baris
+  areal yang keenamnya 0 sebagai belum diisi (kosong di Excel), seragam
+  dengan penilaian baru yang tidak punya baris areal. Kolom areal di Excel
+  dilengkapi langsung di berkasnya bila diperlukan.
+- `TabelRekap` punya prop `kolomPrasarana`: "nilai" (bawaan, Rekapitulasi)
+  atau "areal" (pratinjau Ekspor, dengan baris kepala "Areal Terdampak (Ha),
+  dilengkapi di berkas Excel"). Kepala kolom skor kini bertanda persen
+  ("maks 15%"). Baris Total: nilai dirata-ratakan, areal dijumlahkan.
+- Nilai I.1..I.6 disimpan di `skor_komponen` dengan kunci kode
+  (`skorKomponenTersimpan()`; null = komponen belum punya isian). Penilaian
+  yang tersimpan sebelumnya belum punya kunci itu: `ambilRekap()` menghitung
+  nilainya dari isian "I.%" (`hitungPrasaranaLama()`), per 40 penilaian.
+  Begitu disimpan ulang, kuncinya ikut tersimpan. Yang sudah disetujui tidak
+  pernah disimpan ulang, jadi akan terus lewat jalur hitung ini; ringan
+  selama jumlahnya sedikit. Bila kelak banyak, buat skrip pengisi sekali jalan.
+- Sebelum tabnya dihapus, kotak isian areal sempat diperbaiki: angka 0 yang
+  diketik pertama dulu langsung hilang sehingga "0,5" tersimpan 5, dan koma
+  desimal bisa mengosongkan isian (gotcha 61). Pembaca angkanya,
+  `bacaAngkaDesimal()` di utils.ts, dipertahankan untuk kotak desimal lain.
+
+**Hasil Penilaian per D.I. + ekspor Form Penilaian** (7 Desember 2026, permintaan user:
+setelah UPT mengisi, hasil per D.I. bisa dilihat dengan memilih D.I.-nya, dan
+diekspor dalam format Excel draf IKSI 2026 yang langsung terisi, walau belum
+selesai dan tanpa menunggu persetujuan; luas yang tidak ada dikosongkan; yang
+diekspor HANYA sheet Form Penilaian, tanpa "WAJIB DIBACA" dan "Database").
+- Menu "Hasil Penilaian per D.I." (`/hasil`, ikon ClipboardCheck) tepat di bawah
+  Penilaian. Semula "Hasil per D.I."; user minta nama lengkap asal tetap satu
+  baris. Diukur dengan Inter 14 px medium di Chromium: 149 px, ruang teks menu
+  178 px (sidebar 256 px dikurangi padding, ikon, dan jarak), jadi hurufnya
+  tidak perlu dikecilkan. Label menu di Shell kini dibungkus `truncate`
+  supaya tidak pernah patah dua baris. Halaman: pemilih D.I. berkotak cari (label memuat status dan
+  kelengkapan), panah kiri/kanan ikon saja (user: tombol bertulisan
+  "Sebelumnya/Berikutnya" diganti "panah aja") yang berpindah di daftar yang
+  sedang tersaring, saringan "Status Penilaian" di tempat tombol tadi (Semua
+  yang Dinilai, Draft, Diajukan, Perlu Revisi, Disetujui, Belum Dinilai,
+  masing-masing berjumlah; yang 0 tidak bisa dipilih), kartu identitas sejajar
+  kepala sheet (nama/kode, kecamatan, desa, tiga luas, UPT, triwulan,
+  tahun), kartu Nilai IKSI (total, kategori, enam komponen, kelengkapan,
+  Unduh Excel, Buka Form Penilaian), lalu satu kartu per komponen berisi
+  tabel bergaya Form Penilaian (kolom kondisi yang sesuai nilainya disorot,
+  "Belum diisi", "Tidak berlaku" untuk node berbobot 0 pada skenario
+  kantong lumpurnya, penanda "Rata-rata per bangunan").
+- Bawaan (user menanyakan, usulannya "yg diajukan terakhir"): saringan
+  Diajukan, membuka yang paling akhir DIAJUKAN (`diajukan_pada`, ikut
+  `KartuPenilaian.diajukanPada`), bukan yang paling akhir diperbarui. Bila
+  periode itu belum punya yang diajukan, jatuh ke Semua yang Dinilai dengan
+  yang paling akhir diperbarui, dan halaman menyebutnya. `?di=` (KODE D.I.,
+  dari tombol form atau tautan) selalu dibuka; statusnya yang tidak cocok
+  dengan `?status=` membuat saringan mengikuti D.I. itu. Memilih D.I.
+  menulis `status` juga, ganti status membuang `di`, ganti UPT (admin)
+  membuang keduanya. Aturannya di `src/lib/saringan-hasil.ts` (diuji).
+- Form penilaian punya tombol "Lihat Hasil & Unduh Excel" di panel Nilai
+  IKSI; isian yang belum tersimpan autosave dikirim dulu sebelum pindah.
+- Sumber angka: `penilaian_nilai` apa adanya (termasuk rata-rata per
+  bangunan), sama dengan rekap, disaring `nilaiBerlaku()` (scoring.ts) lalu
+  `hitungSkor()`. Tidak menghitung ulang dari `penilaian_aset_nilai`.
+- Nilai yang belum lengkap ditandai "Nilai sementara" di halaman, dan di
+  berkas lewat baris status di bawah judul (A2:N2, sisipan di luar templat):
+  status, "x dari y indikator terisi (nilai sementara)", waktu unduh WIB.
+- Ekspor MENGISI templat (`src/lib/ekspor/templat/form-penilaian-master.xlsx`,
+  salinan byte-demi-byte file master), tidak menyusun ulang seperti rekap:
+  barisnya tetap, sedangkan gayanya penuh kekhasan tangan. Diisi: F3
+  "Nama / Kode" (bentuk kolom "Nama (Kode)" sheet Database), F4..F5, I3..I5
+  (kosong bila tidak tercatat), K3..K5, N10, sel kuning tiap indikator,
+  H413/H414 (jumlah P3A/GP3A), dan keterangan penilai di kolom Keterangan.
+  Rumus kolom H dibiarkan hidup, hasil tersimpannya diisi mesin skoring,
+  `fullCalcOnLoad` menyuruh Excel menghitung ulang. Dua sel berfungsi AI
+  Google Sheets (`__xludf.DUMMYFUNCTION`) dikosongkan. Setelan cetak
+  ditambahkan (mendatar, selebar satu halaman, judul kolom 7:8 berulang).
+  Nama berkas `PENILAIAN IKSI <nama D.I.> (<kode>) <triwulan> <tahun>.xlsx`
+  mengikuti pola penamaan di sheet WAJIB DIBACA.
+- Route `/api/hasil/ekspor?id=<penilaian>`: RLS + pemeriksaan UPT, 404 untuk
+  penilaian UPT lain. Templat dibaca dari disk, jadi diikutkan ke fungsi
+  Vercel lewat `outputFileTracingIncludes` (gotcha 60).
+- Gaya dasar sel tabel rincian di `.tabel-hasil` (globals.css), bukan kelas
+  per `<td>`: HTML rincian turun dari ±464 ribu ke ±167 ribu karakter.
 
 **Panel peta layar penuh: tab lebih tinggi, pegangan Sembunyikan di tepi kanan,
 panel lebih lebar** (2 Desember 2026, user: tab "Pilih Layer" "kurang lebar ke
@@ -2822,8 +2928,42 @@ satu halaman.
     `tracking-[0.06em]` halaman Masuk), padahal pemindai Tailwind menemukannya.
     Menyentuh `globals.css` tidak menolong; proyek ini di folder OneDrive.
     Tanda-tandanya: ukuran/posisi elemen tidak berubah walau kelasnya benar.
-    Cek dengan mencari aturan kelas itu di lembar CSS yang disajikan. Obatnya:
-    matikan lalu jalankan ulang `npm run dev`. Untuk memverifikasi tanpa
+    Cek dengan mencari aturan kelas itu di TEKS lembar CSS yang disajikan
+    (ambil href `link[rel=stylesheet]`, unduh, cari string). Jangan lewat
+    `document.styleSheets[].cssRules`: aturan Tailwind v4 bersarang di
+    `@layer`, jadi `selectorText` tingkat atas tidak pernah cocok dan hasilnya
+    selalu tampak "basi". Obatnya: matikan lalu jalankan ulang `npm run dev`
+    (terbukti 7 Desember 2026: server baru menyajikan semua kelas). Untuk memverifikasi tanpa
     mengganggu server user: susun CSS segar (`compile` dari `@tailwindcss/node`
     atas globals.css + `new Scanner(...).scan()` dari `@tailwindcss/oxide` atas
     src) lalu suntikkan ke halaman Playwright lewat `addStyleTag`.
+58. **Kolom Keterangan Form Penilaian tidak selalu satu sel per indikator**
+    (7 Desember 2026). Kebanyakan memang M:N digabung sepanjang dua baris
+    indikatornya, tetapi sebagian berupa SATU blok untuk sekelompok
+    indikator, mis. M307:N311 "Cangkul, sabit, garuk, ..." yang dipakai
+    bersama judul III.1.1 dan kedua indikatornya. Menulis ke sel mana pun
+    di blok itu menimpa sel induknya. Ekspor Hasil Penilaian per D.I. karena itu
+    mengumpulkan catatan per blok (`blokKeterangan()`), membaca teks
+    bawaannya sekali, dan memberi nomor indikator ("Catatan i: ...") bila
+    bloknya dipakai bersama. ExcelJS `getCell()` pada sel anak gabungan
+    mengembalikan isi INDUKNYA, jadi test yang membaca sel anak bisa lolos
+    walau tulisannya mendarat di baris lain: periksa `cell.master.address`.
+59. **ExcelJS menulis rentang cetak `$A1:$N439` dari `printArea: "A1:N439"`**
+    (barisnya relatif). Ia sekadar menempelkan "$" di depan tiap ujung, jadi
+    tulis `A$1:N$439` untuk mendapat `$A$1:$N$439` seperti tulisan Excel.
+    ExcelJS juga menulis `fullCalcOnLoad` tetapi tidak membacanya kembali
+    (`calcProperties` selalu `{}` setelah dimuat): periksa lewat
+    `xl/workbook.xml` di dalam zip (JSZip), bukan lewat objek workbook.
+60. **Berkas yang dibaca lewat `fs` saat permintaan datang harus ikut
+    terlacak ke fungsi server Vercel.** Templat ekspor Form Penilaian
+    (`src/lib/ekspor/templat/`) diikutkan lewat `outputFileTracingIncludes`
+    di next.config.ts. Buktikan setelah `next build`: path templatnya harus
+    ada di `.next/server/app/api/hasil/ekspor/route.js.nft.json`.
+61. **Kotak angka terkendali yang menampilkan 0 sebagai kosong memakan
+    ketikan.** `<input type="number" value={v === 0 ? "" : v}>` dengan
+    `onChange` → `Number(teks) || 0`: angka 0 yang diketik pertama langsung
+    lenyap (0 → kosong), jadi "0,5" tersimpan 5; ketikan setengah jadi seperti
+    "12," dilaporkan peramban sebagai "" lalu ikut terhapus. Pegang TEKS
+    ketikan di state sendiri, baca angkanya terpisah (`bacaAngkaDesimal()` di
+    utils.ts, terima koma maupun titik), dan rapikan tampilannya saat blur.
+    (Contohnya dulu `IsianHa` di panel-areal.tsx, kini dihapus bersama tab Areal Terdampak.)

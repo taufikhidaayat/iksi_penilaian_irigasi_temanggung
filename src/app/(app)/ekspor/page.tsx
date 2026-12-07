@@ -65,7 +65,9 @@ export default async function HalamanEkspor({ searchParams }: PageProps<"/ekspor
             </p>
           </KartuKepala>
           <KartuIsi>
-            <TabelRekap baris={rekap.baris} total={rekap.total} ringkas />
+            {/* Areal terdampak, bukan nilai komponen seperti di Rekapitulasi:
+                berkas Excel mengikuti template resmi yang kolom 4-9-nya hektar. */}
+            <TabelRekap baris={rekap.baris} total={rekap.total} ringkas kolomPrasarana="areal" />
           </KartuIsi>
         </Kartu>
 

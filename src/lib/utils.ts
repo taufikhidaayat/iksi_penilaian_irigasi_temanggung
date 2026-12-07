@@ -62,3 +62,30 @@ export function formatPanjang(meter: number | null | undefined): string {
   if (meter === null || meter === undefined) return "–";
   return `${formatAngkaPotong(meter, 2)} m`;
 }
+
+/**
+ * Membaca ketikan angka desimal dari kotak isian, mis. luas dalam hektar.
+ *
+ * Koma maupun titik diterima sebagai pemisah desimal ("0,5" dan "0.5" sama-sama
+ * setengah), karena petugas terbiasa menulis koma sedangkan papan ketik angka
+ * di ponsel kerap hanya punya titik. Ketikan yang belum selesai tetap terbaca:
+ * "" dan "," jadi 0, "12," jadi 12.
+ *
+ * Mengembalikan null bila ketikannya tidak sah (huruf, dua pemisah, desimal
+ * melebihi `maksDesimal`), supaya pemanggil bisa menolak ketukan itu alih-alih
+ * menyimpan angka yang keliru.
+ */
+export function bacaAngkaDesimal(teks: string, maksDesimal = 4): number | null {
+  const t = teks.trim();
+  if (t === "") return 0;
+  const pola = new RegExp(`^\\d{0,9}([.,]\\d{0,${maksDesimal}})?$`);
+  if (!pola.test(t)) return null;
+  const bersih = t.replace(",", ".");
+  const angka = Number(bersih === "." ? "0" : bersih.endsWith(".") ? bersih.slice(0, -1) : bersih);
+  return Number.isFinite(angka) ? angka : null;
+}
+
+/** Kebalikan `bacaAngkaDesimal`: 12.5 jadi "12,5", nol jadi kosong (placeholder "0"). */
+export function teksAngkaDesimal(angka: number): string {
+  return angka === 0 ? "" : String(angka).replace(".", ",");
+}

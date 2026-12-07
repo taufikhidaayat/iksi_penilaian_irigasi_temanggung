@@ -12,6 +12,7 @@
 export type KunciIkon =
   | "dasbor"
   | "penilaian"
+  | "hasil"
   | "rekap"
   | "ekspor"
   | "daerahIrigasi"
@@ -38,6 +39,11 @@ export const RUTE_DASBOR = "/dasbor";
 export const MENU: ItemNav[] = [
   { href: RUTE_DASBOR, label: "Dashboard", ikon: "dasbor" },
   { href: "/penilaian", label: "Penilaian", ikon: "penilaian", prefix: true },
+  // Tepat setelah Penilaian: selesai mengisi, petugas melihat hasilnya di sini
+  // lalu mengunduhnya dalam format Form Penilaian file master Dinas.
+  // Label terpanjang di menu (±149 px pada 14 px Inter, ruangnya ±178 px),
+  // masih muat satu baris; Shell tetap menjaganya agar tidak pernah patah.
+  { href: "/hasil", label: "Hasil Penilaian per D.I.", ikon: "hasil" },
   { href: "/rekap", label: "Rekapitulasi", ikon: "rekap" },
   { href: "/ekspor", label: "Ekspor Excel", ikon: "ekspor" },
   { href: "/daerah-irigasi", label: "Daerah Irigasi", ikon: "daerahIrigasi" },

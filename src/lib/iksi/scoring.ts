@@ -35,6 +35,15 @@ export const KOMPONEN_UTAMA: readonly IndikatorNode[] = (
   ANAK_BY_PARENT.get(null) ?? []
 ).map((k) => NODE_BY_KODE.get(k)!);
 
+/**
+ * Enam komponen Prasarana Fisik, I.1 Bangunan Utama sampai I.6 Kantor,
+ * Perumahan dan Gudang, terurut seperti Form Penilaian. Bobotnya 13, 10, 9,
+ * 4, 4, 5 (berjumlah 45, sama pada kedua skenario kantong lumpur).
+ */
+export const KOMPONEN_PRASARANA: readonly IndikatorNode[] = (ANAK_BY_PARENT.get("I") ?? []).map(
+  (k) => NODE_BY_KODE.get(k)!,
+);
+
 /** Seluruh indikator yang butuh input (158 buah). */
 export const INDIKATOR_INPUT: readonly IndikatorNode[] = KATALOG_INDIKATOR.filter(
   (n) => n.agregasi === "leaf",
@@ -61,6 +70,21 @@ export function isRelevan(node: IndikatorNode, kl: KantongLumpur): boolean {
     cur = cur.parent ? NODE_BY_KODE.get(cur.parent) : undefined;
   }
   return true;
+}
+
+/**
+ * Hanya isian indikator input yang berlaku pada skenario kantong lumpur ini,
+ * sama dengan saringan saat menyimpan penilaian. Dipakai tampilan hasil dan
+ * ekspor Form Penilaian supaya isian yang tampil dan skornya tidak berselisih.
+ */
+export function nilaiBerlaku(nilaiInput: NilaiInput, kl: KantongLumpur): NilaiInput {
+  const hasil: NilaiInput = {};
+  for (const node of INDIKATOR_INPUT) {
+    const v = nilaiInput[node.kode];
+    if (v === null || v === undefined || !isRelevan(node, kl)) continue;
+    hasil[node.kode] = Number(v);
+  }
+  return hasil;
 }
 
 export interface HasilSkor {
@@ -135,6 +159,33 @@ export function hitungSkor(nilaiInput: NilaiInput, kl: KantongLumpur): HasilSkor
     terisi: relevan.length - belumTerisi.length,
     totalIndikator: relevan.length,
     belumTerisi,
+  };
+}
+
+/**
+ * Nilai keenam komponen Prasarana Fisik dari hasil hitung, dikunci kode node
+ * ("I.1".."I.6"). `null` berarti komponen itu belum punya isian sama sekali,
+ * dibedakan dari nilai 0.
+ */
+export function nilaiPrasarana(skor: HasilSkor): Record<string, number | null> {
+  return Object.fromEntries(KOMPONEN_PRASARANA.map((n) => [n.kode, skor.nilai.get(n.kode) ?? null]));
+}
+
+/**
+ * Isi kolom `penilaian.skor_komponen`, dibulatkan 4 desimal:
+ * - enam komponen utama dengan kunci nomornya ("I".."VI"), seperti sejak awal;
+ * - keenam komponen Prasarana Fisik dengan kunci kodenya ("I.1".."I.6"), sejak
+ *   7 Desember 2026, untuk kolom Bangunan Utama dan seterusnya di
+ *   Rekapitulasi. Penilaian yang tersimpan sebelum itu belum punya kunci ini;
+ *   `ambilRekap()` menghitungnya sendiri dari isiannya.
+ */
+export function skorKomponenTersimpan(skor: HasilSkor): Record<string, number | null> {
+  const bulat = (v: number) => Number(v.toFixed(4));
+  return {
+    ...Object.fromEntries(skor.komponen.map((k) => [k.nomor, bulat(k.nilai)])),
+    ...Object.fromEntries(
+      Object.entries(nilaiPrasarana(skor)).map(([kode, v]) => [kode, v === null ? null : bulat(v)]),
+    ),
   };
 }
 

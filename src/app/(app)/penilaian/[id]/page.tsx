@@ -35,7 +35,7 @@ export default async function HalamanFormPenilaian({ params }: PageProps<"/penil
 
   if (!data || !konteks) notFound();
 
-  const { penilaian, di, upt, nilai, keterangan, nilaiAset, areal } = data;
+  const { penilaian, di, upt, nilai, keterangan, nilaiAset } = data;
   const [aset, riwayat] = konteks;
 
   // RLS sudah membatasi, tetapi tegaskan juga di lapisan render.
@@ -95,7 +95,6 @@ export default async function HalamanFormPenilaian({ params }: PageProps<"/penil
         nilaiAwal={nilai}
         keteranganAwal={keterangan}
         nilaiAsetAwal={nilaiAset}
-        arealAwal={areal}
         bisaEdit={bisaEdit}
         isAdmin={sesi.isAdmin}
         aset={aset}

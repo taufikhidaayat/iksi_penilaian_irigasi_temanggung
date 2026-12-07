@@ -8,6 +8,7 @@ import { useState } from "react";
 import {
   BarChart3,
   Boxes,
+  ClipboardCheck,
   FileDown,
   FileStack,
   FileSpreadsheet,
@@ -36,6 +37,7 @@ import { TombolPemberitahuan, teksJumlah, usePemberitahuan } from "./pemberitahu
 const IKON: Record<KunciIkon, LucideIcon> = {
   dasbor: LayoutDashboard,
   penilaian: FileSpreadsheet,
+  hasil: ClipboardCheck,
   rekap: BarChart3,
   ekspor: FileDown,
   daerahIrigasi: MapPin,
@@ -145,7 +147,10 @@ export function Shell({
             )}
           >
             <Ikon className="h-4.5 w-4.5 shrink-0" aria-hidden />
-            {ringkas ? null : item.label}
+            {/* Selalu satu baris. Label terpanjang ("Hasil Penilaian per D.I.")
+                muat dengan ukuran huruf yang sama; elipsis hanya jaring
+                pengaman bila huruf peramban diperbesar. */}
+            {ringkas ? null : <span className="min-w-0 truncate">{item.label}</span>}
             {jumlah > 0 ? (
               ringkas ? (
                 <span

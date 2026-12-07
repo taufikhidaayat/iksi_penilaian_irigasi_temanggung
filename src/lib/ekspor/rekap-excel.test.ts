@@ -66,6 +66,10 @@ function barisContoh(no: number, nama: string, dinilai: boolean): BarisRekap {
           jalanInspeksi: null,
           kantorPerumahanGudang: null,
         },
+    // Hanya untuk tabel di web; berkas Excel rekap tetap memakai `areal`.
+    prasarana: dinilai
+      ? { "I.1": 5.1, "I.2": 4.2, "I.3": 3.3, "I.4": 1.9, "I.5": 1.85, "I.6": 2.2 }
+      : { "I.1": null, "I.2": null, "I.3": null, "I.4": null, "I.5": null, "I.6": null },
     skor: dinilai
       ? {
           prasaranaFisik: 18.55,
@@ -108,6 +112,7 @@ const REKAP: RekapPeriode = {
       jalanInspeksi: 0,
       kantorPerumahanGudang: 26,
     },
+    prasarana: { "I.1": 5.1, "I.2": 4.2, "I.3": 3.3, "I.4": 1.9, "I.5": 1.85, "I.6": 2.2 },
     skor: {
       prasaranaFisik: 18.55,
       produktivitas: 10.24,

@@ -2,7 +2,6 @@ import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
 import type {
-  ArealTerdampak,
   DaerahIrigasi,
   Penilaian,
   PenilaianNilai,
@@ -26,7 +25,6 @@ export interface PenilaianLengkap {
   keterangan: Record<string, string>;
   /** Nilai per bangunan untuk indikator Komponen I yang dinilai per unit. */
   nilaiAset: BarisNilaiAset[];
-  areal: ArealTerdampak | null;
 }
 
 /**
@@ -78,12 +76,14 @@ export async function ambilPenilaian(id: string): Promise<PenilaianLengkap | nul
   // Isian yang cukup ditunjuk lewat id penilaian dimulai sekarang juga, tanpa
   // menunggu baris penilaiannya. Tiap permintaan ke Supabase makan 100-200 ms
   // pulang-pergi, jadi antre satu per satu terasa di setiap buka form.
+  // Areal terdampak tidak lagi diambil: sejak 7 Desember 2026 form tidak
+  // punya tab Areal Terdampak (permintaan user). Datanya tetap di tabel
+  // `areal_terdampak` dan masih dibaca ekspor Excel rekap.
   const isian = Promise.all([
     supabase
       .from("penilaian_nilai")
       .select("indikator_kode, nilai, keterangan")
       .eq("penilaian_id", id),
-    supabase.from("areal_terdampak").select("*").eq("penilaian_id", id).maybeSingle(),
     ambilNilaiAset(supabase, id),
   ]);
   // Bila penilaiannya tidak ada, `isian` ditinggal begitu saja; penangan kosong
@@ -93,7 +93,7 @@ export async function ambilPenilaian(id: string): Promise<PenilaianLengkap | nul
   const penilaian = await ambilBarisPenilaian(id);
   if (!penilaian) return null;
 
-  const [{ data: di }, { data: upt }, [{ data: baris }, { data: areal }, nilaiAset]] =
+  const [{ data: di }, { data: upt }, [{ data: baris }, nilaiAset]] =
     await Promise.all([
       supabase.from("daerah_irigasi").select("*").eq("id", penilaian.di_id).single(),
       supabase.from("upt").select("*").eq("id", penilaian.upt_id).maybeSingle(),
@@ -121,7 +121,7 @@ export async function ambilPenilaian(id: string): Promise<PenilaianLengkap | nul
     if (b.keterangan) keterangan[b.indikator_kode] = b.keterangan;
   }
 
-  return { penilaian, di, upt, nilai, keterangan, nilaiAset, areal: areal ?? null };
+  return { penilaian, di, upt, nilai, keterangan, nilaiAset };
 }
 
 export interface BarisDaftarPenilaian {
@@ -265,6 +265,8 @@ export interface KartuPenilaian {
   jmlTerisi: number | null;
   jmlIndikator: number | null;
   diperbarui: string | null;
+  /** Waktu terakhir diajukan (juga pengajuan ulang); null bila belum pernah. */
+  diajukanPada: string | null;
 }
 
 /**
@@ -317,10 +319,11 @@ export async function ambilPapanPenilaian(opsi: {
       jml_terisi: number | null;
       jml_indikator: number | null;
       updated_at: string;
+      diajukan_pada: string | null;
     }>((dari, sampai) => {
       let q = supabase
         .from("penilaian")
-        .select("id, di_id, status, total, jml_terisi, jml_indikator, updated_at")
+        .select("id, di_id, status, total, jml_terisi, jml_indikator, updated_at, diajukan_pada")
         .eq("tahun", opsi.tahun)
         .eq("triwulan", opsi.triwulan);
       if (opsi.uptId !== null) q = q.eq("upt_id", opsi.uptId);
@@ -348,6 +351,7 @@ export async function ambilPapanPenilaian(opsi: {
       jmlTerisi: p?.jml_terisi ?? null,
       jmlIndikator: p?.jml_indikator ?? null,
       diperbarui: p?.updated_at ?? null,
+      diajukanPada: p?.diajukan_pada ?? null,
     };
   });
 }

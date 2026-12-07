@@ -303,6 +303,43 @@ html.transisi-tema * {
   .scroll-halus::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* Tabel rincian Hasil Penilaian per D.I. (components/hasil/rincian-hasil.tsx).
+     Sekitar 270 baris x 10 kolom: gaya dasar sel ditulis sekali di sini,
+     bukan diulang sebagai kelas di tiap <td>, yang dulu membuat HTML
+     halamannya hampir setengah megabita. Lapisan components kalah dari
+     utilitas Tailwind, jadi kelas di sel (indentasi, sorotan kondisi)
+     tetap menang. */
+  .tabel-hasil {
+    color: #475569;
+  }
+  .gelap .tabel-hasil {
+    color: #cbd5e1;
+  }
+  .tabel-hasil td {
+    border-bottom: 1px solid var(--garis);
+    padding: 0.5rem;
+    vertical-align: top;
+  }
+  .tabel-hasil td[data-angka] {
+    text-align: center;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .tabel-hasil td[data-kondisi] {
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.375;
+  }
+  /* Node induk (bukan indikator input): tebal dan berwarna teks utama. */
+  .tabel-hasil .induk {
+    font-weight: 600;
+    color: var(--teks);
+  }
+  /* Node yang tidak berlaku pada skenario kantong lumpur D.I. ini. */
+  .tabel-hasil tr[data-redup] {
+    opacity: 0.55;
+  }
 }
 
 /* ==================================================================

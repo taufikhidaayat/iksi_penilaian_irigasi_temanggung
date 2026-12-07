@@ -13,7 +13,13 @@ import {
   type BarisNilaiAset,
   type BarisNilaiAsetTerisi,
 } from "@/lib/iksi/per-bangunan";
-import { INDIKATOR_INPUT, NODE_BY_KODE, hitungSkor, isRelevan } from "@/lib/iksi/scoring";
+import {
+  INDIKATOR_INPUT,
+  NODE_BY_KODE,
+  hitungSkor,
+  isRelevan,
+  skorKomponenTersimpan,
+} from "@/lib/iksi/scoring";
 import type { NilaiInput } from "@/lib/iksi/types";
 import { ambilNilaiAset, ambilPenilaian } from "@/lib/data/penilaian";
 import { tarikSemua } from "@/lib/data/tarik-semua";
@@ -187,17 +193,9 @@ const SkemaSimpan = z.object({
     )
     .max(20000)
     .optional(),
-  areal: z
-    .object({
-      bangunan_utama: z.number().min(0),
-      saluran_pembawa: z.number().min(0),
-      bangunan_saluran_pembawa: z.number().min(0),
-      saluran_pembuang: z.number().min(0),
-      jalan_inspeksi: z.number().min(0),
-      kantor_perumahan_gudang: z.number().min(0),
-    })
-    .nullable()
-    .optional(),
+  // Tidak ada lagi `areal`: tab Areal Terdampak dihapus dari form (7 Desember
+  // 2026). Form lama yang masih terbuka di peramban dan masih mengirimnya
+  // tidak gagal, karena Zod membuang kunci yang tidak dikenal.
 });
 
 export type MuatanSimpan = z.input<typeof SkemaSimpan>;
@@ -245,7 +243,6 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
     nilai,
     keterangan,
     nilaiAset,
-    areal,
   } = parsed.data;
 
   const supabase = await createClient();
@@ -321,9 +318,7 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
   // sudah berupa rata-rata. Skor dihitung dari gabungan yang sama persis.
   const gabungan = gabungNilai(bersih, barisAset);
   const skor = hitungSkor(gabungan, kantongLumpur);
-  const skorKomponen = Object.fromEntries(
-    skor.komponen.map((k) => [k.nomor, Number(k.nilai.toFixed(4))]),
-  );
+  const skorKomponen = skorKomponenTersimpan(skor);
 
   // Dibulatkan ke 3 desimal mengikuti lebar kolom.
   const baris = Object.entries(gabungan)
@@ -335,11 +330,11 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
       keterangan: keterangan?.[kode]?.trim() || null,
     }));
 
-  // Empat kelompok tulisan di bawah menyentuh tabel yang berbeda dan tidak
+  // Tiga kelompok tulisan di bawah menyentuh tabel yang berbeda dan tidak
   // saling bergantung, jadi dijalankan bersamaan. Urutan di dalam tiap
   // kelompok (hapus dulu, baru sisipkan) tetap dijaga. Hasilnya berupa pesan
   // galat, atau null bila berhasil.
-  const [galatHeader, galatNilai, galatAset, galatAreal] = await Promise.all([
+  const [galatHeader, galatNilai, galatAset] = await Promise.all([
     supabase
       .from("penilaian")
       .update({
@@ -403,16 +398,9 @@ export async function simpanPenilaian(muatan: MuatanSimpan): Promise<HasilAksi> 
       }
       return (await Promise.all(potongan)).find((g) => g !== null) ?? null;
     })(),
-
-    areal
-      ? supabase
-          .from("areal_terdampak")
-          .upsert({ penilaian_id: id, ...areal }, { onConflict: "penilaian_id" })
-          .then(({ error }) => (error ? "Gagal menyimpan areal terdampak." : null))
-      : null,
   ]);
 
-  const galat = galatHeader ?? galatNilai ?? galatAset ?? galatAreal;
+  const galat = galatHeader ?? galatNilai ?? galatAset;
   if (galat) return { ok: false, pesan: galat };
 
   // SENGAJA tanpa revalidatePath. Di Next 16, revalidatePath apa pun di dalam
@@ -717,14 +705,6 @@ export interface SumberSalinan {
   nilai: NilaiInput;
   keterangan: Record<string, string>;
   nilaiAset: BarisNilaiAsetTerisi[];
-  areal: {
-    bangunan_utama: number;
-    saluran_pembawa: number;
-    bangunan_saluran_pembawa: number;
-    saluran_pembuang: number;
-    jalan_inspeksi: number;
-    kantor_perumahan_gudang: number;
-  } | null;
 }
 
 /**
@@ -765,16 +745,6 @@ export async function ambilSumberSalin(
       nilai: sumber.nilai,
       keterangan: sumber.keterangan,
       nilaiAset: sumber.nilaiAset.filter((b): b is BarisNilaiAsetTerisi => b.nilai !== null),
-      areal: sumber.areal
-        ? {
-            bangunan_utama: Number(sumber.areal.bangunan_utama),
-            saluran_pembawa: Number(sumber.areal.saluran_pembawa),
-            bangunan_saluran_pembawa: Number(sumber.areal.bangunan_saluran_pembawa),
-            saluran_pembuang: Number(sumber.areal.saluran_pembuang),
-            jalan_inspeksi: Number(sumber.areal.jalan_inspeksi),
-            kantor_perumahan_gudang: Number(sumber.areal.kantor_perumahan_gudang),
-          }
-        : null,
     },
   };
 }

@@ -3,3 +3,7 @@
 # CR/LF di dalamnya (core.autocrlf=true di komputer Windows), yang akan
 # merusak ubin. Ubin kosong 0 byte juga aman.
 *.pbf binary
+
+# Templat Excel (src/lib/ekspor/templat/) dibaca apa adanya saat ekspor.
+# Ditandai biner supaya git tidak pernah menyentuh byte di dalamnya.
+*.xlsx binary

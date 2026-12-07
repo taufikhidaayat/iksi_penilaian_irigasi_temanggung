@@ -124,6 +124,7 @@ async function ambil(jalur, cookie, label) {
 const RUTE = [
   ["/dasbor", "Dasbor"],
   ["/penilaian", "Penilaian"],
+  ["/hasil", "Hasil Penilaian per D.I."],
   ["/rekap", "Rekapitulasi"],
   ["/ekspor", "Ekspor"],
   ["/daerah-irigasi", "Daerah Irigasi"],
@@ -216,7 +217,7 @@ try {
   });
   const { data: di } = await admin
     .from("daerah_irigasi")
-    .select("id, nama")
+    .select("id, kode, nama")
     .eq("upt_id", 3)
     .limit(1)
     .single();
@@ -237,7 +238,8 @@ try {
           ["PRASARANA FISIK", "komponen I"],
           ["kantong lumpur", "toggle kantong lumpur"],
           ["Nilai IKSI", "panel skor"],
-          ["Areal Terdampak", "tab areal"],
+          // Tab Areal Terdampak sengaja tidak ada lagi sejak 7 Desember 2026.
+          ["Lihat Hasil", "tombol ke Hasil Penilaian per D.I."],
         ];
         for (const [teks, label] of wajib) {
           if (html.includes(teks)) ok(`upt      form penilaian     memuat ${label}`);
@@ -253,6 +255,35 @@ try {
       });
       if (rLain.status === 404) ok("upt lain form penilaian     ditolak 404 (benar)");
       else no(`upt lain form penilaian     HTTP ${rLain.status}, seharusnya 404`);
+
+      // Hasil Penilaian per D.I. untuk penilaian yang sama: halaman dan unduhan Form Penilaian.
+      const qHasil = new URLSearchParams({ di: di.kode, tahun: "2098", triwulan: "Triwulan I" });
+      const htmlHasil = await ambil(`/hasil?${qHasil}`, ckUpt, "upt");
+      if (htmlHasil) {
+        for (const [teks, label] of [
+          [di.nama, "nama D.I."],
+          ["Nilai IKSI", "kartu nilai"],
+          ["Unduh Excel", "tombol unduh"],
+          ["PRASARANA FISIK", "rincian komponen I"],
+        ]) {
+          if (htmlHasil.includes(teks)) ok(`upt      hasil per D.I.     memuat ${label}`);
+          else no(`upt      hasil per D.I.     TANPA ${label}`);
+        }
+      }
+
+      const rForm = await fetch(`${ASAL}/api/hasil/ekspor?id=${baru.id}`, { headers: { cookie: ckUpt } });
+      const bufForm = Buffer.from(await rForm.arrayBuffer());
+      if (rForm.status === 200 && bufForm.subarray(0, 2).toString() === "PK") {
+        ok(`upt      /api/hasil/ekspor  .xlsx ${(bufForm.length / 1024).toFixed(0)} KB`);
+      } else {
+        no(`upt      /api/hasil/ekspor  HTTP ${rForm.status}`);
+      }
+
+      const rFormLain = await fetch(`${ASAL}/api/hasil/ekspor?id=${baru.id}`, {
+        headers: { cookie: ckLain },
+      });
+      if (rFormLain.status === 404) ok("upt lain /api/hasil/ekspor  ditolak 404 (benar)");
+      else no(`upt lain /api/hasil/ekspor  HTTP ${rFormLain.status}, seharusnya 404`);
     } finally {
       await admin.from("penilaian").delete().eq("id", baru.id);
       ok("penilaian uji dibersihkan");

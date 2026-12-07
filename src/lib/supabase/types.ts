@@ -82,7 +82,13 @@ export type Penilaian = {
   jumlah_p3a: number | null;
   jumlah_gp3a: number | null;
   total: number | null;
-  skor_komponen: Record<string, number> | null;
+  /**
+   * Nilai komponen yang dibekukan saat simpan. Kunci "I".."VI" untuk enam
+   * komponen utama; "I.1".."I.6" untuk komponen Prasarana Fisik (null = belum
+   * ada isian), hanya pada penilaian yang tersimpan sejak 7 Desember 2026.
+   * Lihat `skorKomponenTersimpan()`.
+   */
+  skor_komponen: Record<string, number | null> | null;
   jml_terisi: number | null;
   jml_indikator: number | null;
   catatan: string | null;
