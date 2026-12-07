@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
-import { BadgeCheck, ChevronRight, ClipboardCheck, FileSpreadsheet, LayoutDashboard, Send } from "lucide-react";
+import { BadgeCheck, ChevronRight, ClipboardCheck, FileSpreadsheet, Send } from "lucide-react";
 
 import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
 import { INFO_KATEGORI_IKSI } from "@/lib/iksi/scoring";
@@ -257,14 +258,33 @@ export function BobotKategoriIksi({ className }: { className?: string }) {
  * masuk/petugas), lalu label ini (2 Desember 2026, user: "Mulai Menilai"
  * kurang jelas sebagai jalan ke aplikasi).
  *
- * Kuning logo PU (#ffcd00) bertulisan biru tua, kontras 7 : 1, dengan ikon
- * dasbor di kotak biru tua. Pita terang (jt-kilap) sesekali menyapunya supaya
- * mata tertuju ke sini; mati bila gerakan dikurangi atau "Hentikan animasi"
- * dinyalakan, dan saat mati pitanya diam di luar tombol.
+ * Kuning logo PU (#ffcd00) bertulisan biru tua, kontras 7 : 1, dengan tanda
+ * PU bergaris emas di kotak biru tua: garis tepi bidang biru "kaki tiga"
+ * logo PU, yaitu bidang di antara P, U, dan setengah lingkaran kuningnya.
+ * Riwayat (user, 2 Desember 2026): ikon dasbor, lalu "ganti logo PU ... ttp
+ * warnanya emas"; tanda berisi kuning penuh dinilai "jelek"; garis tepi
+ * bentuk kuning juga bukan yang dimaksud ("tanpa kuning, jadi hanya yg kayak
+ * kaki 3 itu aja, cuman kasih outline"); garis raster di sisi dalam bentuk
+ * tampak "nabrak nabrak" di kaki yang sempit. Tandanya kini SVG vektor
+ * `tanda-pu-garis.svg` (`npm run ikon:pu`): garis 1,5 px di TENGAH tepi bentuk
+ * bila tampil 26 px (size-6.5), dipakai sebagai CSS mask lalu diwarnai. Pita terang (jt-kilap) sesekali
+ * menyapunya supaya mata tertuju ke sini; mati bila gerakan dikurangi atau
+ * "Hentikan animasi" dinyalakan, dan saat mati pitanya diam di luar tombol.
  *
- * Ponsel (di bawah sm): kotak ikon disembunyikan dan label ditengahkan,
+ * Ponsel (di bawah sm): kotak tanda PU disembunyikan dan label ditengahkan,
  * supaya "Buka Aplikasi Penilaian" tetap satu baris sampai layar 360 px.
  */
+const TANDA_PU: CSSProperties = {
+  maskImage: "url(/img/jagateman/ikon/tanda-pu-garis.svg)",
+  WebkitMaskImage: "url(/img/jagateman/ikon/tanda-pu-garis.svg)",
+  maskSize: "contain",
+  WebkitMaskSize: "contain",
+  maskRepeat: "no-repeat",
+  WebkitMaskRepeat: "no-repeat",
+  maskPosition: "center",
+  WebkitMaskPosition: "center",
+};
+
 export function TombolMasukIksi({ className }: { className?: string }) {
   return (
     <Link
@@ -278,12 +298,13 @@ export function TombolMasukIksi({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-[150%] -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent motion-safe:animate-jt-kilap"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 translate-x-[-150%] -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent motion-safe:animate-jt-kilap"
       />
-      <span aria-hidden className="relative hidden size-10 shrink-0 place-items-center rounded-lg bg-brand-900 text-[#ffcd00] sm:grid">
-        <LayoutDashboard className="size-5" />
+      <span aria-hidden className="relative hidden size-10 shrink-0 place-items-center rounded-lg bg-brand-900 sm:grid">
+        {/* 26 px: lebar yang dipakai `npm run ikon:pu` untuk menghitung tebal garis 1,5 px. */}
+        <span className="size-6.5 bg-[#ffcd00]" style={TANDA_PU} />
       </span>
-      {/* min-h-10 = tinggi kotak ikon, jadi tombol sama tinggi di ponsel walau ikonnya disembunyikan. */}
+      {/* min-h-10 = tinggi kotak tanda PU, jadi tombol sama tinggi di ponsel walau kotaknya disembunyikan. */}
       <span className="relative flex min-h-10 items-center sm:flex-1">Buka Aplikasi Penilaian</span>
       <ChevronRight className="relative size-5 transition-transform group-hover:translate-x-1" aria-hidden />
     </Link>

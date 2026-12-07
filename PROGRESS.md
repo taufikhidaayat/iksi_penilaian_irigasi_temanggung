@@ -1200,8 +1200,22 @@ di rincian-iksi.tsx):
   judul bagian). Isinya keterangan kuning "Mulai Menilai di Sini" (ajakan;
   "Khusus UPT Regional dan Administrator" ditolak user: "gausah pakai kata
   khusus UPT dll"), judul putih "Aplikasi Penilaian IKSI", lalu tombol.
-- Tombol kuning PU bertulisan biru tua (kontras 7 : 1), kotak ikon dasbor
-  biru tua di kiri, chevron di kanan. Pita terang `jt-kilap` (globals.css)
+- Tombol kuning PU bertulisan biru tua (kontras 7 : 1), kotak biru tua
+  bertanda PU bergaris emas di kiri, chevron di kanan. Tandanya garis tepi
+  bidang BIRU "kaki tiga" logo PU (bidang di antara P, U, dan setengah
+  lingkaran kuning: satu kaki ke atas, dua ke kiri dan kanan bawah). Riwayat
+  ikonnya: ikon dasbor Lucide; tanda PU berisi kuning penuh (user: "ganti
+  logo PU ... ttp warnanya emas") dinilai "jelek"; garis tepi bentuk kuning
+  (P, U, setengah lingkaran) juga salah tangkap: yang dimaksud "tanpa kuning,
+  jadi hanya yg kayak kaki 3 itu aja, cuman kasih outline". Versi raster
+  dengan garis 1,75 px di sisi DALAM bentuk lalu dinilai "nabrak nabrak":
+  di kaki yang sempit garis kiri dan kanannya bertemu. Kini SVG vektor
+  `public/img/jagateman/ikon/tanda-pu-garis.svg` (`npm run ikon:pu`, 0,8 KB):
+  bidang biru = kebalikan bagian kuning logo-pupr.png tanpa bingkai (yang
+  tebalnya beda per sisi), tepinya ditelusuri marching squares (presisi di
+  bawah piksel, bantalan 1 px menutup ujung kaki), disederhanakan RDP, lalu
+  digambar dengan garis di TENGAH tepi, 1,5 px bila tampil 26 px
+  (`size-6.5`). Dipakai sebagai CSS mask, diwarnai `#ffcd00`. Pita terang `jt-kilap` (globals.css)
   menyapunya tiap 3,5 detik (sapuan 1,5 detik lalu jeda 2 detik; dulu jeda
   3,5 detik, user: jeda munculnya "kurang cepet dikit", bukan sapuannya)
   supaya mata tertuju ke sana; mati bila gerakan

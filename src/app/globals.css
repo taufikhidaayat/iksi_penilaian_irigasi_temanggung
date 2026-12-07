@@ -441,7 +441,7 @@ html.transisi-tema * {
    Dulu jedanya 3,5 detik (putaran 5 detik); user 2 Desember 2026: jeda
    munculnya "kurang cepet dikit", kecepatan sapuannya sudah pas. Memakai
    properti `translate` (sama dengan utilitas translate Tailwind v4), jadi
-   posisi diamnya di luar tombol (-translate-x-[150%]) tetap berlaku saat
+   posisi diamnya di luar tombol (translate-x-[-150%]) tetap berlaku saat
    animasi dimatikan. */
 @keyframes jt-kilap {
   0% {
