@@ -13,6 +13,7 @@ import type { JenisAset } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
 import { KartuIndikator } from "./kartu-indikator";
+import { LencanaNomor, type WarnaBagian, berisiDaunLangsung, warnaBagian } from "./warna-bagian";
 
 /** Indentasi kiri per kedalaman, dibatasi agar tidak terlalu menjorok di mobile. */
 const INDEN = ["", "", "sm:pl-3", "sm:pl-6", "sm:pl-9", "sm:pl-12"];
@@ -46,7 +47,15 @@ export function PohonIndikator(props: PohonIndikatorProps) {
   );
 }
 
-function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
+function Cabang({
+  kode,
+  garis,
+  ...p
+}: PohonIndikatorProps & {
+  kode: string;
+  /** Garis warna sub-bagian untuk kartu indikator, diwariskan dari judul induknya. */
+  garis?: string;
+}) {
   const node = NODE_BY_KODE.get(kode);
   if (!node) return null;
 
@@ -73,6 +82,10 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
         kedalaman={Math.min(node.level, INDEN.length - 1)}
         kelengkapanJenis={p.kelengkapanJenis}
         onBuka={p.onBukaPerBangunan}
+        // Sewarna dengan judulnya di tab Per Bangunan, bila kelompok ini
+        // langsung berisi kartu. Kelompok bersub-bagian (mis. Bendung)
+        // tetap polos; warnanya ada di sub-bagiannya.
+        warna={berisiDaunLangsung(kode) ? warnaBagian(kode) : undefined}
       />
     );
   }
@@ -87,6 +100,7 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
         terkunci={p.terkunci}
         onUbah={p.onUbah}
         onUbahKeterangan={p.onUbahKeterangan}
+        garis={garis}
       />
     );
   }
@@ -94,6 +108,8 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
   const anak = ANAK_BY_PARENT.get(kode) ?? [];
   const nilaiNode = p.nilaiNode.get(kode);
   const kedalaman = Math.min(node.level, INDEN.length - 1);
+  // Judul yang langsung membawahi kartu indikator diberi warna sub-bagian.
+  const warna = berisiDaunLangsung(kode) ? warnaBagian(kode) : undefined;
 
   return (
     <section className={cn(INDEN[kedalaman])}>
@@ -105,20 +121,25 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
             : "mb-2.5",
         )}
       >
-        <h3 className="flex items-baseline gap-2">
-          <span
-            className={cn(
-              "font-mono text-xs",
-              node.level <= 2 ? "text-brand-600" : "text-slate-400",
-            )}
-          >
-            {node.nomor}
-          </span>
+        <h3 className={cn("flex gap-2", warna ? "items-center" : "items-baseline")}>
+          {warna ? (
+            <LencanaNomor nomor={node.nomor} warna={warna} />
+          ) : (
+            <span
+              className={cn(
+                "font-mono text-xs",
+                node.level <= 2 ? "text-brand-600" : "text-slate-400",
+              )}
+            >
+              {node.nomor}
+            </span>
+          )}
           <span
             className={cn(
               node.level <= 2
                 ? "text-sm font-semibold text-slate-900"
                 : "text-[13px] font-medium text-slate-700",
+              warna && ["font-semibold", warna.judul],
             )}
           >
             {node.label}
@@ -135,7 +156,7 @@ function Cabang({ kode, ...p }: PohonIndikatorProps & { kode: string }) {
 
       <div className={cn(node.level <= 2 ? "space-y-4" : "space-y-3")}>
         {anak.map((k) => (
-          <Cabang key={k} kode={k} {...p} />
+          <Cabang key={k} kode={k} {...p} garis={warna?.garis} />
         ))}
       </div>
     </section>
@@ -158,6 +179,7 @@ function KartuPenunjukPerBangunan({
   kedalaman,
   kelengkapanJenis,
   onBuka,
+  warna,
 }: {
   kode: string;
   label: string;
@@ -168,6 +190,7 @@ function KartuPenunjukPerBangunan({
   kedalaman: number;
   kelengkapanJenis?: ReadonlyMap<JenisAset, [number, number]>;
   onBuka?: (jenis: JenisAset) => void;
+  warna?: WarnaBagian;
 }) {
   const jenisPengisi = JENIS_UNTUK_KELOMPOK.get(kode) ?? [];
 
@@ -188,9 +211,20 @@ function KartuPenunjukPerBangunan({
     <section className={cn(INDEN[kedalaman])}>
       <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 className="flex items-baseline gap-2">
-            <span className="font-mono text-xs text-slate-400">{nomor}</span>
-            <span className="text-[13px] font-medium text-slate-700">{label}</span>
+          <h3 className={cn("flex gap-2", warna ? "items-center" : "items-baseline")}>
+            {warna ? (
+              <LencanaNomor nomor={nomor} warna={warna} />
+            ) : (
+              <span className="font-mono text-xs text-slate-400">{nomor}</span>
+            )}
+            <span
+              className={cn(
+                "text-[13px] font-medium text-slate-700",
+                warna && ["font-semibold", warna.judul],
+              )}
+            >
+              {label}
+            </span>
           </h3>
           <p className="flex items-center gap-2 font-mono text-[11px] text-slate-400">
             <span>bobot {bobotLabel}</span>

@@ -8,10 +8,12 @@ import { KosongData, KotakCari, Lencana, Paginasi, Pilihan, Tombol } from "@/com
 import {
   JENIS_ASET,
   URUTAN_JENIS,
+  keteranganDesa,
   koordinatAset,
   namaDiBerbeda,
   pengenalAset,
   ruasAset,
+  tautanPeta,
   ukuranRingkas,
 } from "@/lib/aset";
 import type { BarisAset } from "@/lib/data/aset";
@@ -177,6 +179,7 @@ export function TabelAset({
                       ? formatPanjang(a.panjang)
                       : ukuranRingkas(a, a.jenis as JenisAset);
                   const titik = koordinatAset(a);
+                  const desa = keteranganDesa(a);
                   return (
                     <tr
                       key={a.id}
@@ -241,26 +244,35 @@ export function TabelAset({
                       </td>
   
                       <td className="px-4 py-2.5 text-xs text-slate-600">
-                        {a.desa || a.kecamatan ? (
+                        {desa.ada ? (
                           <>
                             {a.desa ?? "–"}
                             {a.kecamatan ? (
                               <span className="block text-slate-400">{a.kecamatan}</span>
                             ) : null}
                           </>
-                        ) : titik?.wajar ? (
-                          // Berkas GIS tidak memuat desa, tetapi titiknya ada.
-                          <a
-                            href={`https://www.google.com/maps/search/?api=1&query=${titik.lintang},${titik.bujur}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-brand-700 hover:underline"
-                          >
-                            Lihat di peta
-                            <ExternalLink className="h-3 w-3" aria-hidden />
-                          </a>
                         ) : (
-                          <span className="text-amber-700 italic">belum dicatat</span>
+                          // Desa tetap disebut dulu walau kosong. Titik petanya
+                          // hanya pelengkap di bawahnya, bukan pengganti desa.
+                          <>
+                            <span
+                              className={desa.peringatan ? "text-amber-700 italic" : "text-slate-400"}
+                              title={desa.penjelasan}
+                            >
+                              {desa.teks}
+                            </span>
+                            {titik?.wajar ? (
+                              <a
+                                href={tautanPeta(titik)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-0.5 flex w-fit items-center gap-1 text-[11px] text-brand-700 hover:underline"
+                              >
+                                Lihat di peta
+                                <ExternalLink className="h-3 w-3" aria-hidden />
+                              </a>
+                            ) : null}
+                          </>
                         )}
                         {ruasAset(a) ? (
                           <span className="mt-0.5 block text-[11px] text-slate-400">

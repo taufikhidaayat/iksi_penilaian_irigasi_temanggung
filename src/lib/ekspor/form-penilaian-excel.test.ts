@@ -6,8 +6,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import fixture from "@/lib/iksi/__fixtures__/master-excel.json";
 import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
-import { INDIKATOR_INPUT, hitungSkor, isRelevan } from "@/lib/iksi/scoring";
-import type { NilaiInput } from "@/lib/iksi/types";
+import { INDIKATOR_INPUT, hitungSkor, isRelevan, kategoriKondisi } from "@/lib/iksi/scoring";
+import type { KategoriKondisi, NilaiInput } from "@/lib/iksi/types";
 
 import {
   BERKAS_TEMPLAT,
@@ -80,6 +80,32 @@ function hasilRumus(sel: ExcelJS.Cell): number | null {
 function rumus(sel: ExcelJS.Cell): string | null {
   const v = sel.value;
   return v && typeof v === "object" && "formula" in v ? (v.formula ?? null) : null;
+}
+
+interface FormatBersyarat {
+  ref: string;
+  rules: { type: string; priority: number; formulae?: string[]; style?: Partial<ExcelJS.Style> }[];
+}
+
+/** Tipe ExcelJS belum memuat daftar format bersyarat yang terbaca dari berkas. */
+function formatBersyarat(ws: ExcelJS.Worksheet): FormatBersyarat[] {
+  return (ws as unknown as { conditionalFormattings: FormatBersyarat[] }).conditionalFormattings;
+}
+
+/**
+ * Menilai rumus sorotan kondisi untuk satu angka di sel kuning, seperti
+ * Excel: sel kosong dibaca 0 oleh perbandingan, tetapi bukan angka bagi
+ * ISNUMBER. Hanya mengenal bentuk yang dipakai ekspor; bentuk lain ditolak.
+ */
+function syaratTerpenuhi(rumusSorot: string, v: number | null): boolean {
+  const isi = /^AND\((.*)\)$/.exec(rumusSorot)?.[1] ?? rumusSorot;
+  return isi.split(",").every((s) => {
+    if (/^ISNUMBER\(\$I\d+\)$/.test(s)) return v !== null;
+    const m = /^\$I\d+(>=|<)(\d+)$/.exec(s);
+    if (!m) throw new Error(`Syarat tidak dikenal: ${s}`);
+    const angka = v ?? 0;
+    return m[1] === ">=" ? angka >= Number(m[2]) : angka < Number(m[2]);
+  });
 }
 
 beforeAll(async () => {
@@ -269,6 +295,111 @@ describe("paritas dengan perhitungan Excel", () => {
     }
     expect(dibandingkan).toBeGreaterThanOrEqual(269);
     expect(hasilRumus(ws.getCell("H9"))).toBeCloseTo(fixture.totalExcel, 9);
+  });
+});
+
+describe("sorotan kolom kondisi", () => {
+  const URUTAN: KategoriKondisi[] = ["JELEK", "SEDANG", "BAIK", "BAIK_SEKALI"];
+  const HURUF = ["I", "J", "K", "L"];
+  let ws: ExcelJS.Worksheet;
+  let cf: FormatBersyarat[];
+  let sheetXml: string;
+  let barisDeskriptor: number[];
+
+  beforeAll(async () => {
+    const buf = await bangunFormPenilaianExcel(
+      isiContoh({ nilai: { "I.1.1-1.a.i": 85, "I.1.1-1.a.ii": 79.5, "VI.7.i": 95 } }),
+      { templat: TEMPLAT, diekspor: DIEKSPOR },
+    );
+    ws = (await bukaBuku(buf)).getWorksheet("Form Penilaian")!;
+    cf = formatBersyarat(ws);
+    const zip = await JSZip.loadAsync(Buffer.from(buf as ArrayBuffer));
+    // Nama berkasnya mengikuti nomor sheet di templat; hanya satu sheet yang tersisa.
+    const [berkasSheet] = zip.file(/^xl\/worksheets\/sheet\d+\.xml$/);
+    sheetXml = await berkasSheet.async("string");
+    barisDeskriptor = INDIKATOR_INPUT.map((n) => peta.baris.get(n.kode)!).sort((a, b) => a - b);
+  });
+
+  it("templat aslinya belum punya format bersyarat", () => {
+    expect(formatBersyarat(asli)).toEqual([]);
+  });
+
+  it("satu aturan per kolom kondisi untuk deskriptor seluruh indikator, plus satu peredup", () => {
+    expect(cf.map((c) => c.ref)).toEqual([
+      ...HURUF.map((h) => barisDeskriptor.map((r) => `${h}${r}`).join(" ")),
+      barisDeskriptor.map((r) => `I${r}:L${r}`).join(" "),
+    ]);
+    expect(cf.every((c) => c.rules.length === 1 && c.rules[0].type === "expression")).toBe(true);
+  });
+
+  it("rumusnya menunjuk sel kuning di bawah deskriptor teratas, relatif per baris", () => {
+    const kuning = `$I${barisDeskriptor[0] + 1}`;
+    for (const c of cf) expect(c.rules[0].formulae![0], c.ref.slice(0, 3)).toContain(`ISNUMBER(${kuning})`);
+
+    const bagianCf = sheetXml.match(/<conditionalFormatting[\s\S]*?<\/conditionalFormatting>/g) ?? [];
+    expect(bagianCf).toHaveLength(5);
+    expect(bagianCf[0]).toContain(`<conditionalFormatting sqref="I${barisDeskriptor[0]} I${barisDeskriptor[1]} `);
+    expect(bagianCf[0]).toContain(`<formula>AND(ISNUMBER(${kuning}),${kuning}&lt;60)</formula>`);
+    // Kolomnya mutlak (tiap kolom kondisi membaca sel kuning di kolom I), barisnya tidak.
+    expect(bagianCf.join("")).not.toMatch(/\$I\$\d+/);
+  });
+
+  it("batas tiap kondisi sama dengan mesin skoring, sel kosong tidak disorot", () => {
+    const rumusKategori = cf.slice(0, 4).map((c) => c.rules[0].formulae![0]);
+    for (const v of [0, 30, 59, 59.99, 60, 70.417, 79.5, 79.99, 80, 85, 89.99, 90, 95, 100]) {
+      const kena = URUTAN.filter((_, i) => syaratTerpenuhi(rumusKategori[i], v));
+      expect(kena, String(v)).toEqual([kategoriKondisi(v)]);
+    }
+    for (const r of rumusKategori) expect(syaratTerpenuhi(r, null), r).toBe(false);
+    expect(syaratTerpenuhi(cf[4].rules[0].formulae![0], null)).toBe(false);
+    expect(syaratTerpenuhi(cf[4].rules[0].formulae![0], 0)).toBe(true);
+  });
+
+  it("yang terpilih berlatar, bertulisan, dan berbingkai warna kondisinya", () => {
+    const latar = cf.slice(0, 4).map((c) => {
+      const isi = c.rules[0].style!.fill as ExcelJS.FillPattern;
+      expect(isi.pattern).toBe("solid");
+      // Excel membaca bgColor, aplikasi lain fgColor: keduanya harus sama.
+      expect(isi.bgColor?.argb).toBe(isi.fgColor?.argb);
+      expect(c.rules[0].style!.font?.color?.argb).toBeTruthy();
+      for (const sisi of ["top", "left", "bottom", "right"] as const) {
+        expect(c.rules[0].style!.border?.[sisi]?.style, sisi).toBe("thin");
+      }
+      return isi.bgColor?.argb;
+    });
+    expect(new Set(latar).size).toBe(4);
+  });
+
+  it("tiga deskriptor lain cukup diredupkan, kalah prioritas dari warna kondisinya", () => {
+    const redup = cf[4].rules[0];
+    // ExcelJS membaca bagian yang tidak ada sebagai null.
+    expect(redup.style?.fill).toBeFalsy();
+    expect(redup.style?.border).toBeFalsy();
+    expect(redup.style?.font?.color?.argb).toBeTruthy();
+    for (const c of cf.slice(0, 4)) expect(c.rules[0].priority).toBeLessThan(redup.priority);
+  });
+
+  it("gaya tetap sel deskriptor tidak diubah, jadi tidak ada warna yang tertinggal bila angkanya diganti di Excel", () => {
+    for (const r of barisDeskriptor) {
+      for (let c = 9; c <= 12; c++) {
+        const baru = ws.getCell(r, c);
+        const lama = asli.getCell(r, c);
+        expect({ fill: baru.fill, font: baru.font, border: baru.border }, baru.address).toEqual({
+          fill: lama.fill,
+          font: lama.font,
+          border: lama.border,
+        });
+      }
+    }
+  });
+
+  it("menolak templat yang rentang kondisinya diubah", async () => {
+    const wb = await bukaBuku(TEMPLAT);
+    wb.getWorksheet("Form Penilaian")!.getCell("K7").value = "Kondisi Baik\n (75 - 89)%";
+    const ubahan = Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+    await expect(
+      bangunFormPenilaianExcel(isiContoh(), { templat: ubahan, diekspor: DIEKSPOR }),
+    ).rejects.toThrow(/K7.*Kondisi Baik \(80 - 89\)%/);
   });
 });
 

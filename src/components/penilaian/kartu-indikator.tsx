@@ -53,6 +53,11 @@ export interface KartuIndikatorProps {
    */
   onUbah: (kode: string, nilai: number | null) => void;
   onUbahKeterangan: (kode: string, teks: string) => void;
+  /**
+   * Warna garis tepi kiri sewarna sub-bagiannya, mis. `border-l-indigo-400`
+   * (lihat warna-bagian.tsx). Tanpa ini kartu bertepi polos.
+   */
+  garis?: string;
 }
 
 export const KartuIndikator = memo(function KartuIndikator({
@@ -63,6 +68,7 @@ export const KartuIndikator = memo(function KartuIndikator({
   terkunci,
   onUbah,
   onUbahKeterangan,
+  garis,
 }: KartuIndikatorProps) {
   const idSlider = useId();
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(keterangan));
@@ -74,6 +80,7 @@ export const KartuIndikator = memo(function KartuIndikator({
       className={cn(
         "rounded-xl border bg-white p-4 transition-colors",
         nilai === null ? "border-slate-200" : "border-slate-300",
+        garis && ["border-l-4", garis],
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
@@ -155,14 +162,21 @@ export const KartuIndikator = memo(function KartuIndikator({
         <label htmlFor={idSlider} className="text-xs text-slate-500">
           Nilai
         </label>
+        {/* Tetap bisa digeser walau belum diisi (user, 8 Desember 2026):
+            tarik dari ujung kiri atau klik di mana saja pada jalurnya untuk
+            langsung memberi nilai, tanpa memilih kategori atau mengetik dulu.
+            Selama belum diisi tombolnya abu-abu di ujung kiri, kotak angkanya
+            tetap "–", dan sekadar mengeklik tombol tanpa menggeser tidak
+            mengisi apa-apa. */}
         <input
           id={idSlider}
           type="range"
           min={0}
           max={100}
           step={1}
-          disabled={terkunci || nilai === null}
+          disabled={terkunci}
           value={nilai ?? 0}
+          aria-valuetext={nilai === null ? "Belum diisi" : `${nilai}%`}
           onChange={(e) => onUbah(node.kode, Number(e.target.value))}
           className="slider-nilai min-w-35 flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           style={

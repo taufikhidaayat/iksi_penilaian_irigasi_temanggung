@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 
 import {
   AlertTriangle,
@@ -26,8 +26,9 @@ import {
 } from "@/components/ui";
 import {
   JENIS_ASET,
+  cocokCariAset,
   urutanJenis,
-  letakAset,
+  keteranganDesa,
   namaDiBerbeda,
   penandaKembar,
   pengenalAset,
@@ -38,12 +39,17 @@ import {
 } from "@/lib/aset";
 import { dinilaiPerUnit, kelompokUntukAset } from "@/lib/iksi/per-bangunan";
 import { bobotEfektif } from "@/lib/iksi/scoring";
-import type { KantongLumpur } from "@/lib/iksi/types";
+import type { IndikatorNode, KantongLumpur } from "@/lib/iksi/types";
 import type { JenisAset } from "@/lib/supabase/types";
 import { cn, formatPanjang } from "@/lib/utils";
 
+import { DialogSalinNilai } from "./dialog-salin-nilai";
 import { KartuIndikator } from "./kartu-indikator";
+import { kunciSel, type PetaNilaiAset } from "./nilai-aset";
+import { LencanaNomor, type WarnaBagian, warnaBagian } from "./warna-bagian";
 import type { KelompokAset } from "./panel-aset-di";
+
+export { kunciSel, type PetaNilaiAset, type SelNilaiAset } from "./nilai-aset";
 
 /** Bangunan per halaman daftar. Satu D.I. punya sampai 987 ruas saluran. */
 const PER_HALAMAN = 40;
@@ -53,18 +59,6 @@ const PER_HALAMAN = 40;
  * di luar komponen supaya identitasnya tetap dan tidak memecah `memo` kartu.
  */
 const TANPA_CATATAN = () => {};
-
-/** Kunci sel nilai: satu indikator pada satu bangunan. */
-export function kunciSel(asetId: number, kode: string): string {
-  return `${asetId}:${kode}`;
-}
-
-export interface SelNilaiAset {
-  nilai: number;
-  massal: boolean;
-}
-
-export type PetaNilaiAset = Record<string, SelNilaiAset>;
 
 /**
  * Penyaring status pengisian.
@@ -98,8 +92,8 @@ export interface PanelPerBangunanProps {
   jenis: JenisAset | null;
   onGantiJenis: (jenis: JenisAset) => void;
   onUbah: (asetId: number, kode: string, nilai: number | null) => void;
-  /** Menyalin seluruh nilai satu bangunan ke semua bangunan sejenis. */
-  onSalinKeSemua: (jenis: JenisAset, dariAsetId: number) => void;
+  /** Menyalin seluruh nilai satu bangunan ke bangunan sejenis yang dipilih penilai. */
+  onSalin: (jenis: JenisAset, dariAsetId: number, keAsetId: number[]) => void;
 }
 
 export function PanelPerBangunan({
@@ -111,7 +105,7 @@ export function PanelPerBangunan({
   jenis: jenisDiminta,
   onGantiJenis,
   onUbah,
-  onSalinKeSemua,
+  onSalin,
 }: PanelPerBangunanProps) {
   // Hanya jenis yang memang punya indikator per unit, terurut seperti di
   // halaman Aset supaya penilai tidak perlu belajar urutan baru.
@@ -126,6 +120,12 @@ export function PanelPerBangunan({
   const jenis = jenisDiminta ?? kelompokDinilai[0]?.jenis ?? null;
 
   const [dipilih, setDipilih] = useState<number | null>(null);
+
+  /**
+   * Bangunan yang dialog salin nilainya sedang terbuka. Disimpan sebagai id,
+   * bukan saklar, supaya dialog tidak pernah muncul untuk bangunan lain.
+   */
+  const [salinDari, setSalinDari] = useState<number | null>(null);
 
   /**
    * Awal kartu isian, untuk digulir otomatis saat bangunan dipilih.
@@ -178,14 +178,15 @@ export function PanelPerBangunan({
     [jenis, kantongLumpur],
   );
 
-  const perluPerBangunan = useMemo(
-    () => indikatorJenis.reduce((a, k) => a + k.daun.length, 0),
+  const kodeIndikatorJenis = useMemo(
+    () => indikatorJenis.flatMap((k) => k.daun.map((d) => d.kode)),
     [indikatorJenis],
   );
+  const perluPerBangunan = kodeIndikatorJenis.length;
 
   /**
    * Salinan nilai yang boleh tertinggal sebentar, khusus untuk hitungan yang
-   * menyisir SELURUH bangunan (kelengkapan, sasaran salin). Pada D.I. dengan
+   * menyisir SELURUH bangunan (kelengkapan dan penyaringnya). Pada D.I. dengan
    * 987 ruas, menghitung ulang itu di setiap langkah slider membuat geserannya
    * tersendat. Dengan ini React menggambar kartu yang digeser lebih dulu, lalu
    * memperbarui angka-angka daftar begitu ada jeda. Kartu isiannya sendiri
@@ -245,20 +246,7 @@ export function PanelPerBangunan({
         if (status === "sebagian" && (selesai || n === 0)) return false;
         if (status === "belum" && n > 0) return false;
       }
-      if (!q) return true;
-      // Pencarian menjangkau seluruh keping identitas, termasuk Nama Bang dari
-      // berkas GIS dan nomor aset asli: petugas yang memegang berkas Excel
-      // atau buku cetak mencari lewat kode itu, bukan nama.
-      return [
-        a.nama_bang,
-        a.nomenklatur,
-        a.nama,
-        a.kode,
-        a.desa,
-        a.kecamatan,
-        a.bangunan_hulu,
-        a.bangunan_hilir,
-      ].some((nilai) => nilai?.toLowerCase().includes(q));
+      return !q || cocokCariAset(a, q);
     });
   }, [daftarJenis, cari, status, kelengkapan, perluPerBangunan]);
 
@@ -269,10 +257,18 @@ export function PanelPerBangunan({
     halamanAman * PER_HALAMAN + PER_HALAMAN,
   );
 
-  const asetDipilih = daftarJenis.find((a) => a.id === dipilih) ?? null;
+  // Lewat useMemo supaya React Compiler menganggapnya tidak berubah lagi.
+  // Tanpa itu, fungsi bantu yang menerimanya di bawah (sebutanAset dan
+  // kawan-kawan) dikira bisa mengubahnya, dan memo `ubahSelDipilih` yang
+  // bergantung padanya dilewati compiler.
+  const asetDipilih = useMemo(
+    () => daftarJenis.find((a) => a.id === dipilih) ?? null,
+    [daftarJenis, dipilih],
+  );
   const indeksDipilih = tersaring.findIndex((a) => a.id === dipilih);
   const kembarDipilih = asetDipilih ? kembar.get(asetDipilih.id) : undefined;
   const terisiDipilih = asetDipilih ? terisiUntuk(asetDipilih.id) : 0;
+  const desaDipilih = asetDipilih ? keteranganDesa(asetDipilih) : null;
   const idDipilih = asetDipilih?.id ?? null;
 
   /** Satu fungsi untuk seluruh kartu bangunan terpilih, supaya `memo` kartunya bekerja. */
@@ -282,6 +278,22 @@ export function PanelPerBangunan({
     },
     [idDipilih, onUbah],
   );
+
+  /**
+   * Tinggi kepala kartu bangunan yang menempel, dibagikan lewat CSS variable
+   * `--kepala-bangunan`. Judul sub-bagian menempel tepat di bawahnya, jadi
+   * harus tahu di mana kepala itu berakhir. Tingginya tidak tetap: judul dan
+   * tombol pindah membungkus ke baris baru di layar sempit.
+   */
+  const [tinggiKepala, setTinggiKepala] = useState(0);
+  const ukurKepala = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ukur = () => setTinggiKepala(el.offsetHeight);
+    ukur();
+    const pengamat = new ResizeObserver(ukur);
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+  }, []);
 
   function pindah(arah: -1 | 1) {
     const i = indeksDipilih + arah;
@@ -294,31 +306,8 @@ export function PanelPerBangunan({
   const adaSebelum = indeksDipilih > 0;
   const adaSesudah = indeksDipilih >= 0 && indeksDipilih < tersaring.length - 1;
 
-  /**
-   * Berapa bangunan yang benar-benar akan berubah kalau nilai disalin.
-   *
-   * Bukan sekadar "semua bangunan lain": pengisian massal tidak menimpa
-   * bangunan yang sudah diperiksa satu per satu. Menyebut angka yang terlalu
-   * besar membuat tombolnya terasa lebih berbahaya daripada kenyataannya, dan
-   * penilai jadi ragu memakai jalan pintas yang justru dirancang untuknya.
-   */
-  const sasaranSalin = useMemo(() => {
-    if (!asetDipilih) return 0;
-    const kode = indikatorJenis.flatMap((k) => k.daun.map((d) => d.kode));
-    const terisiSumber = kode.filter((k) => nilaiAsetTunda[kunciSel(asetDipilih.id, k)]);
-    if (terisiSumber.length === 0) return 0;
-
-    let n = 0;
-    for (const a of daftarJenis) {
-      if (a.id === asetDipilih.id) continue;
-      const berubah = terisiSumber.some((k) => {
-        const sel = nilaiAsetTunda[kunciSel(a.id, k)];
-        return !sel || sel.massal;
-      });
-      if (berubah) n += 1;
-    }
-    return n;
-  }, [asetDipilih, daftarJenis, indikatorJenis, nilaiAsetTunda]);
+  /** Ada bangunan sejenis lain yang bisa menerima salinan nilai. */
+  const adaTujuanSalin = daftarJenis.length > 1;
 
   /** Tombol pindah bangunan, dipakai di kepala dan di kaki kartu isian. */
   const tombolPindah = (
@@ -509,7 +498,7 @@ export function PanelPerBangunan({
                 const tuntas = perluPerBangunan > 0 && n >= perluPerBangunan;
                 const aktif = a.id === dipilih;
                 const ruas = ruasAset(a);
-                const letak = letakAset(a);
+                const desa = keteranganDesa(a);
                 const pengenal = pengenalAset(a);
                 const ukuran = jenis ? ukuranRingkas(a, jenis) : null;
                 const tandaKembar = kembar.get(a.id);
@@ -553,14 +542,25 @@ export function PanelPerBangunan({
                         </span>
                       </span>
 
-                      {/* Baris 2: letak dan ruas. Dibungkus supaya di layar
+                      {/* Baris 2: desa dan ruas. Dibungkus supaya di layar
                           sempit turun ke bawah, bukan mendorong lencana status
-                          keluar tepi layar seperti sebelumnya. */}
+                          keluar tepi layar seperti sebelumnya. Desa yang kosong
+                          pada bangunan dari berkas GIS ditulis redup, sama
+                          seperti nomor asetnya: berkasnya memang tidak membawa
+                          desa, bukan kekurangan yang perlu dikejar penilai.
+                          Koordinat tidak ditaruh di sini; ia pelengkap dan
+                          tampil di rincian bangunan terpilih. */}
                       <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
                         <span className="flex min-w-0 items-center gap-1">
                           <MapPin className="h-3 w-3 shrink-0 text-slate-400" aria-hidden />
-                          <span className={cn("truncate", !letak && "text-amber-700 italic")}>
-                            {letak ?? "letak belum dicatat"}
+                          <span
+                            className={cn(
+                              "truncate",
+                              !desa.ada && (desa.peringatan ? "text-amber-700 italic" : "text-slate-400"),
+                            )}
+                            title={desa.penjelasan}
+                          >
+                            {desa.teks}
                           </span>
                         </span>
                         {ruas ? <span className="min-w-0 truncate">{ruas}</span> : null}
@@ -676,13 +676,14 @@ export function PanelPerBangunan({
       />
 
       {asetDipilih && jenis ? (
-        <Kartu>
+        <Kartu style={{ "--kepala-bangunan": `${tinggiKepala}px` } as CSSProperties}>
           {/* Kepala kartu menempel saat digulir. Satu bendung berisi 33 kartu
               indikator dan panjangnya ribuan piksel; tanpa ini penilai
               kehilangan jejak bangunan mana yang sedang ia isi, dan harus
               menggulir balik ke puncak hanya untuk pindah ke bangunan
               berikutnya. */}
           <KartuKepala
+            ref={ukurKepala}
             className="sticky z-10 rounded-t-xl bg-white/95 backdrop-blur"
             style={{ top: "var(--bilah-tab, 3.5rem)" }}
           >
@@ -690,7 +691,7 @@ export function PanelPerBangunan({
               <div className="min-w-0">
                 <KartuJudul className="truncate">{sebutanAset(asetDipilih)}</KartuJudul>
                 <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {letakAset(asetDipilih) ?? "letak belum dicatat"}
+                  {desaDipilih ? <span title={desaDipilih.penjelasan}>{desaDipilih.teks}</span> : null}
                   {indeksDipilih >= 0
                     ? ` · bangunan ${indeksDipilih + 1} dari ${tersaring.length}`
                     : ""}
@@ -791,75 +792,117 @@ export function PanelPerBangunan({
             </dl>
 
             {indikatorJenis.map((kel) => {
-              const terisiKel = kel.daun.filter(
-                (n) => nilaiAset[kunciSel(asetDipilih.id, n.kode)],
-              ).length;
+              const terisiDari = (daun: readonly IndikatorNode[]) =>
+                daun.filter((n) => nilaiAset[kunciSel(asetDipilih.id, n.kode)]).length;
+              const adaSubBagian = kel.bagian.some((b) => b.induk);
+              // Warna milik judul yang langsung membawahi kartu: sub-bagian,
+              // atau kelompoknya sendiri bila tidak bersub-bagian.
+              const warnaKel = adaSubBagian ? undefined : warnaBagian(kel.kode);
+              const kartu = (daun: readonly IndikatorNode[], warna?: WarnaBagian) => (
+                <div className="space-y-3">
+                  {daun.map((node) => {
+                    const sel = nilaiAset[kunciSel(asetDipilih.id, node.kode)];
+                    return (
+                      <KartuIndikator
+                        key={node.kode}
+                        node={node}
+                        bobot={bobotEfektif(node, kantongLumpur)}
+                        nilai={sel?.nilai ?? null}
+                        keterangan=""
+                        terkunci={terkunci}
+                        onUbah={ubahSelDipilih}
+                        onUbahKeterangan={TANPA_CATATAN}
+                        garis={warna?.garis}
+                      />
+                    );
+                  })}
+                </div>
+              );
 
               return (
                 <section key={kel.kode}>
                   {/* Kemajuan per kelompok. Pada bendung ada empat kelompok
                       berturut-turut; tanpa hitungan ini penilai tidak tahu
-                      kelompok mana yang masih bolong tanpa menyisirnya lagi. */}
-                  <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-slate-200 pb-2">
-                    <h3 className="text-sm font-semibold text-slate-900">{kel.label}</h3>
-                    <span
-                      className={cn(
-                        "font-mono text-[11px] tabular-nums",
-                        terisiKel === kel.daun.length ? "text-emerald-600" : "text-slate-400",
-                      )}
-                    >
-                      {terisiKel}/{kel.daun.length} terisi
-                    </span>
-                  </header>
-                  <div className="space-y-3">
-                    {kel.daun.map((node) => {
-                      const sel = nilaiAset[kunciSel(asetDipilih.id, node.kode)];
-                      return (
-                        <KartuIndikator
-                          key={node.kode}
-                          node={node}
-                          bobot={bobotEfektif(node, kantongLumpur)}
-                          nilai={sel?.nilai ?? null}
-                          keterangan=""
-                          terkunci={terkunci}
-                          onUbah={ubahSelDipilih}
-                          onUbahKeterangan={TANPA_CATATAN}
-                        />
-                      );
-                    })}
-                  </div>
+                      kelompok mana yang masih bolong tanpa menyisirnya lagi.
+                      Yang menempel saat digulir hanya judul tepat di atas
+                      kartu: judul kelompok bila daunnya langsung di bawahnya,
+                      judul sub-bagian bila kelompoknya bersub-bagian. */}
+                  <JudulBagian
+                    utama
+                    nomor={kel.nomor}
+                    label={kel.label}
+                    terisi={terisiDari(kel.daun)}
+                    total={kel.daun.length}
+                    menempel={!adaSubBagian}
+                    warna={warnaKel}
+                  />
+                  {adaSubBagian ? (
+                    <div className="space-y-5">
+                      {kel.bagian.map((b) => {
+                        const warna = b.induk ? warnaBagian(b.induk.kode) : undefined;
+                        return (
+                          <section key={b.induk?.kode ?? kel.kode}>
+                            {b.induk ? (
+                              <JudulBagian
+                                nomor={b.induk.nomor}
+                                label={b.induk.label}
+                                terisi={terisiDari(b.daun)}
+                                total={b.daun.length}
+                                menempel
+                                warna={warna}
+                              />
+                            ) : null}
+                            {kartu(b.daun, warna)}
+                          </section>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    kartu(kel.daun, warnaKel)
+                  )}
                 </section>
               );
             })}
 
             {/* Pengisian massal. Tanpa ini, D.I. dengan 987 ruas saluran tidak
-                akan pernah selesai diisi dan datanya akan diisi asal. */}
+                akan pernah selesai diisi dan datanya akan diisi asal.
+                Tombolnya membuka dialog pemilih tujuan, tidak langsung
+                menyalin: penilai sendiri yang memilih bangunan mana yang
+                kondisinya sama. */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 px-3.5 py-3">
               <p className="min-w-0 text-xs leading-relaxed text-slate-600">
                 Bangunan lain sejenis kondisinya sama?{" "}
                 <span className="text-slate-500">
-                  {terisiDipilih === 0
-                    ? "Isi dulu bangunan ini, lalu nilainya bisa disalin sekaligus."
-                    : sasaranSalin === 0
-                      ? "Semua bangunan sejenis sudah Anda periksa sendiri, jadi tidak ada yang perlu disalin."
-                      : `Nilai bangunan ini disalin ke ${sasaranSalin} bangunan lain yang belum diperiksa satu per satu, dan ditandai sebagai pengisian massal. Yang sudah Anda periksa sendiri tidak ikut tertimpa.`}
+                  {!adaTujuanSalin
+                    ? `Tidak ada ${JENIS_ASET[jenis].singkat.toLowerCase()} lain di D.I. ini.`
+                    : terisiDipilih === 0
+                      ? "Isi dulu bangunan ini, lalu nilainya bisa disalin ke bangunan lain yang Anda pilih."
+                      : "Salin nilainya ke bangunan lain. Anda sendiri yang memilih bangunan mana saja tujuannya."}
                 </span>
               </p>
               <Tombol
                 varian="garis"
                 ukuran="sm"
-                disabled={terkunci || terisiDipilih === 0 || sasaranSalin === 0}
-                onClick={() => onSalinKeSemua(jenis, asetDipilih.id)}
+                disabled={terkunci || terisiDipilih === 0 || !adaTujuanSalin}
+                onClick={() => setSalinDari(asetDipilih.id)}
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden />
-                {/* Angkanya baru disebut kalau memang ada yang akan berubah.
-                    "Salin ke 0 saluran lain" membuat tombol mati terbaca
-                    seperti tombol rusak. */}
-                {sasaranSalin > 0
-                  ? `Salin ke ${sasaranSalin} ${JENIS_ASET[jenis].singkat.toLowerCase()} lain`
-                  : `Salin ke ${JENIS_ASET[jenis].singkat.toLowerCase()} lain`}
+                Salin ke {JENIS_ASET[jenis].singkat.toLowerCase()} lain
               </Tombol>
             </div>
+
+            {salinDari === asetDipilih.id ? (
+              <DialogSalinNilai
+                jenis={jenis}
+                sumber={asetDipilih}
+                daftar={daftarJenis}
+                kodeIndikator={kodeIndikatorJenis}
+                nilaiAset={nilaiAset}
+                kembar={kembar}
+                onSalin={(ke) => onSalin(jenis, asetDipilih.id, ke)}
+                onTutup={() => setSalinDari(null)}
+              />
+            ) : null}
 
             {/* Pindah bangunan diulang di kaki kartu: kartu indikator terakhir
                 jaraknya ribuan piksel dari kepala, dan memaksa penilai
@@ -881,5 +924,89 @@ export function PanelPerBangunan({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Judul kelompok atau sub-bagian indikator, bernomor seperti baris judul di
+ * Excel Form Penilaian ("1.1 Bendung", lalu "a Mercu", "b Sayap").
+ *
+ * Nomor indikator mulai lagi dari i di tiap sub-bagian, dan beberapa
+ * indikator bernama sama di sub-bagian berbeda ("Lapisan permukaan
+ * mengelupas" ada di Mercu, Sayap, dan Lantai Bendung). Tanpa judul ini
+ * penilai tidak tahu bagian bangunan mana yang sedang ia nilai (user,
+ * 8 Desember 2026). Judul yang `menempel` ikut turun di bawah kepala kartu
+ * bangunan selama kartu-kartunya digulir, karena satu sub-bagian bisa lebih
+ * tinggi dari layar.
+ *
+ * Judul yang langsung membawahi kartu diberi `warna`: nomornya jadi lencana
+ * berwarna dan kartu-kartunya bergaris sewarna (lihat warna-bagian.tsx).
+ */
+function JudulBagian({
+  nomor,
+  label,
+  terisi,
+  total,
+  utama = false,
+  menempel = false,
+  warna,
+}: {
+  nomor: string;
+  label: string;
+  terisi: number;
+  total: number;
+  /** Judul kelompok (lebih tebal); tanpa ini, judul sub-bagian. */
+  utama?: boolean;
+  menempel?: boolean;
+  warna?: WarnaBagian;
+}) {
+  const Judul = utama ? "h3" : "h4";
+  return (
+    <header
+      className={cn(
+        // Selebar kartu, supaya saat menempel latarnya menutup kartu
+        // indikator yang lewat di bawahnya sampai ke tepi.
+        "-mx-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b px-5",
+        utama ? "mb-3 border-slate-200 py-2" : "mb-2.5 border-slate-100 py-1.5",
+        menempel && "sticky z-[5] bg-white/95 backdrop-blur dark:bg-slate-900/95",
+      )}
+      style={
+        menempel
+          ? { top: "calc(var(--bilah-tab, 3.5rem) + var(--kepala-bangunan, 0px))" }
+          : undefined
+      }
+    >
+      <Judul className={cn("flex min-w-0 gap-2", warna ? "items-center" : "items-baseline")}>
+        {warna ? (
+          <LencanaNomor nomor={nomor} warna={warna} />
+        ) : (
+          <span
+            className={cn(
+              "shrink-0 font-mono text-xs",
+              utama ? "text-brand-600" : "text-slate-400",
+            )}
+          >
+            {nomor}
+          </span>
+        )}
+        <span
+          className={cn(
+            utama ? "text-sm font-semibold text-slate-900" : "text-[13px] font-medium text-slate-700",
+            warna && ["font-semibold", warna.judul],
+          )}
+        >
+          {label}
+        </span>
+      </Judul>
+      <span
+        className={cn(
+          "shrink-0 font-mono text-[11px] tabular-nums",
+          terisi === total ? "text-emerald-600" : "text-slate-400",
+        )}
+      >
+        {terisi}/{total}
+        {utama ? " terisi" : ""}
+      </span>
+    </header>
   );
 }

@@ -94,15 +94,17 @@ export function SorotanIksi() {
               alt=""
               className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.25)]"
             />
-            {/* Layar lebar: menumpang di pojok kanan bawah ilustrasi, di bawah
-                papan IKSI, dan melayang pelan (mati bila gerakan dikurangi).
-                Diperkecil lewat scale (tidak mengubah tata letak): 0,5 pada
-                1024 sampai 1279 px, 0,62 mulai xl. Lebih besar dari itu kartu
-                menutupi kaki tokoh perempuan; di kiri bawah (letak lama) ia
-                menutupi tokoh laki-laki. Ponsel dan tablet: di bawah
-                ilustrasi, hanya menumpang di tepi bawah gumpalan krem, di
-                bawah sepatu tokoh. Diperiksa 390, 1100, dan 1440 px. */}
-            <DasborMini className="relative z-10 mx-auto -mt-4 lg:absolute lg:-right-7 lg:-bottom-3 lg:mx-0 lg:mt-0 lg:origin-bottom-right lg:scale-50 lg:motion-safe:animate-jt-melayang xl:-bottom-4 xl:scale-[0.62]" />
+            {/* Menumpang di pojok kanan bawah ilustrasi, di bawah papan IKSI,
+                dan melayang pelan (mati bila gerakan dikurangi). Diperkecil
+                lewat scale (tidak mengubah tata letak) dari lebar tetap 18rem:
+                0,42 di ponsel, 0,5 mulai sm, 0,62 mulai xl. Di layar lebar,
+                lebih besar dari itu kartu menutupi kaki tokoh perempuan; di
+                kiri bawah (letak lama) ia menutupi tokoh laki-laki.
+                Ponsel dan tablet juga ikut menumpang (user, 8 Desember 2026:
+                "kecil aja di mobile ... di kaki kanan itu tumpuk aja gapapa,
+                ga harus keliatan semua orangnya"). Dulu kartunya selebar
+                kolom di bawah ilustrasi dan memanjangkan sorotan. */}
+            <DasborMini className="absolute -right-3 -bottom-3 z-10 w-72 origin-bottom-right scale-[0.42] motion-safe:animate-jt-melayang sm:scale-50 lg:-right-7 xl:-bottom-4 xl:scale-[0.62]" />
           </div>
         </div>
       </div>

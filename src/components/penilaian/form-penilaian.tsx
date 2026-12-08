@@ -21,7 +21,6 @@ import {
   Copy,
   Loader2,
   PanelRightClose,
-  PanelRightOpen,
   RefreshCw,
   RotateCcw,
   Save,
@@ -58,9 +57,11 @@ import type { DaerahIrigasi, JenisAset, Penilaian } from "@/lib/supabase/types";
 import { INFO_STATUS, nadaKategori } from "@/lib/tampilan";
 import { cn, formatAngka } from "@/lib/utils";
 
+import { KepalaDi } from "./kepala-di";
 import { PanelAsetDi, type KelompokAset } from "./panel-aset-di";
 import { PanelPerBangunan, kunciSel, type PetaNilaiAset } from "./panel-per-bangunan";
 import { PohonIndikator } from "./pohon-indikator";
+import { RelNilai } from "./rel-nilai";
 
 type Simpanan = { ok: boolean; pesan?: string };
 
@@ -237,7 +238,11 @@ export function FormPenilaian(props: FormPenilaianProps) {
   const [menyalin, setMenyalin] = useState(false);
   const [pesan, setPesan] = useState<{ jenis: "ok" | "galat"; teks: string } | null>(null);
   const [kotor, setKotor] = useState(false);
-  const [panelNilai, setPanelNilai] = useState(true);
+  // Panel Nilai IKSI tersembunyi sejak halaman dibuka supaya kolom isian lebih
+  // lega. Relnya bersinar sekali saat halaman dibuka dan tiap kali tersimpan.
+  const [panelNilai, setPanelNilai] = useState(false);
+  /** Bertambah tiap penyimpanan berhasil; memicu garis sapaan di rel nilai. */
+  const [nomorSimpan, setNomorSimpan] = useState(0);
 
   /**
    * Salinan nilai yang boleh tertinggal sebentar, sumber seluruh hitungan
@@ -453,6 +458,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       if (nomorUbah.current === nomorAwal) setKotor(false);
       if (nomorUbahAset.current === nomorAwalAset) setAsetKotor(false);
       setPesan({ jenis: "ok", teks: "Tersimpan" });
+      setNomorSimpan((n) => n + 1);
       // Autosave cukup ditandai indikator kecil; toast hanya untuk aksi yang
       // memang ditekan pengguna, supaya tidak muncul terus-menerus saat mengisi.
       if (!diamDiam) toast.sukses("Penilaian tersimpan", "Draft diperbarui.");
@@ -539,15 +545,23 @@ export function FormPenilaian(props: FormPenilaianProps) {
   }, []);
 
   /**
-   * Menyalin seluruh nilai satu bangunan ke semua bangunan sejenis.
+   * Menyalin seluruh nilai satu bangunan ke bangunan sejenis yang dicentang
+   * penilai di dialog salin nilai.
    *
-   * Bangunan yang sudah diperiksa satu per satu TIDAK ditimpa. Pengisian massal
-   * itu jalan pintas untuk yang belum disentuh, bukan alat untuk menghapus
-   * hasil pemeriksaan yang sudah dikerjakan.
+   * Tujuannya selalu dipilih sendiri, termasuk bangunan yang sudah diisi
+   * tangan: menimpa isian itu keputusan sadar, dan dialognya menyebut berapa
+   * yang akan tertimpa sebelum tombolnya ditekan. Sel yang angkanya sudah sama
+   * tidak disentuh, supaya isian tangan yang kebetulan sama tetap tercatat
+   * sebagai pemeriksaan sungguhan, bukan berubah jadi hasil salinan.
    */
-  const salinKeSemua = useCallback(
-    (jenis: JenisAset, dariAsetId: number) => {
-      const daftar = props.aset.find((k) => k.jenis === jenis)?.daftar ?? [];
+  const salinNilaiAset = useCallback(
+    (jenis: JenisAset, dariAsetId: number, keAsetId: number[]) => {
+      // Hanya bangunan jenis ini yang boleh menerima, sumbernya sendiri tidak.
+      const sejenis = new Set(
+        (props.aset.find((k) => k.jenis === jenis)?.daftar ?? []).map((a) => a.id),
+      );
+      const tujuan = keAsetId.filter((id) => id !== dariAsetId && sejenis.has(id));
+      if (tujuan.length === 0) return;
       const kodeJenis = indikatorUntukAset(jenis, kantongLumpur);
 
       setNilaiAset((s) => {
@@ -555,10 +569,9 @@ export function FormPenilaian(props: FormPenilaianProps) {
         for (const kode of kodeJenis) {
           const sumber = s[kunciSel(dariAsetId, kode)];
           if (!sumber) continue;
-          for (const a of daftar) {
-            if (a.id === dariAsetId) continue;
-            const kunci = kunciSel(a.id, kode);
-            if (berikut[kunci] && !berikut[kunci].massal) continue;
+          for (const id of tujuan) {
+            const kunci = kunciSel(id, kode);
+            if (berikut[kunci]?.nilai === sumber.nilai) continue;
             berikut[kunci] = { nilai: sumber.nilai, massal: true };
           }
         }
@@ -569,7 +582,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
       setAsetKotor(true);
       toast.info(
         "Nilai disalin",
-        `Diterapkan ke bangunan sejenis yang belum diperiksa satu per satu.`,
+        `Diterapkan ke ${tujuan.length} ${JENIS_ASET[jenis].singkat.toLowerCase()} yang Anda pilih.`,
       );
     },
     [props.aset, kantongLumpur, toast],
@@ -790,35 +803,15 @@ export function FormPenilaian(props: FormPenilaianProps) {
     >
       <div className="min-w-0 space-y-4">
         {/* ------------------------------------------------ identitas D.I. */}
-        <Kartu>
-          <KartuKepala className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <KartuJudul className="truncate text-base">{di.nama}</KartuJudul>
-              <p className="mt-0.5 font-mono text-xs text-slate-400">{di.kode}</p>
-            </div>
-            <Lencana nada={info.nada}>{info.label}</Lencana>
-          </KartuKepala>
-          <KartuIsi className="grid grid-cols-2 gap-x-5 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
-            {[
-              ["Kecamatan", di.kecamatan ?? "–"],
-              ["Desa/Kelurahan", di.desa ?? "–"],
-              ["Luas Baku", `${formatAngka(di.luas_baku, 2)} Ha`],
-              ["Luas Potensial", `${formatAngka(di.luas_potensial, 2)} Ha`],
-              ["Luas Fungsional", `${formatAngka(di.luas_fungsional, 2)} Ha`],
-            ].map(([label, isi]) => (
-              <div key={label}>
-                <dt className="text-[11px] text-slate-500">{label}</dt>
-                <dd className="mt-0.5 font-medium text-slate-800">{isi}</dd>
-              </div>
-            ))}
-            <div className="col-span-2 sm:col-span-3 lg:col-span-5">
-              <dt className="text-[11px] text-slate-500">UPT · Periode</dt>
-              <dd className="mt-0.5 font-medium text-slate-800">
-                {namaUpt} · {penilaian.triwulan} {penilaian.tahun}
-              </dd>
-            </div>
-          </KartuIsi>
-        </Kartu>
+        <KepalaDi
+          di={di}
+          namaUpt={namaUpt}
+          periode={`${penilaian.triwulan} ${penilaian.tahun}`}
+          status={info}
+          terisi={skor.terisi}
+          total={skor.totalIndikator}
+          bisaEdit={bisaEdit}
+        />
 
         {/* ------------------------------------------- salin dari periode lain */}
         {bisaEdit && riwayat.length > 0 ? (
@@ -999,7 +992,7 @@ export function FormPenilaian(props: FormPenilaianProps) {
             jenis={jenisBangunan}
             onGantiJenis={setJenisBangunan}
             onUbah={ubahNilaiAset}
-            onSalinKeSemua={salinKeSemua}
+            onSalin={salinNilaiAset}
           />
         ) : (
           <Kartu>
@@ -1090,26 +1083,23 @@ export function FormPenilaian(props: FormPenilaianProps) {
             layar yang lebih sempit panel menumpuk di bawah isi dan tidak
             memakan ruang mengisi, jadi menyembunyikannya tidak ada gunanya. */}
         {panelNilai ? null : (
-          <button
-            type="button"
-            onClick={() => setPanelNilai(true)}
-            title="Tampilkan panel Nilai IKSI"
-            className={
-              "group hidden w-12 flex-col items-center gap-2.5 rounded-xl border border-slate-200 " +
-              "bg-white py-3 shadow-sm transition-colors hover:border-brand-300 hover:bg-brand-50 xl:flex"
+          <RelNilai
+            total={skor.total}
+            keadaanSimpan={
+              menyimpan
+                ? "menyimpan"
+                : pesan?.jenis === "galat"
+                  ? "galat"
+                  : kotor
+                    ? "belum"
+                    : pesan?.jenis === "ok"
+                      ? "tersimpan"
+                      : null
             }
-          >
-            <PanelRightOpen
-              className="h-4 w-4 text-slate-400 transition-colors group-hover:text-brand-600"
-              aria-hidden
-            />
-            <span className="text-[11px] font-semibold tabular-nums text-slate-800">
-              {formatAngka(skor.total, 2)}
-            </span>
-            <span className="rotate-180 text-[11px] tracking-wide text-slate-500 [writing-mode:vertical-rl] group-hover:text-brand-700">
-              Nilai IKSI
-            </span>
-          </button>
+            siapAjukan={bisaEdit && lengkap}
+            ketukan={nomorSimpan}
+            onBuka={() => setPanelNilai(true)}
+          />
         )}
 
         <Kartu className={cn(panelNilai ? undefined : "xl:hidden")}>

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Boxes, ChevronDown, Info } from "lucide-react";
 
-import { JENIS_ASET, pengenalAset, urutanJenis, letakAset, ruasAset } from "@/lib/aset";
+import { JENIS_ASET, keteranganDesa, pengenalAset, ruasAset, urutanJenis } from "@/lib/aset";
 import type { AtributAset, JenisAset } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +122,7 @@ export function PanelAsetDi({
           <ul className="divide-y divide-slate-100">
             {(urut.find((k) => k.jenis === terbuka)?.daftar ?? []).map((a) => {
               const ruas = ruasAset(a);
-              const letak = letakAset(a);
+              const desa = keteranganDesa(a);
               const pengenal = pengenalAset(a);
               return (
                 <li key={a.id} className="px-3 py-1.5 text-xs">
@@ -133,7 +133,9 @@ export function PanelAsetDi({
                       </code>
                     ) : null}
                     <span className="min-w-0 flex-1 truncate text-slate-700">{a.nama}</span>
-                    <span className="shrink-0 text-slate-400">{letak ?? "letak belum dicatat"}</span>
+                    <span className="shrink-0 text-slate-400" title={desa.penjelasan}>
+                      {desa.teks}
+                    </span>
                   </div>
                   {/* Ruas dan nomor aset ditaruh di baris kedua: pada D.I. yang
                       seluruh salurannya bernama "Saluran Sekunder", inilah yang

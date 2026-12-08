@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent as ReactMouseEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/publik/tautan";
 import { cn } from "@/lib/utils";
 
-import { useGulirMelewati } from "./gerak";
+import { useGulirMelewati, useKurangiGerak } from "./gerak";
 import { klikTautanHalamanSama } from "./gulir-jangkar";
 import { IKON_MENU } from "./ikon-menu";
 
@@ -141,8 +142,11 @@ export function NavbarPublik() {
     };
   }, [buka]);
 
-  // Laci terbuka: navbar putih penuh, menyambung dengan laci di bawahnya.
-  const transparan = HALAMAN_HERO_GELAP.includes(pathname) && !tergulir && !laci;
+  // Laci terbuka: navbar putih penuh, menyambung dengan laci di bawahnya
+  // (lapis putih di dalam header, lihat di bawah). Latar header sendiri tetap
+  // mengikuti posisi gulir.
+  const transparanDasar = HALAMAN_HERO_GELAP.includes(pathname) && !tergulir;
+  const transparan = transparanDasar && !laci;
 
   // Stabil antar-render: dipakai sebagai dependensi efek laci di bawah.
   const tutupLaci = useCallback(() => {
@@ -159,17 +163,36 @@ export function NavbarPublik() {
    * belakangnya dikunci. Escape menutup laci; layar yang melebar sampai lg
    * (diputar, jendela diperlebar) juga, karena laci dan tombolnya hanya ada
    * di bawah lg.
+   *
+   * Membekukan dan mengunci (juga melepasnya) menghitung ulang gaya dan tata
+   * letak SELURUH halaman: diukur 8 Desember 2026, main thread tertahan ±480
+   * ms di emulasi ponsel ber-CPU 4x lebih lambat. Karena itu keduanya ditunda
+   * sampai bingkai pertama gerak laci tergambar. Gerak laci dikerjakan
+   * compositor (transform/opacity), jadi kerja berat sesudahnya tidak
+   * membuatnya tersendat; yang dicegah hanya mulainya yang tertunda.
    */
   useEffect(() => {
     if (!laci) return;
     const header = navRef.current;
     const elLaci = laciRef.current;
-    const semula = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const beku = [...(header?.parentElement?.children ?? [])].filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && el !== header && el !== elLaci && !el.inert,
-    );
-    for (const el of beku) el.inert = true;
+    let semula: string | null = null;
+    let beku: HTMLElement[] = [];
+    const kunci = () => {
+      semula = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      beku = [...(header?.parentElement?.children ?? [])].filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && el !== header && el !== elLaci && !el.inert,
+      );
+      for (const el of beku) el.inert = true;
+    };
+    const lepasKunci = () => {
+      if (semula !== null) document.body.style.overflow = semula;
+      for (const el of beku) el.inert = false;
+    };
+    let tunda = 0;
+    const bingkai = requestAnimationFrame(() => {
+      tunda = window.setTimeout(kunci, 0);
+    });
     const tombol = (e: KeyboardEvent) => {
       if (e.key === "Escape") tutupLaci();
     };
@@ -180,8 +203,9 @@ export function NavbarPublik() {
     document.addEventListener("keydown", tombol);
     lebar.addEventListener("change", cekLebar);
     return () => {
-      document.body.style.overflow = semula;
-      for (const el of beku) el.inert = false;
+      cancelAnimationFrame(bingkai);
+      window.clearTimeout(tunda);
+      requestAnimationFrame(() => window.setTimeout(lepasKunci, 0));
       document.removeEventListener("keydown", tombol);
       lebar.removeEventListener("change", cekLebar);
     };
@@ -193,13 +217,22 @@ export function NavbarPublik() {
         ref={navRef}
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300",
-          laci
-            ? "bg-white"
-            : transparan
-              ? "bg-transparent"
-              : "bg-white/90 shadow-[0_12px_32px_-20px_rgba(10,31,92,0.45)] backdrop-blur-md",
+          transparanDasar
+            ? "bg-transparent"
+            : "bg-white/90 shadow-[0_12px_32px_-20px_rgba(10,31,92,0.45)] backdrop-blur-md",
         )}
       >
+        {/* Laci terbuka: header memutih lewat lapis putih yang memudar
+            (opacity, dikerjakan compositor), bukan transisi warna latar yang
+            digambar ulang di main thread dan ikut tersendat bila main thread
+            sibuk. */}
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0 bg-white transition-opacity duration-300 motion-reduce:transition-none",
+            laci ? "opacity-100" : "opacity-0",
+          )}
+        />
         {/* Layar 1400 px ke atas: lambang kabupaten menempel di pojok kiri atas
             layar, sedangkan logo, menu, dan tombol cari sejajar dengan isi
             halaman di bawahnya (wadah max-w-7xl yang sama dengan hero). Di
@@ -686,9 +719,12 @@ function UbinMenu({ item, onPilih }: { item: ItemMenu; onPilih: () => void }) {
       }}
       className="group flex h-full items-center gap-2.5 rounded-xl bg-white p-2 inset-ring-1 inset-ring-jt-garis transition-shadow duration-200 hover:inset-ring-jt-kobalt/45 focus-visible:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-jt-kobalt"
     >
+      {/* Dimuat begitu laci terpasang (eager), bukan saat grupnya dibuka:
+          ubin yang tersembunyi (hidden) tidak dimuat lazy, jadi gambarnya
+          akan muncul belakangan, di tengah gerak akordeon. */}
       {item.gambar && (
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-jt-salju">
-          <Image src={item.gambar} alt="" width={40} height={30} className="h-7 w-9 object-contain" />
+          <Image src={item.gambar} alt="" width={40} height={30} loading="eager" className="h-7 w-9 object-contain" />
         </span>
       )}
       <span className="min-w-0">
@@ -712,19 +748,47 @@ function UbinMenu({ item, onPilih }: { item: ItemMenu; onPilih: () => void }) {
 const GERAK_BARIS = "transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none";
 
 /**
+ * Gerak tirai laci: dua kotak bertumpuk bergeser berlawanan (lihat LaciMenu).
+ * Lama dan kurvanya ditulis di kelas yang sama untuk keduanya, supaya selalu
+ * serempak.
+ */
+const GERAK_TIRAI = "transition-[translate] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
+/** Kurva dan lama gerak akordeon laci (ms). */
+const KURVA_AKORDEON = "cubic-bezier(0.32, 0.72, 0, 1)";
+const LAMA_AKORDEON = 340;
+
+const idIsiGrup = (label: string) => `laci-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+/**
  * Laci menu ponsel dan tablet (di bawah lg), terbuka TEPAT DI BAWAH navbar,
  * jadi tombol menu bergambar silang tetap terlihat dan dipakai untuk
  * menutupnya (1 Desember 2026; dulu laci menutupi navbar dan punya kepala
  * sendiri berlogo + tombol X). `atas` = tinggi navbar saat itu (h-20 di
  * puncak halaman, h-16 setelah digulir).
  *
- * Gerak: panel terbuka seperti tirai dari tepi navbar ke bawah (clip-path),
- * baris menunya menyusul bergiliran; menutup dengan urutan terbalik yang
- * lebih cepat. Di ponsel panel selebar layar; mulai sm panel 24rem di kanan
- * dengan latar redup di kirinya (diklik = tutup).
+ * Gerak: panel terbuka seperti tirai dari tepi navbar ke bawah, baris menunya
+ * menyusul bergiliran; menutup dengan urutan terbalik yang lebih cepat. Di
+ * ponsel panel selebar layar; mulai sm panel 24rem di kanan dengan latar
+ * redup di kirinya (diklik = tutup). Sepuluh jenis bangunan tampil sebagai
+ * ubin dua kolom.
  *
- * Grup ber-submenu memakai akordeon dengan tinggi beranimasi (baris grid 0fr
- * ke 1fr). Sepuluh jenis bangunan tampil sebagai ubin dua kolom.
+ * Semua gerak laci memakai transform dan opacity, yang dikerjakan compositor
+ * (GPU), jadi tetap mulus walau main thread sedang sibuk (user, 8 Desember
+ * 2026: animasi menu "kurang smooth ... kayak frame frame"). Dulu tirainya
+ * clip-path dan akordeonnya menganimasikan tinggi (grid-template-rows 0fr ke
+ * 1fr); keduanya digambar ulang di main thread tiap bingkai dan tersendat.
+ *
+ * - Tirai: kotak luar turun dari balik tepi navbar, isinya digeser balik
+ *   sejauh yang sama, jadi isi diam di tempat dan hanya tepi bawah tirai yang
+ *   bergerak (tampilannya sama dengan clip-path dulu). Latar redupnya tanpa
+ *   blur: backdrop-filter selebar layar mahal digambar ulang tiap bingkai.
+ * - Akordeon (FLIP, lihat `alihGrup`): isi grup langsung dipasang atau dilepas
+ *   dari tata letak, lalu baris di bawahnya digerakkan dari letak lamanya ke
+ *   letak baru dengan transform. Barisnya berlatar putih, jadi saat membuka
+ *   mereka menutupi isi yang baru lalu menyingkapnya sambil turun; isi yang
+ *   menutup dilepas dari alur (absolute) dan memudar di bawah baris yang naik
+ *   menutupinya. Garis pemisah milik baris di bawahnya (border-top), jadi ikut
+ *   bergerak bersamanya.
  */
 function LaciMenu({
   ref,
@@ -740,16 +804,83 @@ function LaciMenu({
   onTutup: () => void;
 }) {
   const [grupBuka, setGrupBuka] = useState<string | null>(null);
+  /** Grup yang sedang menutup: isinya tetap tampil, lepas dari alur, sampai selesai memudar. */
+  const [grupTutup, setGrupTutup] = useState<string | null>(null);
   const [bukaTerakhir, setBukaTerakhir] = useState(buka);
+  const daftarRef = useRef<HTMLUListElement>(null);
+  const kurangiGerak = useKurangiGerak();
 
   // Setiap kali laci dibuka, semua grup mulai tertutup (pola "sesuaikan
   // state saat props berubah", tanpa efek).
   if (buka !== bukaTerakhir) {
     setBukaTerakhir(buka);
-    if (buka) setGrupBuka(null);
+    if (buka) {
+      setGrupBuka(null);
+      setGrupTutup(null);
+    }
   }
 
+  const alihGrup = (label: string) => {
+    const baru = grupBuka === label ? null : label;
+    const lama = grupBuka !== null && grupBuka !== baru ? grupBuka : null;
+    const daftar = daftarRef.current;
+    if (kurangiGerak || !daftar || typeof daftar.animate !== "function") {
+      setGrupBuka(baru);
+      setGrupTutup(null);
+      return;
+    }
+    // FIRST: letak tampak tiap baris sekarang, termasuk gerak yang belum selesai.
+    const baris = [...daftar.children] as HTMLElement[];
+    const atasAwal = baris.map((el) => el.getBoundingClientRect().top);
+    // Gerak akordeon sebelumnya dihentikan (transisi CSS laci dibiarkan),
+    // supaya letak barunya terukur tanpa transform.
+    for (const a of daftar.getAnimations({ subtree: true })) {
+      if (!(a instanceof CSSTransition) && !(a instanceof CSSAnimation)) a.cancel();
+    }
+    // Ubah sekarang juga (bukan di render berikutnya) supaya letak barunya bisa diukur.
+    flushSync(() => {
+      setGrupBuka(baru);
+      setGrupTutup(lama);
+    });
+    // LAST, INVERT, PLAY: tiap baris mulai dari letak lamanya, meluncur ke letak baru.
+    baris.forEach((el, i) => {
+      const dy = atasAwal[i] - el.getBoundingClientRect().top;
+      if (Math.abs(dy) < 0.5) return;
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+        duration: LAMA_AKORDEON,
+        easing: KURVA_AKORDEON,
+      });
+    });
+    if (baru) {
+      document
+        .getElementById(idIsiGrup(baru))
+        ?.animate([{ opacity: 0, transform: "translateY(-0.5rem)" }, { opacity: 1, transform: "none" }], {
+          duration: 280,
+          delay: 40,
+          easing: "ease-out",
+          fill: "backwards",
+        });
+    }
+    if (lama) {
+      document
+        .getElementById(idIsiGrup(lama))
+        ?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" })
+        .finished.then(
+          () => setGrupTutup((g) => (g === lama ? null : g)),
+          () => undefined,
+        );
+    }
+  };
+
   const jeda = (i: number) => ({ transitionDelay: buka ? `${120 + i * 45}ms` : "0ms" });
+  const kelasBaris = (i: number) =>
+    cn(
+      "relative bg-white",
+      i > 0 && "border-t border-jt-garis",
+      i === MENU_PUBLIK.length - 1 && "border-b border-jt-garis",
+      GERAK_BARIS,
+      buka ? "opacity-100" : "-translate-y-1.5 opacity-0",
+    );
 
   return (
     <div
@@ -757,106 +888,113 @@ function LaciMenu({
       id="laci-menu"
       inert={!buka}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-56 transition-[visibility] duration-300 lg:hidden",
+        "fixed inset-x-0 bottom-0 z-56 overflow-hidden lg:hidden",
         atas,
-        buka ? "visible" : "invisible",
+        // Tampak seketika saat dibuka, tetapi baru tersembunyi setelah tirai
+        // selesai menutup. Kalau transisi visibility juga berlaku saat
+        // membuka, bingkai pertamanya masih tersembunyi; Chrome lalu menilai
+        // semua gerak laci "tidak berefek" dan menolak menjalankannya di
+        // compositor, jadi geraknya jatuh ke main thread dan tersendat
+        // (terukur lewat jejak Chrome, 8 Desember 2026).
+        buka ? "visible" : "invisible transition-[visibility] duration-300",
       )}
     >
       <div
         aria-hidden
         onClick={onTutup}
         className={cn(
-          "absolute inset-0 bg-jt-malam/40 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none",
+          "absolute inset-0 bg-jt-malam/40 transition-opacity duration-300 motion-reduce:transition-none",
           buka ? "opacity-100" : "opacity-0",
         )}
       />
 
       <div
         className={cn(
-          "absolute inset-y-0 right-0 flex w-full flex-col bg-white transition-[clip-path] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none sm:max-w-sm",
-          buka ? "duration-420 [clip-path:inset(0_0_0_0)]" : "duration-300 [clip-path:inset(0_0_100%_0)]",
+          "absolute inset-y-0 right-0 w-full overflow-hidden bg-white sm:max-w-sm",
+          GERAK_TIRAI,
+          buka ? "translate-y-0 duration-420" : "-translate-y-full duration-300",
         )}
       >
-        <nav aria-label="Menu navigasi" className="jt-gulir flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
-          <ul>
-            {MENU_PUBLIK.map((grup, i) => {
-              const halamanIni = grup.href
-                ? pathname === grup.href
-                : pathname !== TAUTAN_BERANDA &&
-                  (grup.bagian ?? []).some((b) => b.item.some((it) => !it.eksternal && jalur(it.href) === pathname));
+        <div
+          className={cn(
+            "flex h-full flex-col",
+            GERAK_TIRAI,
+            buka ? "translate-y-0 duration-420" : "translate-y-full duration-300",
+          )}
+        >
+          <nav aria-label="Menu navigasi" className="jt-gulir flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
+            <ul ref={daftarRef}>
+              {MENU_PUBLIK.map((grup, i) => {
+                const halamanIni = grup.href
+                  ? pathname === grup.href
+                  : pathname !== TAUTAN_BERANDA &&
+                    (grup.bagian ?? []).some((b) => b.item.some((it) => !it.eksternal && jalur(it.href) === pathname));
 
-              if (grup.href) {
+                if (grup.href) {
+                  return (
+                    <li key={grup.label} style={jeda(i)} className={kelasBaris(i)}>
+                      <Link
+                        href={grup.href}
+                        onClick={(e) => {
+                          klikTautanHalamanSama(e);
+                          onTutup();
+                        }}
+                        aria-current={halamanIni ? "page" : undefined}
+                        className={cn(
+                          "group flex items-center justify-between gap-3 py-4 text-[1.05rem] font-bold transition-colors hover:text-jt-kobalt",
+                          halamanIni ? "text-jt-kobalt" : "text-jt-tinta",
+                        )}
+                      >
+                        {grup.label}
+                        {halamanIni ? (
+                          <span aria-hidden className="mr-3 size-2 rounded-full bg-jt-kobalt" />
+                        ) : (
+                          <ChevronRight
+                            className="mr-1.5 size-5 text-jt-kabut/70 transition-transform group-hover:translate-x-0.5"
+                            aria-hidden
+                          />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                }
+
+                const terbuka = grupBuka === grup.label;
+                const menutup = !terbuka && grupTutup === grup.label;
+                const idIsi = idIsiGrup(grup.label);
                 return (
-                  <li
-                    key={grup.label}
-                    style={jeda(i)}
-                    className={cn("border-b border-jt-garis", GERAK_BARIS, buka ? "opacity-100" : "-translate-y-1.5 opacity-0")}
-                  >
-                    <Link
-                      href={grup.href}
-                      onClick={(e) => {
-                        klikTautanHalamanSama(e);
-                        onTutup();
-                      }}
-                      aria-current={halamanIni ? "page" : undefined}
+                  <li key={grup.label} style={jeda(i)} className={kelasBaris(i)}>
+                    <button
+                      type="button"
+                      aria-expanded={terbuka}
+                      aria-controls={idIsi}
+                      onClick={() => alihGrup(grup.label)}
                       className={cn(
-                        "group flex items-center justify-between gap-3 py-4 text-[1.05rem] font-bold transition-colors hover:text-jt-kobalt",
-                        halamanIni ? "text-jt-kobalt" : "text-jt-tinta",
+                        "flex w-full items-center justify-between gap-3 py-4 text-left text-[1.05rem] font-bold transition-colors hover:text-jt-kobalt",
+                        terbuka || halamanIni ? "text-jt-kobalt" : "text-jt-tinta",
                       )}
                     >
                       {grup.label}
-                      {halamanIni ? (
-                        <span aria-hidden className="mr-3 size-2 rounded-full bg-jt-kobalt" />
-                      ) : (
-                        <ChevronRight
-                          className="mr-1.5 size-5 text-jt-kabut/70 transition-transform group-hover:translate-x-0.5"
-                          aria-hidden
-                        />
-                      )}
-                    </Link>
-                  </li>
-                );
-              }
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,color,rotate] duration-300 motion-reduce:transition-none",
+                          terbuka ? "rotate-180 bg-jt-embun text-jt-kobalt" : "bg-jt-salju text-jt-kabut",
+                        )}
+                      >
+                        <ChevronDown className="size-4.5" />
+                      </span>
+                    </button>
 
-              const terbuka = grupBuka === grup.label;
-              const idIsi = `laci-${grup.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-              return (
-                <li
-                  key={grup.label}
-                  style={jeda(i)}
-                  className={cn("border-b border-jt-garis", GERAK_BARIS, buka ? "opacity-100" : "-translate-y-1.5 opacity-0")}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={terbuka}
-                    aria-controls={idIsi}
-                    onClick={() => setGrupBuka(terbuka ? null : grup.label)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-3 py-4 text-left text-[1.05rem] font-bold transition-colors hover:text-jt-kobalt",
-                      terbuka || halamanIni ? "text-jt-kobalt" : "text-jt-tinta",
-                    )}
-                  >
-                    {grup.label}
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,color,rotate] duration-300 motion-reduce:transition-none",
-                        terbuka ? "rotate-180 bg-jt-embun text-jt-kobalt" : "bg-jt-salju text-jt-kabut",
-                      )}
+                    {/* Tertutup: tidak dipasang di tata letak (hidden). Sedang
+                        menutup: masih tampil tetapi lepas dari alur, tepat di
+                        bawah tombolnya, sambil memudar (lihat alihGrup). */}
+                    <div
+                      id={idIsi}
+                      hidden={!terbuka && !menutup}
+                      inert={!terbuka}
+                      className={cn(menutup && "pointer-events-none absolute inset-x-0 top-full")}
                     >
-                      <ChevronDown className="size-4.5" />
-                    </span>
-                  </button>
-
-                  <div
-                    id={idIsi}
-                    inert={!terbuka}
-                    className={cn(
-                      "grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none",
-                      terbuka ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-                    )}
-                  >
-                    <div className="min-h-0 overflow-hidden">
                       <div className="space-y-4 pb-5">
                         {grup.bagian?.map((b, j) => (
                           <div key={b.judul ?? j}>
@@ -890,33 +1028,33 @@ function LaciMenu({
                         ))}
                       </div>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-        {/* Tombol "Masuk petugas" dihapus bersama tombol Masuk navbar; menu
-            Layanan > Penilaian IKSI di atas tetap mengarah ke halaman /iksi. */}
-        <div
-          style={jeda(MENU_PUBLIK.length)}
-          className={cn(
-            "border-t border-jt-garis p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
-            GERAK_BARIS,
-            buka ? "opacity-100" : "translate-y-1.5 opacity-0",
-          )}
-        >
-          <a
-            href={TAUTAN_MATUR}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-jt-wa px-5 py-3 font-semibold text-white transition-colors hover:bg-jt-wa-tua"
+          {/* Tombol "Masuk petugas" dihapus bersama tombol Masuk navbar; menu
+              Layanan > Penilaian IKSI di atas tetap mengarah ke halaman /iksi. */}
+          <div
+            style={jeda(MENU_PUBLIK.length)}
+            className={cn(
+              "border-t border-jt-garis p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+              GERAK_BARIS,
+              buka ? "opacity-100" : "translate-y-1.5 opacity-0",
+            )}
           >
-            <FaWhatsapp className="size-5" aria-hidden />
-            Chat MATUR
-            <span className="sr-only"> (membuka WhatsApp di tab baru)</span>
-          </a>
+            <a
+              href={TAUTAN_MATUR}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-jt-wa px-5 py-3 font-semibold text-white transition-colors hover:bg-jt-wa-tua"
+            >
+              <FaWhatsapp className="size-5" aria-hidden />
+              Chat MATUR
+              <span className="sr-only"> (membuka WhatsApp di tab baru)</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

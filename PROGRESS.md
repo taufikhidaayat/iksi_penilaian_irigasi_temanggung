@@ -51,6 +51,7 @@ npm run db:verifikasi   # periksa RLS, trigger, dan integritas katalog
 | `supabase/migrations/0024_periode_terisi.sql` | Fungsi `periode_terisi()`: periode yang sudah berisi beserta jumlah D.I.-nya, bahan pilihan sumber salin periode |
 | `supabase/migrations/0025_aset_gis.sql` | Kolom `aset.nama_bang`, `no_gis`, `atribut` untuk register dari berkas GIS terbaru; view `ringkasan_aset` ikut menghitung keduanya |
 | `supabase/migrations/0026_aset_hanya_admin.sql` | Tambah & ubah aset khusus Administrator; petugas UPT hanya membaca register |
+| `supabase/migrations/0027_kunjungan.sql` | Tabel `kunjungan_harian` (satu baris per hari WIB) dan fungsi `catat_kunjungan()` untuk strip Statistik Pengunjung beranda; hanya service-role |
 
 > Runner mencatat migrasi yang sudah dijalankan di tabel `_migrasi`, jadi
 > `npm run db:migrasi` aman diulang — hanya berkas baru yang dieksekusi, dan
@@ -996,7 +997,7 @@ npm test     →  224 passed
 - Kolom Jumlah ditulis sebagai formula hidup, bukan angka mati
 - Catatan kriteria IKSI lengkap
 
-**Ekspor Form Penilaian per D.I.** (`form-penilaian-excel.test.ts`, 23 test),
+**Ekspor Form Penilaian per D.I.** (`form-penilaian-excel.test.ts`, 31 test),
 acuannya templat `src/lib/ekspor/templat/form-penilaian-master.xlsx` (salinan
 byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
 - 270 node katalog terpetakan ke barisnya; templat yang bergeser ditolak
@@ -1004,6 +1005,10 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
   0 mismatch; total **99.946** ✓
 - Rumus, 1.682 sel gabungan, lebar kolom, dan tinggi baris templat utuh;
   hanya sheet "Form Penilaian" yang ikut
+- Sorotan kolom kondisi: 5 aturan format bersyarat, batasnya sama dengan
+  `kategoriKondisi` termasuk pecahan (59,99 Jelek, 79,5 Sedang, 80 Baik),
+  sel kosong tidak disorot, gaya tetap sel deskriptor utuh, templat yang
+  rentang di judul I7..L7-nya diubah ditolak
 
 ---
 
@@ -1051,6 +1056,11 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
 - [x] **Hasil Penilaian per D.I.** (7 Desember 2026): menu baru `/hasil`, nilai tiap
       indikator dan nilai akhir IKSI satu D.I., plus unduhan Excel berformat
       sheet "Form Penilaian" file master. Lihat "Hasil Penilaian per D.I." di Keputusan desain
+- [x] **Tampilan ponsel situs publik** (8 Desember 2026): lembar bawah peta bisa
+      diseret ke bawah untuk menutup, gerak laci menu dijalankan compositor (tidak
+      tersendat lagi), tombol Aksesibilitas tidak bergeser saat halaman digulir,
+      kartu dasbor mini IKSI kecil di kaki kanan ilustrasi. Lihat "Perbaikan
+      tampilan ponsel" di Keputusan desain
 
 - [x] Migrasi dijalankan ke Supabase (proyek `zegnkphfhvcjydjuhbrq`)
 - [x] Uji end-to-end auth + isolasi RLS antar UPT (`npm run db:uji`)
@@ -1116,8 +1126,10 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
       aset tanah dan bangunan pengaman, yang masih ditautkan lewat kode buku
 - [ ] Putuskan nasib kode D.I. `9000` dan `0831` (tambah ke master, atau petakan ulang)
 - [ ] Lengkapi letak (desa/kecamatan) bangunan dari berkas GIS: berkasnya tidak
-      punya kolom desa. Sementara form memakai koordinat + tautan peta. 28
-      bangunan pengaman juga belum berletak
+      punya kolom desa (dicek 8 Desember 2026: dari sebelas lapisan, hanya
+      bendung yang punya DESA/KECAMATAN). Sementara form menulis "desa belum
+      ada" dan memakai koordinat + tautan peta. 28 bangunan pengaman juga
+      belum berletak
 - [ ] Nomor aset 78 sadap + 56 saluran pelimpah dari buku memang kosong, ditambah
       242 bangunan yang cuma ada di berkas GIS. Sistem sengaja tidak membuatkan
       nomor; menunggu nomor resmi dari Dinas
@@ -1149,6 +1161,165 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
 ---
 
 ## Keputusan desain
+
+**Perbaikan tampilan ponsel** (8 Desember 2026, user: lembar peta "gabisa
+diseret kebawah ... hanya bisa disilang aja?", menu hamburger "kurang smooth ...
+kayak frame frame", tombol aksesibilitas "kadang gerak gerak sendiri di mobile
+klo di scroll", kotak IKSI "kecil aja di mobile ... di kaki kanan itu tumpuk
+aja"). Diukur di build produksi lokal, emulasi Pixel 7, CPU 4x lebih lambat,
+dibanding versi lama di jagateman.vercel.app.
+- **Lembar bawah peta** (Pilih Layer dan Rincian di layar penuh, Rincian di
+  /peta ponsel) jadi satu komponen `LembarBawah` (peta/lembar-bawah.tsx). Kepala
+  lembar (pegangan + judul) bisa diseret kapan saja; isi lembar ikut menyeret
+  hanya bila sudah di puncak gulirannya dan jari turun, selain itu isinya
+  digulir biasa. Menutup bila dilepas setelah turun min(120 px, 30% tinggi
+  lembar) atau dilempar > 0,5 px/ms; kalau tidak, kembali. Posisi seret lewat
+  properti `translate` langsung di DOM (tanpa render React per gerakan),
+  animasi naiknya `transform` (`jt-lembar-naik`), jadi tidak saling timpa.
+  Gerakan dikurangi: langsung tertutup tanpa luncuran. 15 uji sentuh lulus
+  (seret pendek kembali, seret jauh dan lempar cepat menutup, isi tetap bisa
+  digulir, tombol silang tetap jalan).
+- **Laci menu ponsel**: semua geraknya transform dan opacity yang dijalankan
+  compositor. Tirai dulu `clip-path` dan akordeonnya `grid-template-rows`
+  (keduanya digambar ulang main thread tiap bingkai). Sekarang tirai = dua
+  kotak bertumpuk yang bergeser berlawanan, akordeon = FLIP (isi grup dipasang
+  seketika, baris di bawahnya meluncur dari letak lama dengan WAAPI). Latar
+  redup tanpa blur. Kunci gulir halaman (overflow + inert) ditunda sampai
+  sesudah bingkai pertama. Hasil jejak Chrome: versi lama kehilangan 5 bingkai
+  saat laci dibuka dan 5 saat ditutup, versi baru 0; animasi laci yang gagal
+  masuk compositor tinggal transisi warna teks. Lihat gotcha 64.
+- **Tombol Aksesibilitas** ditambat dari bawah (`bottom`), dengan tinggi acuan
+  `document.documentElement.clientHeight`, bukan `top` dari `innerHeight`.
+  innerHeight berubah setiap bilah alamat ponsel muncul atau hilang saat
+  digulir, dan dulu tombolnya meluncur naik turun mengikutinya (terukur di
+  versi lama: 759 sampai 815 px). Transisi posisi baru dipasang sebingkai
+  setelah tombol berdiri di posisi simpanannya, jadi tidak meluncur dari pojok
+  bawaan saat halaman dimuat. Selama digeser posisinya juga dihitung dari
+  bawah, jadi saat dilepas meluncur mulus ke tepi.
+- **Kartu dasbor mini IKSI** di ponsel dan tablet ikut menumpang di pojok kanan
+  bawah ilustrasi (dulu selebar kolom di bawahnya): lebar tetap 18rem,
+  `scale` 0,42 di ponsel, 0,5 mulai sm, 0,62 mulai xl. Menutupi sebagian sepatu
+  tokoh perempuan, sesuai permintaan. Tampilan lg ke atas tidak berubah
+  (dibandingkan dengan potret 1100 dan 1440 px).
+
+**Statistik Pengunjung di akhir beranda, dihitung sendiri** (8 Desember 2026,
+user menunjukkan strip pengunjung portal Pemda DIY: "saya pengen buat kayak gini
+tapi nnti ngaruh ga yaa kalo misal ganti domain gitu atau pindah database"; dari
+tiga varian bergambar dipilih C, "tapi jangan di dalam footer, kayak pilihan yg
+lain aja"). Berkas: statistik-pengunjung.tsx, pencatat-kunjungan.tsx,
+src/lib/publik/kunjungan.ts (+ test), kunjungan-klien.ts, api/kunjungan/route.ts.
+- Tampilan: kartu biru malam `rounded-4xl` tepat di atas footer (setelah ajakan
+  MATUR), judul kecil kapital "Statistik Pengunjung", "Dihitung sejak <hari
+  pertama>" di kanan, lima butir ringkas (ikon jt-padi dalam kotak, angka,
+  label): Pengunjung Hari Ini, Tayangan Hari Ini, Pengunjung 7 Hari, Total
+  Pengunjung, Total Tayangan. "Views" pada contoh ditulis "Tayangan";
+  "Terakhir Diperbarui" diganti "Dihitung sejak" karena angkanya selalu
+  terbaru dan totalnya baru mulai dihitung saat fitur ini tayang. Ponsel dua
+  kolom.
+- Hiasan latar (dipilih dari empat varian bergambar: Ombak Air, Ornamen Budaya,
+  Kontur + Cahaya, Grafik Naik; user: "kayaknya yg c aja sih ok"): garis kontur
+  `.jt-kontur` 15% berukuran tetap `bg-size-[1200px_auto]`, bukan `cover`
+  (kartunya pendek, jadi di ponsel `cover` mengecilkan polanya sampai garisnya
+  nyaris hilang), dan dua cahaya radial: kobalt di kiri atas, azure di kanan
+  bawah. Lapisnya `-z-10` di dalam kartu `relative isolate overflow-hidden`.
+- Data: tabel `kunjungan_harian` (migrasi 0027), SATU BARIS PER HARI WIB
+  (pengunjung, tayangan), tanpa IP atau data pribadi. Bukan Google atau Vercel
+  Analytics, supaya angkanya ikut ke mana pun situsnya pindah: ganti domain dan
+  pindah hosting tidak mengubah apa-apa (efeknya hanya pengunjung pada hari
+  pindahan terhitung sekali lagi, karena cookie terikat domain), pindah database
+  cukup membawa tabel ini. `catat_kunjungan(p_catat, p_pengunjung_baru)` menambah
+  secara atomik lalu mengembalikan ringkasan dalam satu panggilan; tabel dan
+  fungsinya dicabut dari anon dan authenticated, hanya service-role lewat rute API.
+- Penghitungan: `PencatatKunjungan` di layout publik memanggil POST
+  /api/kunjungan setiap halaman publik dibuka, termasuk pindah halaman tanpa
+  muat ulang. Strip beranda memakai jawaban permintaan yang sama
+  (`catatKunjungan()`: satu permintaan per kedatangan, aman dari Strict Mode).
+  Pengunjung = satu peramban per hari lewat cookie `jt_kunjungan` yang hanya
+  berisi tanggal WIB. Bot disaring lewat user agent (`apakahBot()`, termasuk
+  HeadlessChrome dan Lighthouse; ponsel merek CUBOT sengaja lolos). Halaman
+  aplikasi yang wajib login tidak dihitung.
+- Hanya MENCATAT di produksi (`NODE_ENV=production` dan bukan Preview Vercel):
+  server dev dan Preview memakai database yang sama dengan produksi, jadi di sana
+  angkanya hanya dibaca. Build produksi di server sendiri tetap mencatat.
+- /api/kunjungan dikecualikan dari matcher proxy (gotcha 63). Bila rute gagal
+  (mis. migrasi belum dijalankan: 503), strip disembunyikan; selama menunggu,
+  angkanya berupa kerangka setinggi aslinya.
+- Migrasi 0027 dijalankan 8 Desember 2026 atas izin user (hanya 0027 yang
+  tertunda). Diuji: kunci anon ditolak 42501 untuk fungsi maupun tabelnya; di
+  server dev rute menjawab 200 berangka 0 dan strip tampil tanpa galat (dev
+  tidak mencatat, jadi angka baru bergerak setelah tayang di produksi).
+
+**Desa dulu, koordinat pelengkap; kata "letak" tidak dipakai lagi** (8 Desember
+2026, user: "knp ada letak blm dicatat?", lalu "yg penting tau desanya kaan ...
+nnti tinggal koordinat belum ada gitu aja. tapi kalo misal cuma koordinat aja
+ya kayak aneh"). Desa dan kecamatan hanya ada di Buku Aset. Dari sebelas
+berkas di "PETA DATA Bangunan Irigasi baru", kolom DESA dan KECAMATAN cuma ada
+di lapisan bendung; sadap, pelimpah, terjunan, talang, gorong-gorong, dan
+lainnya hanya memuat koordinat. Bangunan yang hanya ada di berkas GIS (mis.
+Sd,Jrk.02 sampai 04 di D.I. Jarak) karena itu tanpa desa, dan dulu tertulis
+"letak belum dicatat" kuning miring: terbaca seolah ada yang lupa mengisi, dan
+"letak" rancu dengan titik koordinat.
+- Daftar Per Bangunan, dialog salin, panel aset D.I., dan kepala kartu
+  bangunan terpilih menulis desa saja (`keteranganDesa()` di aset.ts):
+  "Kemloko, Kec. Kranggan" atau "desa belum ada". Yang kosong redup pada
+  bangunan dari berkas GIS dan kuning pada bangunan buku, sama seperti
+  "nomor aset belum ada". Koordinat tidak ditampilkan di sana.
+- Rincian bangunan: baris "Letak" menjadi "Desa", disusul "Koordinat" yang
+  kini ada untuk semua bangunan titik, termasuk bangunan buku. Keduanya
+  menulis "belum ada" bila kosong; koordinat kosong kuning hanya pada
+  bangunan GIS, yang semestinya bertitik.
+- Kepala D.I. menulis "desa belum ada". Kolom Lokasi tabel Aset Irigasi
+  menulis "desa belum ada" dengan "Lihat di peta" kecil di bawahnya bila
+  titiknya ada (dulu tautan peta saja).
+- Tautan "lihat di peta" yang sempat ditambahkan di kepala kartu bangunan
+  terpilih dibuang lagi hari itu juga: koordinat cukup di rincian.
+Desanya tetap tidak ditebak dari koordinat; lihat butir tertunda "Lengkapi
+letak".
+
+**Form penilaian: salin per bangunan memilih tujuan, panel Nilai IKSI
+tersembunyi, kepala D.I. baru** (8 Desember 2026).
+- Tombol "Salin ke {jenis} lain" membuka `DialogSalinNilai`: tujuan dicentang
+  sendiri (awalnya tidak ada yang tercentang), saringan Belum diisi / Hasil
+  salinan / Sudah diisi, dan lencana "Akan ditimpa" bila isian manual yang
+  berbeda akan tertimpa. Rincian di RENCANA-PENILAIAN-PER-BANGUNAN.md
+  ("Tujuan salinan dipilih sendiri").
+- Panel Nilai IKSI tersembunyi sejak halaman dibuka (user: "biar lebih luas
+  kalo menilai"). Penggantinya rel ramping `RelNilai` (xl ke atas) berisi
+  nilai, tanda simpan, dan tanda siap diajukan. Garis cahaya mengitari rel
+  sekali saat halaman dibuka dan sekali tiap isian tersimpan, bukan menurut
+  jam. Versi pertama sempat terlihat "macet" karena berhenti selamanya begitu
+  panel pernah dibuka (penanda di localStorage, kini dibuang).
+- Kartu identitas D.I. diganti `KepalaDi` (varian C dari lima pilihan
+  bergambar): latar biru pucat berombak, pil "Sedang dinilai" atau "Hanya
+  dilihat", letak dan tiga luas, serta kotak Kelengkapan berbilah progres.
+- Slider nilai tetap bisa digeser walau indikatornya belum diisi (user: "maybe
+  dibuat bisa aja walaupun blm milih"); dulu terkunci sampai kategori dipilih
+  atau angka diketik. Selama kosong tombolnya abu-abu di ujung kiri, dan
+  mengeklik tombol tanpa menggeser tidak mengisi apa-apa. `.slider-nilai`
+  diberi `touch-action: pan-y` supaya usapan tegak di ponsel tetap
+  menggulir halaman, bukan mengisi indikator yang kebetulan tersentuh.
+- Per Bangunan menampilkan sub-bagian seperti baris judul Excel (user: "dari
+  romawi iv lngsung ke 1 dan yg ngisi kan gatau itu tu sub nilai bagian
+  apaa"). Kelompok Bendung kini terbagi a Mercu sampai h Pagar pengaman,
+  Pintu-pintu bendung atas pintu pengambilan dan penguras, Kantong lumpur
+  atas a sampai c. `kelompokUntukAset()` mengembalikan `nomor` dan
+  `bagian` (daun dipecah menurut induk langsungnya). Tiap judul membawa
+  hitungan terisinya, dan judul tepat di atas kartu menempel di bawah kepala
+  kartu bangunan (tingginya diukur, `--kepala-bangunan`). Kelompok tanpa
+  sub-bagian (sadap, saluran, talang, terjunan) menempelkan judul
+  kelompoknya.
+- Sub-bagian berwarna (user memilih varian B dari empat gambar: "kasih warna
+  lain dong biar ga bingung pas nilai", lalu minta konsisten di tab per D.I.
+  juga). Aturannya satu, di `warna-bagian.tsx`: judul yang langsung
+  membawahi kartu indikator mendapat lencana nomor berwarna, kartunya garis
+  tebal sewarna di tepi kiri (`garis` di KartuIndikator). Warna menurut
+  urutan di antara saudara: a nila, b fuchsia, c biru, d ungu, berulang, jadi
+  bagian yang sama berwarna sama di kedua tab. Merah, kuning, biru muda, dan
+  hijau tidak dipakai karena itu warna kondisi Jelek sampai Baik Sekali.
+  Kartu penunjuk "Dinilai per bangunan" ikut berwarna bila kelompoknya
+  langsung berisi kartu (2.1 Kapasitas saluran, dst.); kelompok bersub-bagian
+  seperti 1.1 Bendung tetap polos. Daun langsung di bawah komponen (II
+  Produktivitas Tanam) tanpa warna karena tidak punya judul bagian.
 
 **Rekapitulasi di web: kolom Bangunan Utama sampai Kantor/Perumahan berisi
 NILAI komponen Prasarana Fisik; berkas Excel rekap tetap areal terdampak** (7
@@ -1238,6 +1409,20 @@ diekspor HANYA sheet Form Penilaian, tanpa "WAJIB DIBACA" dan "Database").
   ditambahkan (mendatar, selebar satu halaman, judul kolom 7:8 berulang).
   Nama berkas `PENILAIAN IKSI <nama D.I.> (<kode>) <triwulan> <tahun>.xlsx`
   mengikuti pola penamaan di sheet WAJIB DIBACA.
+- Kolom kondisi yang sesuai nilai ikut disorot di berkas Excel, seperti di
+  halaman (8 Desember 2026, user: "kalo ekspor yg hasil per di itu ada
+  warnanya kayak yg di preview juga"). Deskriptor terpilih berlatar 100,
+  bertulisan 800, berbingkai tipis 500 warna kondisinya (rose, amber, sky,
+  emerald); tiga deskriptor lain slate 500 (halaman memakai slate 400 dan
+  latar 50, di kertas terlalu pucat). Berupa FORMAT BERSYARAT, bukan warna
+  tetap: berkasnya hidup, jadi angka sel kuning yang diubah di Excel ikut
+  memindahkan sorotannya. Lima aturan untuk 158 indikator (satu per kolom
+  I..L, satu peredup berprioritas terendah), rumusnya mis.
+  `AND(ISNUMBER($I15),$I15>=60,$I15<80)`, relatif terhadap deskriptor
+  teratas (baris 14) sehingga tiap deskriptor membaca sel kuning di
+  bawahnya; batasnya dari `INFO_KATEGORI_KONDISI`. Judul I7..L7 beserta
+  rentangnya ikut diperiksa. Penampil yang tidak mengenal format bersyarat
+  menampilkan templat polos.
 - Route `/api/hasil/ekspor?id=<penilaian>`: RLS + pemeriksaan UPT, 404 untuk
   penilaian UPT lain. Templat dibaca dari disk, jadi diikutkan ke fungsi
   Vercel lewat `outputFileTracingIncludes` (gotcha 60).
@@ -2967,3 +3152,54 @@ satu halaman.
     ketikan di state sendiri, baca angkanya terpisah (`bacaAngkaDesimal()` di
     utils.ts, terima koma maupun titik), dan rapikan tampilannya saat blur.
     (Contohnya dulu `IsianHa` di panel-areal.tsx, kini dihapus bersama tab Areal Terdampak.)
+62. **Format bersyarat ExcelJS: isi warna latar dxf di `fgColor` DAN
+    `bgColor`.** Untuk isian solid di aturan format bersyarat, Excel
+    mengambil warnanya dari `bgColor`, sebagian aplikasi lain dari
+    `fgColor`; contoh di dokumentasi ExcelJS hanya memakai `bgColor`.
+    Tipe `Worksheet` ExcelJS 4.4 juga belum memuat `conditionalFormattings`
+    (padahal terbaca dari berkas), dan bagian gaya yang tidak ada terbaca
+    `null`, bukan `undefined`. Sheet hasil ekspor Form Penilaian bernama
+    `sheet2.xml` di dalam zip (nomor sheet templat), bukan `sheet1.xml`.
+63. **Rute API yang dipanggil pengunjung publik wajib dikecualikan dari matcher
+    proxy.** `perbaruiSesi` mengalihkan setiap permintaan tanpa sesi ke /masuk,
+    termasuk POST dari `fetch` di halaman publik, sehingga pencatat kunjungan
+    gagal diam-diam. /api/kunjungan dikecualikan persis (`api/kunjungan$`) di
+    src/proxy.ts. Uji: POST tanpa cookie ke server dev harus dijawab rute itu
+    sendiri (sebelum migrasi 0027: 503 JSON), bukan 307 ke /masuk.
+64. **`transition-[visibility]` dua arah membuat SEMUA gerak di dalamnya jatuh
+    ke main thread.** Saat membuka, bingkai pertama transisi visibility masih
+    `hidden` (nilai awal), padahal transform dan opacity anak-anaknya mulai di
+    bingkai itu. Chrome menilai gerak itu "tidak berefek" (kode 131072,
+    CompositorPropertyAnimationsHaveNoEffect) dan menjalankannya di main thread
+    sampai selesai, jadi tersendat begitu main thread sibuk. Pasang transisi
+    visibility hanya saat MENUTUP: `buka ? "visible" : "invisible
+    transition-[visibility] duration-300"` (laci menu, navbar.tsx). Cara
+    memeriksa: rekam jejak dengan kategori `blink.animations`, lihat event
+    "Animation" berargumen `compositeFailed` (hanya animasi yang gagal yang
+    tercatat).
+65. **Seret berbasis pointer di elemen `touch-action: none` tetap meninggalkan
+    fling.** Gulirnya disaring, tetapi `GestureFlingStart` dari seretan yang
+    dilepas cepat sudah ditangkap FlingController sebelum disaring. Ketukan
+    berikutnya (dalam ±1 detik) dianggap penghenti fling, jadi tidak menjadi
+    `click`: tombol harus diketuk dua kali. Obatnya: pendengar `touchmove`
+    tidak pasif yang memanggil `preventDefault()` di pegangan seret. Dipasang
+    di kepala `LembarBawah` dan tombol Aksesibilitas. Terukur: ketukan pertama
+    sesudah seret cepat 1/4 berhasil tanpa ini, 4/4 dengan ini.
+66. **Jangan menghitung letak elemen fixed dari `window.innerHeight` di
+    ponsel.** Nilainya berubah setiap bilah alamat muncul atau hilang saat
+    digulir (ada event resize). Tambat dengan `bottom`/`top` CSS, dan bila
+    perlu tinggi layar pakai `document.documentElement.clientHeight`, yang
+    tetap.
+67. **Menguji sentuhan dengan Playwright headless.**
+    - `Input.synthesizeScrollGesture` bersumber sentuh tidak mengirim
+      `touchmove` sama sekali dan tidak menggulir, bahkan di halaman kosong.
+    - `Input.dispatchTouchEvent` mengirim event-nya tetapi tidak menghasilkan
+      gulir bawaan. Uji keputusan pengendali lewat `defaultPrevented`.
+    - Begitu ada pendengar `touchmove` tidak pasif, tiap panggilan CDP makan
+      ±45 ms. Uji lemparan wajib memberi `timestamp` eksplisit.
+    - Hati-hati, user agent perangkat Playwright (Pixel 7, iPhone 13) tidak
+      dikenali `apakahBot()`. Membuka build produksi lokal (`next start`)
+      dengan emulasi itu ikut MENCATAT kunjungan ke `kunjungan_harian` produksi
+      (8 Desember 2026: uji tampilan ponsel di build lokal hampir pasti ikut
+      tercatat untuk tanggal itu; isi tabelnya belum diperiksa). Uji di server
+      dev (tidak mencatat), atau pakai user agent berisi "HeadlessChrome".

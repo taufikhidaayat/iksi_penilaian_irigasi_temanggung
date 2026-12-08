@@ -130,6 +130,35 @@ html.transisi-tema * {
   }
 }
 
+/* `.garis-sapa`: tepat satu putaran, muncul dan padam perlahan. Diputar ulang
+   dengan memasang ulang elemennya, bukan dengan jam. */
+@keyframes garis-sapa {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* Pengganti tanpa gerak: seluruh bingkai menyala lalu padam, tidak berputar. */
+@keyframes garis-sapa-redup {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 0.8;
+  }
+}
+
 @keyframes toast-susut {
   from {
     transform: scaleX(1);
@@ -213,6 +242,34 @@ html.transisi-tema * {
     }
   }
 
+  /*
+   * Garis cahaya biru yang mengitari rel panel Nilai IKSI selagi panel itu
+   * disembunyikan: sekali saat rel muncul, lalu sekali tiap isian tersimpan
+   * (lihat rel-nilai.tsx). Teknik dan alasannya sama dengan `.garis-jalan`.
+   */
+  .garis-sapa {
+    fill: none;
+    stroke: var(--color-brand-500);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 20 80;
+    opacity: 0;
+    animation: garis-sapa 2.2s cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+
+  .garis-sapa-wadah {
+    filter: drop-shadow(0 0 3px rgb(59 130 246 / 0.55));
+  }
+
+  /* Tanpa gerak bagi yang mematikan animasi di sistemnya: bingkai menyala
+     lalu padam di tempat. */
+  @media (prefers-reduced-motion: reduce) {
+    .garis-sapa {
+      stroke-dasharray: none;
+      animation-name: garis-sapa-redup;
+    }
+  }
+
   /* Slider nilai indikator.
      `accent-color` bawaan browser menyerahkan bentuk thumb ke sistem operasi —
      di Windows hasilnya kotak gelap dan bagian track yang terisi tidak ikut
@@ -225,6 +282,10 @@ html.transisi-tema * {
     height: 1.25rem;
     background: transparent;
     --jalur-slider: var(--garis);
+    /* Slider yang belum diisi kini ikut aktif. Usapan tegak di layar sentuh
+       harus menggulir halaman, bukan diam-diam memberi nilai pada indikator
+       yang kebetulan tersentuh; hanya geseran mendatar yang menggeser. */
+    touch-action: pan-y;
   }
 
   .slider-nilai::-webkit-slider-runnable-track {
@@ -562,6 +623,18 @@ html.transisi-tema * {
   }
 }
 
+/* Lembar bawah peta ponsel (LembarBawah) naik dari tepi bawah. Memakai
+   `transform`; seretan jarinya memakai properti `translate`, jadi keduanya
+   tidak saling menimpa. */
+@keyframes jt-lembar-naik {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @layer components {
   /* Teks sorotan pada judul hero. */
   .jt-teks-gradien {
@@ -596,6 +669,10 @@ html.transisi-tema * {
     animation: jt-pudar-masuk 200ms ease-out both;
   }
 
+  .jt-lembar-naik {
+    animation: jt-lembar-naik 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
   /* Posisi diam batang dasbor mini bila animasinya mati (gerakan dikurangi,
      "Hentikan animasi"). */
   .jt-batang {
@@ -614,7 +691,8 @@ html.transisi-tema * {
     .jt-turun,
     .jt-geser-masuk,
     .jt-geser-masuk-kiri,
-    .jt-pudar-masuk {
+    .jt-pudar-masuk,
+    .jt-lembar-naik {
       animation: none;
     }
     .jt-progres {

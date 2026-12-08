@@ -143,9 +143,42 @@ export const INDIKATOR_PER_UNIT: ReadonlySet<string> = new Set(
 export interface KelompokIndikator {
   /** Kode node induk kelompok, mis. "I.3.3-1.a". */
   kode: string;
+  /** Nomor tampil sesuai Excel, mis. "1.1" atau "a". */
+  nomor: string;
   label: string;
   /** Daun yang harus diisi, sudah disaring menurut kantong lumpur. */
   daun: readonly IndikatorNode[];
+  /**
+   * Daun yang sama, dikelompokkan menurut sub-bagiannya seperti baris judul
+   * di Excel Form Penilaian. Kelompok Bendung, misalnya, terbagi atas
+   * a Mercu, b Sayap, c Lantai Bendung, dan seterusnya, dan beberapa
+   * indikatornya bernama sama di sub-bagian berbeda ("Lapisan permukaan
+   * mengelupas" ada di Mercu, Sayap, dan Lantai Bendung). Kelompok yang
+   * daunnya langsung di bawahnya berisi satu bagian dengan `induk` null.
+   */
+  bagian: readonly BagianKelompok[];
+}
+
+/** Sub-bagian sebuah kelompok, mis. "a Mercu" di kelompok Bendung. */
+export interface BagianKelompok {
+  /** Node induk langsung daun-daunnya; null bila daunnya langsung di bawah kelompok. */
+  induk: IndikatorNode | null;
+  daun: readonly IndikatorNode[];
+}
+
+/**
+ * Memecah daun sebuah kelompok menurut induk langsungnya. Daun sudah terurut
+ * seperti baris Excel, jadi daun berinduk sama selalu berurutan.
+ */
+function pecahBagian(kodeKelompok: string, daun: readonly IndikatorNode[]): BagianKelompok[] {
+  const hasil: { induk: IndikatorNode | null; daun: IndikatorNode[] }[] = [];
+  for (const d of daun) {
+    const induk = d.parent && d.parent !== kodeKelompok ? (NODE_BY_KODE.get(d.parent) ?? null) : null;
+    const akhir = hasil.at(-1);
+    if (akhir && akhir.induk?.kode === induk?.kode) akhir.daun.push(d);
+    else hasil.push({ induk, daun: [d] });
+  }
+  return hasil;
 }
 
 /**
@@ -162,13 +195,19 @@ export function kelompokUntukAset(
   if (!kelompok) return [];
 
   return kelompok
-    .map((kode) => ({
-      kode,
-      label: NODE_BY_KODE.get(kode)?.label ?? kode,
-      daun: (DAUN_KELOMPOK.get(kode) ?? [])
+    .map((kode) => {
+      const node = NODE_BY_KODE.get(kode);
+      const daun = (DAUN_KELOMPOK.get(kode) ?? [])
         .map((k) => NODE_BY_KODE.get(k)!)
-        .filter((n) => isRelevan(n, kl)),
-    }))
+        .filter((n) => isRelevan(n, kl));
+      return {
+        kode,
+        nomor: node?.nomor ?? "",
+        label: node?.label ?? kode,
+        daun,
+        bagian: pecahBagian(kode, daun),
+      };
+    })
     .filter((k) => k.daun.length > 0);
 }
 

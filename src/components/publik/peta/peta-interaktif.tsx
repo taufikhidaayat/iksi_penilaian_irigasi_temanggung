@@ -14,6 +14,7 @@ import { useKurangiGerak } from "../gerak";
 import { cari, type EntriPeta, entriPeta } from "./cari-peta";
 import { muatIkonPeta } from "./ikon-peta";
 import type { Dasar, FiturPeta, RincianFitur, Tema } from "./jenis-peta";
+import { LembarBawah } from "./lembar-bawah";
 import {
   ATRIBUSI_DATA,
   LAPISAN_KLIK,
@@ -669,35 +670,23 @@ export function PetaInteraktif({
                   </div>
                 )}
                 {/* Ponsel dan tablet: lembar bawah di dalam kartu peta (di luar
-                    elemen layar penuh tidak ada yang tampil). */}
+                    elemen layar penuh tidak ada yang tampil), bisa diseret ke
+                    bawah untuk menutupnya. `key`: lembar Rincian dan Pilih
+                    Layer dipasang terpisah, jadi yang baru tampil selalu naik
+                    dari bawah (mis. Pilih Layer kembali setelah Rincian ditutup). */}
                 {!lebar && !hasilCari && (terpilih || panelBuka) && (
-                  <section
+                  <LembarBawah
+                    key={terpilih ? "rincian" : "lapisan"}
                     id={terpilih ? undefined : idPanel}
-                    aria-label={terpilih ? "Rincian" : "Lapisan dan keterangan"}
-                    className="jt-pudar-masuk absolute inset-x-0 bottom-0 z-30 flex max-h-[72%] flex-col rounded-t-[1.75rem] bg-white shadow-[0_-24px_60px_-24px_rgba(10,31,92,0.5)]"
+                    label={terpilih ? "Rincian" : "Lapisan dan keterangan"}
+                    judul={terpilih ? "Rincian" : "Pilih Layer"}
+                    labelTutup={terpilih ? "Tutup rincian" : "Sembunyikan panel lapisan dan keterangan"}
+                    onTutup={() => (terpilih ? pilih(null) : setPanelBuka(false))}
+                    className="absolute inset-x-0 bottom-0 z-30 max-h-[72%]"
+                    kelasIsi="pt-2"
                   >
-                    <div className="relative flex items-center justify-between px-5 pb-1 pt-4">
-                      <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-jt-garis" />
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">
-                        {terpilih ? "Rincian" : "Pilih Layer"}
-                      </p>
-                      {terpilih ? (
-                        tombolTutup("Tutup rincian")
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setPanelBuka(false)}
-                          aria-label="Sembunyikan panel lapisan dan keterangan"
-                          className="grid size-9 shrink-0 place-items-center rounded-full text-jt-kabut transition-colors hover:text-jt-tinta"
-                        >
-                          <X className="size-5" aria-hidden />
-                        </button>
-                      )}
-                    </div>
-                    <div className="jt-gulir relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">
-                      {terpilih ? <KartuRincian fitur={terpilih} idJudul="judul-rincian" /> : isiPanel}
-                    </div>
-                  </section>
+                    {terpilih ? <KartuRincian fitur={terpilih} idJudul="judul-rincian" /> : isiPanel}
+                  </LembarBawah>
                 )}
               </>
             )}
@@ -797,21 +786,18 @@ export function PetaInteraktif({
         </div>
       </div>
 
-      {/* Halaman, ponsel (bukan layar penuh): rincian sebagai lembar di bawah layar. */}
+      {/* Halaman, ponsel (bukan layar penuh): rincian sebagai lembar di bawah
+          layar, bisa diseret ke bawah untuk menutupnya. */}
       {!beranda && !lebar && !penuh && terpilih && !hasilCari && (
-        <section
-          aria-label="Rincian bangunan"
-          className="fixed inset-x-0 bottom-0 z-45 flex max-h-[62dvh] flex-col rounded-t-[1.75rem] bg-white shadow-[0_-24px_60px_-24px_rgba(10,31,92,0.5)]"
+        <LembarBawah
+          label="Rincian bangunan"
+          judul="Rincian"
+          labelTutup="Tutup rincian"
+          onTutup={() => pilih(null)}
+          className="fixed inset-x-0 bottom-0 z-45 max-h-[62dvh]"
         >
-          <div className="relative flex items-center justify-between px-5 pb-1 pt-4">
-            <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-jt-garis" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-jt-kabut">Rincian</p>
-            {tombolTutup("Tutup rincian")}
-          </div>
-          <div className="jt-gulir relative flex-1 overflow-y-auto px-5 pb-6">
-            <KartuRincian fitur={terpilih} idJudul="judul-rincian" />
-          </div>
-        </section>
+          <KartuRincian fitur={terpilih} idJudul="judul-rincian" />
+        </LembarBawah>
       )}
 
       <p className="sr-only" aria-live="polite">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  keteranganDesa,
   koordinatAset,
   letakAset,
   namaDiBerbeda,
@@ -63,7 +64,7 @@ describe("letakAset", () => {
     expect(letakAset({ desa: null, kecamatan: "Kedu" })).toBe("Kec. Kedu");
   });
 
-  it("mengembalikan null bila letaknya memang belum dicatat", () => {
+  it("mengembalikan null bila desa dan kecamatannya sama-sama kosong", () => {
     // 556 gorong-gorong di register tidak punya desa maupun kecamatan.
     expect(letakAset({ desa: null, kecamatan: null })).toBeNull();
   });
@@ -77,7 +78,7 @@ describe("rincianAset", () => {
       "Nomenklatur",
       "Ruas",
       "Panjang",
-      "Letak",
+      "Desa",
       "Nomor aset",
     ]);
     expect(r.find((x) => x.label === "Ruas")?.nilai).toBe("Buang → Sadap Alam");
@@ -120,9 +121,9 @@ describe("rincianAset", () => {
       },
       "gorong_gorong",
     );
-    const letak = r.find((x) => x.label === "Letak");
-    expect(letak?.kosong).toBe(true);
-    expect(letak?.nilai).toBe("belum dicatat");
+    const desa = r.find((x) => x.label === "Desa");
+    expect(desa?.kosong).toBe(true);
+    expect(desa?.nilai).toBe("belum ada");
     expect(r.find((x) => x.label === "Nomor aset")?.kosong).toBe(true);
   });
 
@@ -372,6 +373,59 @@ const PELIMPAH_TERTUKAR = {
   nama_bang: "Pp.Abr.01",
   atribut: { X: -7.23459798845, Y: -7.23459798845, T_Jatuh: 2, L_plmph: 1, tjnn_b_olk: 2, bhn_bngnan: "Pasangan Batu" },
 };
+
+describe("keteranganDesa", () => {
+  it("memakai desa dan kecamatan bila tercatat", () => {
+    expect(keteranganDesa(SALURAN_SIRANDU)).toEqual({
+      teks: "Watukumpul, Kec. Parakan",
+      ada: true,
+      peringatan: false,
+    });
+  });
+
+  it("menyebut desanya yang kosong, bukan letak atau koordinat", () => {
+    expect(keteranganDesa(SADAP_GIS)).toMatchObject({ teks: "desa belum ada", ada: false });
+    expect(keteranganDesa(TANPA_BUKU)).toMatchObject({ teks: "desa belum ada", ada: false });
+  });
+
+  it("hanya memperingatkan bangunan buku; berkas GIS memang tidak membawa desa", () => {
+    expect(keteranganDesa(SADAP_GIS).peringatan).toBe(false);
+    expect(keteranganDesa(TANPA_BUKU).peringatan).toBe(true);
+  });
+});
+
+describe("baris Desa dan Koordinat di rincian", () => {
+  it("menaruh desa sebelum koordinat", () => {
+    const label = rincianAset(SADAP_GIS, "sadap").map((x) => x.label);
+    expect(label.indexOf("Desa")).toBeGreaterThan(-1);
+    expect(label.indexOf("Desa")).toBe(label.indexOf("Koordinat") - 1);
+  });
+
+  it("menulis desa belum ada tanpa tanda kuning pada bangunan GIS", () => {
+    const desa = rincianAset(SADAP_GIS, "sadap").find((x) => x.label === "Desa");
+    expect(desa?.nilai).toBe("belum ada");
+    expect(desa?.kosong).toBeFalsy();
+  });
+
+  it("menulis koordinat belum ada pada bangunan buku yang desanya tercatat", () => {
+    const r = rincianAset({ ...SALURAN_SIRANDU, nama_bang: null, atribut: null }, "sadap");
+    expect(r.find((x) => x.label === "Desa")?.nilai).toBe("Watukumpul, Kec. Parakan");
+    const k = r.find((x) => x.label === "Koordinat");
+    expect(k?.nilai).toBe("belum ada");
+    expect(k?.kosong).toBeFalsy();
+  });
+
+  it("menandai koordinat kosong pada bangunan GIS, yang semestinya bertitik", () => {
+    const k = rincianAset({ ...SADAP_GIS, atribut: { jml_pintu: 1 } }, "sadap").find(
+      (x) => x.label === "Koordinat",
+    );
+    expect(k).toMatchObject({ nilai: "belum ada", kosong: true });
+  });
+
+  it("tidak memberi baris koordinat pada saluran", () => {
+    expect(rincianAset(SALURAN_SIRANDU, "saluran").map((x) => x.label)).not.toContain("Koordinat");
+  });
+});
 
 describe("identitas dari berkas GIS terbaru", () => {
   it("menampilkan Nama Bang sebagai kode bangunan, tepat setelah jenis", () => {

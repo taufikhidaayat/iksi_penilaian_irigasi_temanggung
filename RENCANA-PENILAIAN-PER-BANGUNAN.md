@@ -382,16 +382,29 @@ memang bagian dari komponen itu, hanya diisi dengan cara berbeda. Susunannya:
    dikelompokkan sesuai kelompok di katalog, dan hanya yang berlaku bagi jenis
    itu yang muncul.
 4. **Sebelumnya / Berikutnya** untuk berpindah tanpa balik ke daftar.
-5. **Salin ke semua**, pengisian massal yang menyalin nilai bangunan terbuka ke
-   seluruh bangunan sejenis.
+5. **Salin ke bangunan lain**, pengisian massal yang menyalin nilai bangunan
+   terbuka ke bangunan sejenis yang dicentang penilai (lihat di bawah).
 
-### Yang sengaja tidak ditimpa oleh pengisian massal
+### Tujuan salinan dipilih sendiri (8 Desember 2026)
 
-Bangunan yang sudah diperiksa satu per satu **tidak** ikut tertimpa. Pengisian
-massal itu jalan pintas untuk bangunan yang belum disentuh, bukan alat untuk
-menghapus hasil pemeriksaan yang sudah dikerjakan. Yang dicatat pada kolom
-`massal` adalah cara mengisinya, bukan angkanya, sehingga mengisi tangan dengan
-angka yang kebetulan sama tetap tercatat sebagai pemeriksaan sungguhan.
+Dulu tombolnya langsung menyalin ke **seluruh** bangunan sejenis yang belum
+diperiksa satu per satu. User minta tidak langsung ke semua, tapi bisa memilih,
+termasuk soal bangunan yang sudah diisi. Sekarang tombol "Salin ke saluran lain"
+membuka `dialog-salin-nilai.tsx`:
+
+- Daftar bangunan sejenis bercentang, dengan penyaring **Semua / Belum diisi /
+  Hasil salinan / Sudah diisi**, pencarian, dan paginasi 40 baris. Kotak di
+  kepala daftar mencentang seluruh hasil saringan, bukan hanya halaman yang
+  tampil.
+- Saat dibuka **tidak ada yang tercentang**, jadi tidak ada yang tersalin tanpa
+  dipilih.
+- Bangunan berisian tangan boleh dicentang. Lencananya berubah jadi "Akan
+  ditimpa", dialog menyebut jumlahnya, dan tombol salin berwarna peringatan.
+- Yang disalin hanya indikator yang sudah terisi di bangunan sumber.
+
+Yang dicatat pada kolom `massal` tetap cara mengisinya, bukan angkanya. Sel
+yang angkanya sudah sama dengan sumber **tidak disentuh**, sehingga isian tangan
+yang kebetulan sama tetap tercatat sebagai pemeriksaan sungguhan.
 
 ### Kartu penunjuk di tab Prasarana Fisik
 
@@ -454,6 +467,7 @@ panjangnya lebih dari **7.500 piksel** dalam satu kolom tanpa jeda. Temuannya:
 | Di tengah 33 kartu, tidak ada tanda bangunan mana yang sedang diisi | Kepala kartu menempel: nama, letak, "bangunan 3 dari 23", bilah kemajuan |
 | Tombol pindah bangunan hanya di puncak, ribuan piksel dari kartu terakhir | Tombol pindah diulang di kaki kartu |
 | Tidak tahu kelompok mana yang masih bolong | Hitungan "3/3 terisi" di tiap kepala kelompok |
+| Nomor indikator bendung melompat dari iv ke i, dan "Lapisan permukaan mengelupas" muncul tiga kali tanpa keterangan bagian mana (8 Desember 2026) | Judul sub-bagian bernomor seperti baris Excel ("1.1 Bendung", "a Mercu", "b Sayap"), masing-masing dengan hitungan terisinya; judul tepat di atas kartu ikut menempel di bawah kepala kartu. Judul yang langsung membawahi kartu berlencana nomor berwarna (a nila, b fuchsia, c biru, d ungu, berulang) dan kartunya bergaris sewarna di tepi kiri; aturan yang sama dipakai tab per D.I. |
 | Baris daftar meluber di layar sempit sampai lencana status terpotong | Baris dipecah tiga baris yang membungkus rapi |
 | "Salin ke semua" menyebut jumlah yang lebih besar dari kenyataan | Menyebut jumlah bangunan yang benar-benar akan berubah |
 | Tombol Ajukan mati tanpa keterangan | Sisa indikator disebut per komponen, bisa diklik untuk melompat |
@@ -463,7 +477,9 @@ Kepala kartu yang menempel dan bilah tab sama-sama menempel di puncak, jadi
 tingginya diukur saat jalan dan dibagikan lewat CSS variable `--bilah-tab`.
 Tidak bisa ditulis tetap: bilah tab membungkus jadi satu sampai tiga baris
 tergantung lebar layar, dan letaknya berbeda antara layar sempit (di bawah
-header aplikasi) dan layar lebar (di puncak).
+header aplikasi) dan layar lebar (di puncak). Judul sub-bagian yang menempel
+duduk di bawah keduanya, jadi tinggi kepala kartu bangunan ikut diukur dan
+dibagikan lewat `--kepala-bangunan`.
 
 ## 14. Sisa pekerjaan
 

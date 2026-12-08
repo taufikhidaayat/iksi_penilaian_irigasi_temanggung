@@ -4,8 +4,13 @@ import { join } from "node:path";
 import ExcelJS from "exceljs";
 
 import { KATALOG_INDIKATOR } from "@/lib/iksi/catalog";
-import { hitungSkor, nilaiBerlaku } from "@/lib/iksi/scoring";
-import type { KantongLumpur, NilaiInput } from "@/lib/iksi/types";
+import {
+  INDIKATOR_INPUT,
+  INFO_KATEGORI_KONDISI,
+  hitungSkor,
+  nilaiBerlaku,
+} from "@/lib/iksi/scoring";
+import type { KantongLumpur, KategoriKondisi, NilaiInput } from "@/lib/iksi/types";
 import type { PeriodeTriwulan, StatusPenilaian } from "@/lib/supabase/types";
 import { INFO_STATUS } from "@/lib/tampilan";
 
@@ -27,6 +32,8 @@ import { INFO_STATUS } from "@/lib/tampilan";
  *   - sel kuning tiap indikator (baris kedua tiap indikator, I:L digabung)
  *   - jumlah P3A dan GP3A (H413, H414 pada templat)
  *   - keterangan yang ditulis penilai, di kolom Keterangan indikatornya
+ *   - sorotan kolom kondisi (I..L) yang sesuai nilai tiap indikator, seperti
+ *     di halaman Hasil; berupa format bersyarat, lihat `pasangSorotKondisi`
  *
  * Rumus kolom H ("Nilai Bobot Realisasi") dibiarkan apa adanya, jadi berkasnya
  * tetap hidup: angka yang diubah di Excel langsung menghitung ulang total.
@@ -55,6 +62,40 @@ const KOLOM = {
   isian: 9, // I, sel kuning (I:L digabung) pada baris kedua tiap indikator
   keterangan: 13, // M, digabung dengan N
 } as const;
+
+/**
+ * Empat kolom deskriptor kondisi pada baris pertama tiap indikator, urut dari
+ * Jelek ke Baik Sekali, beserta judulnya di baris 7. Judulnya ikut diperiksa
+ * karena rentang nilainya tertulis di sana: sorotan memakai rentang mesin
+ * skoring, jadi rentang di templat yang diubah harus ketahuan.
+ */
+const KOLOM_KONDISI: readonly { kategori: KategoriKondisi; kolom: number; judul: string }[] = [
+  { kategori: "JELEK", kolom: 9, judul: "Kondisi Jelek (< 60)%" }, // I
+  { kategori: "SEDANG", kolom: 10, judul: "Kondisi Sedang (60 - 79)%" }, // J
+  { kategori: "BAIK", kolom: 11, judul: "Kondisi Baik (80 - 89)%" }, // K
+  { kategori: "BAIK_SEKALI", kolom: 12, judul: "Kondisi Baik Sekali (90 - 100)%" }, // L
+];
+
+const BARIS_JUDUL_KOLOM = 7;
+
+/**
+ * Warna sorotan kondisi, sama dengan kolom kondisi di halaman Hasil
+ * (`SOROT_KONDISI` di components/hasil/rincian-hasil.tsx): latar muda,
+ * tulisan tua, bingkai sewarna. Latarnya setingkat lebih pekat daripada di
+ * layar (100, bukan 50), karena di Excel dan di kertas warna 50 nyaris putih.
+ */
+const SOROT_KONDISI: Record<KategoriKondisi, { latar: string; teks: string; bingkai: string }> = {
+  JELEK: { latar: "FFFFE4E6", teks: "FF9F1239", bingkai: "FFF43F5E" }, // rose 100, 800, 500
+  SEDANG: { latar: "FFFEF3C7", teks: "FF92400E", bingkai: "FFF59E0B" }, // amber
+  BAIK: { latar: "FFE0F2FE", teks: "FF075985", bingkai: "FF0EA5E9" }, // sky
+  BAIK_SEKALI: { latar: "FFD1FAE5", teks: "FF065F46", bingkai: "FF10B981" }, // emerald
+};
+
+/**
+ * Tulisan tiga deskriptor lain pada indikator yang sudah dinilai. Halaman
+ * Hasil memakai slate 400; di sini slate 500 supaya tetap terbaca saat dicetak.
+ */
+const TEKS_REDUP = "FF64748B";
 
 /** Lebar gabungan kolom Keterangan (M + N) pada templat, dalam satuan lebar kolom Excel. */
 const LEBAR_KETERANGAN = 18.89 + 9.44;
@@ -230,6 +271,19 @@ function periksaLabelIdentitas(ws: ExcelJS.Worksheet): void {
   }
 }
 
+function periksaJudulKondisi(ws: ExcelJS.Worksheet): void {
+  for (const { kolom, judul } of KOLOM_KONDISI) {
+    const sel = ws.getCell(BARIS_JUDUL_KOLOM, kolom);
+    const tertulis = teksSel(sel.value);
+    if (samakan(tertulis) !== samakan(judul)) {
+      throw new Error(
+        `Templat Form Penilaian berubah: sel ${sel.address} seharusnya "${judul}", ` +
+          `tertulis "${tertulis.replace(/\s+/g, " ").trim()}".`,
+      );
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Penulisan                                                           */
 /* ------------------------------------------------------------------ */
@@ -350,6 +404,86 @@ function tulisBlokKeterangan(ws: ExcelJS.Worksheet, blok: BlokKeterangan): void 
   }
 }
 
+/**
+ * Syarat Excel sebuah kategori kondisi untuk angka di sel `isian`, dengan
+ * batas yang sama seperti `kategoriKondisi`: batas bawah ikut, batas atas
+ * tidak, jadi 79,5 tetap Sedang dan 80 sudah Baik. `ISNUMBER` mencegah sel
+ * kosong terbaca 0 (Jelek).
+ */
+function syaratKondisi(kategori: KategoriKondisi, isian: string): string {
+  const i = KOLOM_KONDISI.findIndex((k) => k.kategori === kategori);
+  const berikut = KOLOM_KONDISI[i + 1]?.kategori;
+  const syarat = [`ISNUMBER(${isian})`];
+  if (i > 0) syarat.push(`${isian}>=${INFO_KATEGORI_KONDISI[kategori].min}`);
+  if (berikut) syarat.push(`${isian}<${INFO_KATEGORI_KONDISI[berikut].min}`);
+  return `AND(${syarat.join(",")})`;
+}
+
+/**
+ * Menyorot deskriptor kondisi yang sesuai nilai tiap indikator, seperti di
+ * halaman Hasil (user, 8 Desember 2026: ekspornya "ada warnanya kayak yg di
+ * preview"). Deskriptor terpilih berlatar dan berbingkai warna kondisinya,
+ * tiga lainnya diredupkan.
+ *
+ * Sorotannya format bersyarat (conditional formatting), bukan warna tetap.
+ * Berkas ini sengaja dibiarkan hidup: angka di sel kuning yang diubah di
+ * Excel ikut menghitung ulang kolom H, dan sorotannya ikut pindah. Warna
+ * tetap akan tertinggal di kolom lama dan menunjuk kondisi yang salah.
+ *
+ * Lima aturan cukup untuk seluruh indikator: satu per kolom kondisi, satu
+ * untuk meredupkan. Rujukan `$I<baris>` di rumusnya relatif terhadap sel
+ * pertama rentangnya (deskriptor teratas), jadi di tiap deskriptor ia
+ * menunjuk sel kuning tepat di bawahnya.
+ */
+function pasangSorotKondisi(ws: ExcelJS.Worksheet, peta: PetaTemplat): void {
+  const baris = INDIKATOR_INPUT.map((n) => peta.baris.get(n.kode)!).sort((a, b) => a - b);
+  const isian = `$${ws.getColumn(KOLOM.isian).letter}${baris[0] + 1}`;
+
+  KOLOM_KONDISI.forEach(({ kategori, kolom }, i) => {
+    const huruf = ws.getColumn(kolom).letter;
+    const warna = SOROT_KONDISI[kategori];
+    const garis = { style: "thin", color: { argb: warna.bingkai } } as const;
+    ws.addConditionalFormatting({
+      ref: baris.map((r) => `${huruf}${r}`).join(" "),
+      rules: [
+        {
+          type: "expression",
+          priority: i + 1,
+          formulae: [syaratKondisi(kategori, isian)],
+          style: {
+            // Excel mengambil warna latar format bersyarat dari bgColor,
+            // sebagian aplikasi lain dari fgColor; keduanya diisi sama.
+            fill: {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: warna.latar },
+              bgColor: { argb: warna.latar },
+            },
+            font: { color: { argb: warna.teks } },
+            border: { top: garis, left: garis, bottom: garis, right: garis },
+          },
+        },
+      ],
+    });
+  });
+
+  // Prioritasnya paling rendah, jadi deskriptor yang terpilih tetap memakai
+  // warna tulisan kategorinya sendiri.
+  const kiri = ws.getColumn(KOLOM_KONDISI[0].kolom).letter;
+  const kanan = ws.getColumn(KOLOM_KONDISI[KOLOM_KONDISI.length - 1].kolom).letter;
+  ws.addConditionalFormatting({
+    ref: baris.map((r) => `${kiri}${r}:${kanan}${r}`).join(" "),
+    rules: [
+      {
+        type: "expression",
+        priority: KOLOM_KONDISI.length + 1,
+        formulae: [`ISNUMBER(${isian})`],
+        style: { font: { color: { argb: TEKS_REDUP } } },
+      },
+    ],
+  });
+}
+
 const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "numeric",
@@ -404,6 +538,7 @@ export async function bangunFormPenilaianExcel(
   }
 
   periksaLabelIdentitas(ws);
+  periksaJudulKondisi(ws);
   const peta = petakanTemplat(ws);
   buangRumusAsing(ws);
 
@@ -459,6 +594,7 @@ export async function bangunFormPenilaianExcel(
   }
 
   for (const blok of blokCatatan.values()) tulisBlokKeterangan(ws, blok);
+  pasangSorotKondisi(ws, peta);
 
   const adaIsian = skor.komponen.some((k) => skor.nilai.get(k.kode) != null);
   isiHasilRumus(ws.getCell(BARIS_TOTAL, KOLOM.realisasi), adaIsian ? skor.total : null);

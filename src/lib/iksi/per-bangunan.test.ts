@@ -13,7 +13,7 @@ import {
   statistikPengisian,
   type BarisNilaiAset,
 } from "./per-bangunan";
-import { INDIKATOR_INPUT, NODE_BY_KODE, hitungSkor } from "./scoring";
+import { ANAK_BY_PARENT, INDIKATOR_INPUT, NODE_BY_KODE, hitungSkor } from "./scoring";
 import type { JenisAset } from "@/lib/supabase/types";
 import type { KantongLumpur } from "./types";
 
@@ -116,6 +116,59 @@ describe("pemetaan jenis aset", () => {
   it("berbagi kelompok Tanggul antara saluran dan bangunan pengaman", () => {
     expect(KELOMPOK_PER_JENIS.saluran).toContain("I.2.2-2");
     expect(KELOMPOK_PER_JENIS.bangunan_pengaman).toEqual(["I.2.2-2"]);
+  });
+});
+
+describe("sub-bagian kelompok, seperti baris judul Excel", () => {
+  it("memecah kelompok Bendung menjadi a Mercu sampai h Pagar pengaman", () => {
+    const bendung = kelompokUntukAset("bendung", "ada").find((k) => k.kode === "I.1.1-1")!;
+    expect(bendung.nomor).toBe("1.1");
+    expect(bendung.bagian.map((b) => `${b.induk?.nomor} ${b.induk?.label}`)).toEqual([
+      "a Mercu",
+      "b Sayap",
+      "c Lantai Bendung",
+      "d Tanggul penutup hulu dan hilir",
+      "e Jembatan (di atas mercu/pelat layan)",
+      "f Papan Operasi",
+      "g Mistar ukur",
+      "h Pagar pengaman",
+    ]);
+  });
+
+  it("membedakan indikator bernama sama lewat sub-bagiannya", () => {
+    // "Lapisan permukaan mengelupas" ada di Mercu, Sayap, dan Lantai Bendung.
+    const bendung = kelompokUntukAset("bendung", "ada").find((k) => k.kode === "I.1.1-1")!;
+    const letak = bendung.bagian
+      .filter((b) => b.daun.some((d) => d.label === "Lapisan permukaan mengelupas"))
+      .map((b) => b.induk?.label);
+    expect(letak).toEqual(["Mercu", "Sayap", "Lantai Bendung"]);
+  });
+
+  it("tidak membuang atau mengulang daun saat dipecah", () => {
+    for (const jenis of JENIS_PER_UNIT) {
+      for (const kl of ["ada", "tidak"] as const) {
+        for (const k of kelompokUntukAset(jenis, kl)) {
+          expect(k.bagian.flatMap((b) => b.daun), `${jenis} ${k.kode} ${kl}`).toEqual(k.daun);
+        }
+      }
+    }
+  });
+
+  it("tidak ada node yang anaknya campuran daun dan cabang", () => {
+    // Warna sub-bagian (warna-bagian.tsx) dan pemecahan bagian di atas sama-sama
+    // menganggap begitu. Bila katalog kelak memuat node campuran, daunnya akan
+    // tampil tanpa warna; test ini yang memberi tahu lebih dulu.
+    for (const [induk, anak] of ANAK_BY_PARENT) {
+      if (induk === null) continue;
+      const daun = anak.filter((k) => NODE_BY_KODE.get(k)?.agregasi === "leaf").length;
+      expect(daun === 0 || daun === anak.length, induk).toBe(true);
+    }
+  });
+
+  it("kelompok yang daunnya langsung di bawahnya berisi satu bagian tanpa induk", () => {
+    const [induk] = kelompokUntukAset("sadap", "ada");
+    expect(induk.bagian).toHaveLength(1);
+    expect(induk.bagian[0].induk).toBeNull();
   });
 });
 

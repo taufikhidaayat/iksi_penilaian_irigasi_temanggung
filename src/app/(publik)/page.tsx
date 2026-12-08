@@ -8,6 +8,7 @@ import { KenaliBangunan } from "@/components/publik/beranda/kenali-bangunan";
 import { PetaBeranda } from "@/components/publik/beranda/peta-beranda";
 import { SorotanIksi } from "@/components/publik/beranda/sorotan-iksi";
 import { StatistikBerandaBagian } from "@/components/publik/beranda/statistik";
+import { StatistikPengunjung } from "@/components/publik/beranda/statistik-pengunjung";
 import { Tentang } from "@/components/publik/beranda/tentang";
 import { OMBAK_HERO, OmbakAir } from "@/components/publik/ombak-air";
 import { ambilStatistikBeranda } from "@/lib/data/beranda";
@@ -66,7 +67,8 @@ export default async function Beranda() {
       {/* Urutan sejak 29 November 2026 (user: IKSI bukan bagian utama
           jagaTeman; sepuluh jenis bangunan tepat di bawah hero): bangunan,
           peta interaktif, angka, sorotan IKSI (rinciannya di /iksi), galeri,
-          tentang, informasi publik, ajakan MATUR.
+          tentang, informasi publik, ajakan MATUR, lalu statistik pengunjung
+          tepat di atas footer (8 Desember 2026).
 
           Ombak hero berakhir putih, warna latar bagian Kenali bangunan.
           -bottom-px: lapis terakhir menutup sampai baris piksel terakhir hero,
@@ -83,6 +85,7 @@ export default async function Beranda() {
       <Tentang />
       <InformasiPublik />
       <AjakanMatur />
+      <StatistikPengunjung />
     </>
   );
 }

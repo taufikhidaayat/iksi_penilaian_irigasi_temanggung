@@ -315,6 +315,22 @@ export interface Database {
           jumlah: number;
         }[];
       };
+      /** Hanya service-role, lewat /api/kunjungan (migrasi 0027). */
+      catat_kunjungan: {
+        Args: {
+          p_catat: boolean;
+          p_pengunjung_baru: boolean;
+        };
+        Returns: {
+          pengunjung_hari_ini: number;
+          tayangan_hari_ini: number;
+          pengunjung_7_hari: number;
+          total_pengunjung: number;
+          total_tayangan: number;
+          /** Tanggal pertama tercatat (YYYY-MM-DD); null bila belum ada kunjungan. */
+          sejak: string | null;
+        }[];
+      };
     };
     Enums: {
       peran_pengguna: PeranPengguna;

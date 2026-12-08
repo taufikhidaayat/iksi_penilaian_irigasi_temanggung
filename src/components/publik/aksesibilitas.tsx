@@ -39,9 +39,17 @@ const BAWAH_MIN_KANAN = 156;
 const AMBANG_GESER = 6;
 
 /* Ukuran layar lewat useSyncExternalStore. Snapshot berupa string supaya
-   nilainya stabil di antara pembacaan; di server kosong. Lebar memakai
-   clientWidth, bukan innerWidth: innerWidth ikut menghitung scrollbar, jadi
-   tombol di sisi kanan akan terlalu mepet ke scrollbar. */
+   nilainya stabil di antara pembacaan; di server kosong.
+   - Lebar memakai clientWidth, bukan innerWidth: innerWidth ikut menghitung
+     scrollbar, jadi tombol di sisi kanan akan terlalu mepet ke scrollbar.
+   - Tinggi memakai clientHeight milik <html> (tinggi layar saat bilah alamat
+     ponsel tampil), bukan innerHeight: innerHeight berubah setiap kali bilah
+     alamat muncul atau tersembunyi saat halaman digulir. Dulu tombol
+     ditambat dari atas (top = innerHeight - bawah - ukuran tombol) dengan
+     transisi, jadi setiap gerak bilah alamat membuatnya meluncur naik turun
+     sendiri (user, 8 Desember 2026: "kadang gerak gerak sendiri di mobile klo
+     di scroll"). Sekarang tombol ditambat dari bawah (`bottom`), yang dijaga
+     browser sendiri tetap di tepi bawah layar, dan tinggi acuannya tetap. */
 function langgananUkuran(cb: () => void) {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
@@ -50,7 +58,7 @@ function langgananUkuran(cb: () => void) {
 function useUkuranLayar(): { lebar: number; tinggi: number } | null {
   const s = useSyncExternalStore(
     langgananUkuran,
-    () => `${document.documentElement.clientWidth}x${window.innerHeight}`,
+    () => `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`,
     () => "",
   );
   if (!s) return null;
@@ -86,11 +94,19 @@ export function AksesibilitasMelayang() {
    * membuat sidebarnya ikut melompat ke seberang.
    */
   const [bukaDi, setBukaDi] = useState<PosisiTombol["sisi"] | null>(null);
-  const [seret, setSeret] = useState<{ x: number; y: number } | null>(null);
+  /** Letak tombol selama digeser: `x` dari kiri, `bawah` dari tepi bawah layar (px). */
+  const [seret, setSeret] = useState<{ x: number; bawah: number } | null>(null);
+  /**
+   * Transisi posisi baru dipasang setelah tombol berdiri di posisi
+   * simpanannya. Tanpa ini, tombol yang posisinya diingat meluncur dari pojok
+   * bawaan setiap kali halaman dimuat.
+   */
+  const [gerakSiap, setGerakSiap] = useState(false);
 
-  const awal = useRef<{ px: number; py: number; x: number; y: number; bergerak: boolean } | null>(null);
-  const posisiSeret = useRef<{ x: number; y: number } | null>(null);
+  const awal = useRef<{ px: number; py: number; x: number; bawah: number; bergerak: boolean } | null>(null);
+  const posisiSeret = useRef<{ x: number; bawah: number } | null>(null);
   const abaikanKlik = useRef(false);
+  const wadahRef = useRef<HTMLDivElement>(null);
   const tombolRef = useRef<HTMLButtonElement>(null);
   const sisiTerkini = useRef(posisi.sisi);
 
@@ -99,6 +115,27 @@ export function AksesibilitasMelayang() {
   useEffect(() => {
     sisiTerkini.current = posisi.sisi;
   }, [posisi.sisi]);
+
+  const adaLayar = layar !== null;
+  useEffect(() => {
+    if (!adaLayar || gerakSiap) return;
+    const id = requestAnimationFrame(() => setGerakSiap(true));
+    return () => cancelAnimationFrame(id);
+  }, [adaLayar, gerakSiap]);
+
+  // Gerak jari di tombol selalu menggesernya, jadi touchmove-nya dicegah:
+  // tanpa ini, geseran yang dilepas cepat dicatat Chrome sebagai fling, dan
+  // ketukan berikutnya (mis. membuka sidebar) hilang sebagai penghenti fling.
+  // Sama dengan kepala lembar bawah peta (lihat peta/lembar-bawah.tsx).
+  useEffect(() => {
+    const tombol = tombolRef.current;
+    if (!tombol) return;
+    const cegah = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    tombol.addEventListener("touchmove", cegah, { passive: false });
+    return () => tombol.removeEventListener("touchmove", cegah);
+  }, []);
 
   const tutup = useCallback(() => {
     setBukaDi(null);
@@ -121,13 +158,13 @@ export function AksesibilitasMelayang() {
   /* ---------------------------- posisi tampil ---------------------------- */
   const bawah = layar ? rapikanBawah(posisi, layar.tinggi) : posisi.bawah;
   const kiri = seret ? seret.x : layar ? (posisi.sisi === "kiri" ? TEPI : layar.lebar - TEPI - UKURAN) : null;
-  const atas = seret ? seret.y : layar ? layar.tinggi - bawah - UKURAN : null;
+  const bawahTampil = seret ? seret.bawah : layar ? bawah : null;
   // Selama digeser, label mengikuti sisi tempat tombol sedang berada.
   const sisi: PosisiTombol["sisi"] =
     seret && layar ? (seret.x + UKURAN / 2 < layar.lebar / 2 ? "kiri" : "kanan") : posisi.sisi;
   // Posisi siap pakai yang paling cocok dengan letak tombol sekarang.
   const posisiAktif: PosisiPreset = `${posisi.sisi}-${
-    atas !== null && layar && atas + UKURAN / 2 < layar.tinggi / 2 ? "atas" : "bawah"
+    layar && bawah + UKURAN / 2 > layar.tinggi / 2 ? "atas" : "bawah"
   }`;
 
   /* ------------------------------- geser ------------------------------- */
@@ -138,7 +175,16 @@ export function AksesibilitasMelayang() {
     // Kotak tombol melebar ke kiri (label) saat di sisi kanan; yang dicatat
     // posisi lingkarannya.
     const x = sisi === "kanan" ? kotak.right - UKURAN : kotak.left;
-    awal.current = { px: e.clientX, py: e.clientY, x, y: kotak.top, bergerak: false };
+    // Jarak ke bawah dibaca dari gaya terhitung, jadi tepat juga bila tombol
+    // masih meluncur menempel ke tepi.
+    const terhitung = wadahRef.current ? parseFloat(getComputedStyle(wadahRef.current).bottom) : NaN;
+    awal.current = {
+      px: e.clientX,
+      py: e.clientY,
+      x,
+      bawah: Number.isFinite(terhitung) ? terhitung : bawah,
+      bergerak: false,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -149,9 +195,11 @@ export function AksesibilitasMelayang() {
     const dy = e.clientY - a.py;
     if (!a.bergerak && Math.hypot(dx, dy) < AMBANG_GESER) return;
     a.bergerak = true;
+    // Batas atas memakai tinggi layar yang sedang tampak (innerHeight): selama
+    // digeser, bilah alamat ponsel diam.
     const baru = {
       x: Math.min(Math.max(a.x + dx, 8), layar.lebar - UKURAN - 8),
-      y: Math.min(Math.max(a.y + dy, ATAS_MIN), layar.tinggi - UKURAN - 8),
+      bawah: Math.min(Math.max(a.bawah - dy, 8), window.innerHeight - ATAS_MIN - UKURAN),
     };
     posisiSeret.current = baru;
     setSeret(baru);
@@ -166,7 +214,7 @@ export function AksesibilitasMelayang() {
     // Klik yang menyusul pointerup ini bukan klik sungguhan.
     abaikanKlik.current = true;
     const sisiBaru = akhir.x + UKURAN / 2 < layar.lebar / 2 ? "kiri" : "kanan";
-    const posisiBaru: PosisiTombol = { sisi: sisiBaru, bawah: layar.tinggi - akhir.y - UKURAN };
+    const posisiBaru: PosisiTombol = { sisi: sisiBaru, bawah: akhir.bawah };
     ubahPosisi({ ...posisiBaru, bawah: rapikanBawah(posisiBaru, layar.tinggi) });
     setSeret(null);
   };
@@ -174,13 +222,16 @@ export function AksesibilitasMelayang() {
   return (
     <>
       <div
+        ref={wadahRef}
         className={cn(
           "fixed z-40 size-14",
-          !seret && "transition-[left,top] duration-300 ease-out",
+          // Meluncur saat menempel ke tepi setelah digeser dan saat berpindah
+          // lewat pilihan posisi; selama digeser tombol mengikuti jari tanpa jeda.
+          gerakSiap && !seret && "transition-[left,bottom] duration-300 ease-out motion-reduce:transition-none",
           // Sebelum ukuran layar terbaca (render server), pakai posisi bawaan.
-          (kiri === null || atas === null) && "bottom-6 left-5",
+          (kiri === null || bawahTampil === null) && "bottom-6 left-5",
         )}
-        style={kiri === null || atas === null ? undefined : { left: kiri, top: atas }}
+        style={kiri === null || bawahTampil === null ? undefined : { left: kiri, bottom: bawahTampil }}
       >
         <button
           ref={tombolRef}

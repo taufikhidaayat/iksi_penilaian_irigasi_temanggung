@@ -458,69 +458,173 @@ export function ruasAset(a: Pick<AsetBerlokasi, "bangunan_hulu" | "bangunan_hili
   return `${hulu ?? "?"} → ${hilir ?? "?"}`;
 }
 
-/** Letak aset, mis. "Watukumpul, Kec. Parakan". Null bila belum dicatat. */
+/**
+ * Desa dan kecamatan aset, mis. "Watukumpul, Kec. Parakan". Null bila
+ * keduanya kosong; untuk ditampilkan, pakai `keteranganDesa()`.
+ */
 export function letakAset(a: Pick<AsetBerlokasi, "desa" | "kecamatan">): string | null {
   const bagian = [a.desa, a.kecamatan ? `Kec. ${a.kecamatan}` : null].filter(Boolean);
   return bagian.length > 0 ? bagian.join(", ") : null;
+}
+
+/** Tautan Google Maps ke satu titik. */
+export function tautanPeta(k: { lintang: number; bujur: number }): string {
+  return `https://www.google.com/maps/search/?api=1&query=${k.lintang},${k.bujur}`;
+}
+
+/**
+ * Desa yang siap ditampilkan di daftar dan kepala kartu, termasuk ketika
+ * kosong.
+ *
+ * Desa adalah keterangan lokasi yang dicari penilai; koordinat hanya
+ * pelengkap dan punya barisnya sendiri di rincian (`rincianAset()`). Desa dan
+ * kecamatan hanya tercatat di Buku Aset, sedangkan berkas GIS Dinas cuma
+ * memuat koordinat (kolom DESA dan KECAMATAN hanya ada di lapisan bendung),
+ * jadi bangunan yang hanya ada di berkas GIS tidak punya desa.
+ *
+ * Dulu tertulis "letak belum dicatat": terbaca seolah ada yang lupa mengisi,
+ * dan kata "letak" rancu dengan titik koordinat (user, 8 Desember 2026). Kini
+ * yang kosong selalu disebut namanya, "desa belum ada". Penandanya mengikuti
+ * nomor aset: redup untuk bangunan dari berkas GIS yang memang tidak membawa
+ * desa, kuning untuk bangunan buku yang desanya tidak tercatat.
+ */
+export interface KeteranganDesa {
+  /** "Kemloko, Kec. Kranggan", atau "desa belum ada". */
+  teks: string;
+  ada: boolean;
+  /** Kosong padahal sumbernya semestinya mencatat: bangunan buku, bukan dari berkas GIS. */
+  peringatan: boolean;
+  /** Keterangan saat kursor diarahkan; hanya ada bila desanya kosong. */
+  penjelasan?: string;
+}
+
+export function keteranganDesa(
+  a: Pick<AsetBerlokasi, "desa" | "kecamatan" | "nama_bang">,
+): KeteranganDesa {
+  const letak = letakAset(a);
+  if (letak) return { teks: letak, ada: true, peringatan: false };
+
+  const dariGis = Boolean(a.nama_bang);
+  return {
+    teks: "desa belum ada",
+    ada: false,
+    peringatan: !dariGis,
+    penjelasan: dariGis
+      ? "Desa dan kecamatan hanya tercatat di Buku Aset, sedangkan berkas GIS Dinas cuma memuat koordinat."
+      : "Buku Aset belum mencatat desa dan kecamatan bangunan ini.",
+  };
+}
+
+/**
+ * Apakah sebuah aset cocok dengan kata kunci pencarian. `q` sudah dipangkas
+ * dan berhuruf kecil.
+ *
+ * Menjangkau seluruh keping identitas, termasuk Nama Bang dari berkas GIS dan
+ * nomor aset asli: petugas yang memegang berkas Excel atau buku cetak mencari
+ * lewat kode itu, bukan nama.
+ */
+export function cocokCariAset(
+  a: Pick<
+    AsetBerlokasi,
+    | "nama_bang"
+    | "nomenklatur"
+    | "nama"
+    | "kode"
+    | "desa"
+    | "kecamatan"
+    | "bangunan_hulu"
+    | "bangunan_hilir"
+  >,
+  q: string,
+): boolean {
+  return [
+    a.nama_bang,
+    a.nomenklatur,
+    a.nama,
+    a.kode,
+    a.desa,
+    a.kecamatan,
+    a.bangunan_hulu,
+    a.bangunan_hilir,
+  ].some((nilai) => nilai?.toLowerCase().includes(q));
+}
+
+/** Baris Nama Bang, atau null untuk bangunan yang tidak ada di berkas GIS. */
+function barisNamaBang(a: AsetBerlokasi, jenis: JenisAset): RincianAset | null {
+  if (!a.nama_bang) return null;
+  return {
+    label: jenis === "bendung" ? "Nama bendung" : "Kode bangunan",
+    nilai: a.nama_bang,
+    judul: 'Kolom "Nama Bang" di berkas GIS Dinas',
+  };
+}
+
+/**
+ * Ukuran dan bahan dari berkas GIS. Kolom yang kosong atau berisi "-" di
+ * berkasnya dilewati; itu memang tidak terdata, bukan kekeliruan baris ini.
+ */
+function barisUkuranGis(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
+  const hasil: RincianAset[] = [];
+  for (const keping of KEPING_GIS[jenis] ?? []) {
+    const nilai = nilaiGis(a.atribut, keping);
+    if (nilai !== null) hasil.push({ label: keping.label, nilai, judul: `Kolom "${keping.kunci}" di berkas GIS` });
+  }
+  return hasil;
+}
+
+/**
+ * Baris koordinat bangunan titik. Null untuk saluran: berkas saluran tidak
+ * memuat titik.
+ *
+ * Koordinat yang kosong ditandai kuning hanya pada bangunan dari berkas GIS,
+ * yang semestinya punya titik. Bangunan buku memang tidak pernah membawa
+ * koordinat, jadi cukup "belum ada" tanpa tanda.
+ */
+function barisKoordinat(a: AsetBerlokasi, jenis: JenisAset): RincianAset | null {
+  if (jenis === "saluran") return null;
+  const k = koordinatAset(a);
+  if (!k) return { label: "Koordinat", nilai: "belum ada", kosong: Boolean(a.nama_bang) };
+  if (!k.wajar) {
+    return {
+      label: "Koordinat",
+      nilai: `${k.lintang}, ${k.bujur}`,
+      kosong: true,
+      judul: "Titik ini jatuh di luar Kabupaten Temanggung. Kemungkinan X dan Y di berkas GIS tertukar atau keliru.",
+    };
+  }
+  return {
+    label: "Koordinat",
+    nilai: `${k.lintang.toFixed(6)}, ${k.bujur.toFixed(6)}`,
+    tautan: tautanPeta(k),
+    judul: "Buka titiknya di Google Maps",
+  };
 }
 
 /**
  * Keping yang berasal dari berkas GIS Dinas saja: Nama Bang, ukuran dan bahan
  * per jenis, lalu koordinat. Bila ada Nama Bang, ia selalu baris pertama.
  *
- * Dipisah dari `rincianAset()` supaya dialog di menu Aset Irigasi bisa
- * menampilkan bagian yang sama persis tanpa menyalin aturannya.
+ * Dipakai dialog di menu Aset Irigasi supaya bagian ini tampil sama persis
+ * dengan form penilaian tanpa menyalin aturannya.
  */
 export function rincianGis(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
-  const hasil: RincianAset[] = [];
-
-  if (a.nama_bang) {
-    hasil.push({
-      label: jenis === "bendung" ? "Nama bendung" : "Kode bangunan",
-      nilai: a.nama_bang,
-      judul: 'Kolom "Nama Bang" di berkas GIS Dinas',
-    });
-  }
-
-  // Kolom yang kosong atau berisi "-" di berkasnya dilewati; itu memang tidak
-  // terdata, bukan kekeliruan baris ini.
-  for (const keping of KEPING_GIS[jenis] ?? []) {
-    const nilai = nilaiGis(a.atribut, keping);
-    if (nilai !== null) hasil.push({ label: keping.label, nilai, judul: `Kolom "${keping.kunci}" di berkas GIS` });
-  }
-
-  // Koordinat hanya ada pada bangunan titik; berkas saluran tidak memuatnya.
-  if (jenis !== "saluran" && a.nama_bang) {
-    const k = koordinatAset(a);
-    if (!k) {
-      hasil.push({ label: "Koordinat", nilai: "belum terdata", kosong: true });
-    } else if (!k.wajar) {
-      hasil.push({
-        label: "Koordinat",
-        nilai: `${k.lintang}, ${k.bujur}`,
-        kosong: true,
-        judul: "Titik ini jatuh di luar Kabupaten Temanggung. Kemungkinan X dan Y di berkas GIS tertukar atau keliru.",
-      });
-    } else {
-      hasil.push({
-        label: "Koordinat",
-        nilai: `${k.lintang.toFixed(6)}, ${k.bujur.toFixed(6)}`,
-        tautan: `https://www.google.com/maps/search/?api=1&query=${k.lintang},${k.bujur}`,
-        judul: "Buka titiknya di Google Maps",
-      });
-    }
-  }
-
-  return hasil;
+  const namaBang = barisNamaBang(a, jenis);
+  const koordinat = a.nama_bang ? barisKoordinat(a, jenis) : null;
+  return [
+    ...(namaBang ? [namaBang] : []),
+    ...barisUkuranGis(a, jenis),
+    ...(koordinat ? [koordinat] : []),
+  ];
 }
 
 /**
  * Seluruh keping identitas sebagai baris label–nilai, siap dirender.
  *
- * Keping yang kosong DIIKUTKAN dengan penanda, bukan dibuang: "letak belum
- * dicatat" adalah informasi yang perlu dilihat petugas — 556 gorong-gorong
- * memang tidak punya desa sama sekali, dan itu harus terlihat, bukan tersamar
- * sebagai baris yang tidak ada.
+ * Keping yang kosong DIIKUTKAN dengan penanda, bukan dibuang: desa atau
+ * koordinat yang belum ada adalah informasi yang perlu dilihat petugas, bukan
+ * tersamar sebagai baris yang tidak ada. Desa ditaruh sebelum koordinat,
+ * karena desalah yang dicari penilai; koordinat hanya pelengkap (lihat
+ * `keteranganDesa()`).
  *
  * Sejak register diisi dari berkas GIS terbaru (migrasi 0025), pengenal
  * utamanya Nama Bang dari Dinas, diikuti ukuran dan bahan bangunan dari
@@ -532,12 +636,10 @@ export function rincianGis(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
 export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
   const rincian: RincianAset[] = [];
   const dariGis = Boolean(a.nama_bang);
-  const gis = rincianGis(a, jenis);
-  const kodeGis = dariGis ? gis[0] : null;
-  const ukuranGis = dariGis ? gis.slice(1) : gis;
+  const namaBang = barisNamaBang(a, jenis);
 
   rincian.push({ label: "Jenis", nilai: JENIS_ASET[jenis].label });
-  if (kodeGis) rincian.push(kodeGis);
+  if (namaBang) rincian.push(namaBang);
 
   if (JENIS_ASET[jenis].punyaNomenklatur && (a.nomenklatur || !dariGis)) {
     rincian.push(
@@ -556,7 +658,7 @@ export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
    * sedikit keping yang benar-benar membedakan satu ruas dari ruas lain saat
    * petugas mencocokkannya di lapangan.
    *
-   * Barisnya DIIKUTKAN dengan penanda ketika kosong, sama seperti letak:
+   * Barisnya DIIKUTKAN dengan penanda ketika kosong, sama seperti desa:
    * "belum terdata" adalah keterangan yang perlu dilihat, bukan baris yang
    * pantas dihilangkan diam-diam.
    */
@@ -568,14 +670,16 @@ export function rincianAset(a: AsetBerlokasi, jenis: JenisAset): RincianAset[] {
     );
   }
 
-  rincian.push(...ukuranGis);
+  rincian.push(...barisUkuranGis(a, jenis));
 
-  const letak = letakAset(a);
+  const desa = keteranganDesa(a);
   rincian.push(
-    letak
-      ? { label: "Letak", nilai: letak }
-      : { label: "Letak", nilai: "belum dicatat", kosong: true },
+    desa.ada
+      ? { label: "Desa", nilai: desa.teks }
+      : { label: "Desa", nilai: "belum ada", kosong: desa.peringatan, judul: desa.penjelasan },
   );
+  const koordinat = barisKoordinat(a, jenis);
+  if (koordinat) rincian.push(koordinat);
 
   rincian.push(
     a.kode

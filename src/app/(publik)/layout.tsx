@@ -5,6 +5,7 @@ import { AksesibilitasMelayang } from "@/components/publik/aksesibilitas";
 import { FooterPublik } from "@/components/publik/footer";
 import { GulirMelayang } from "@/components/publik/gulir-melayang";
 import { NavbarPublik } from "@/components/publik/navbar";
+import { PencatatKunjungan } from "@/components/publik/pencatat-kunjungan";
 import { TombolMelayang } from "@/components/publik/tombol-melayang";
 
 /*
@@ -60,6 +61,7 @@ export default function LayoutPublik({ children }: { children: React.ReactNode }
       <TombolMelayang />
       <AksesibilitasMelayang />
       <GulirMelayang />
+      <PencatatKunjungan />
     </div>
   );
 }

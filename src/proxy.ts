@@ -25,6 +25,10 @@ export const config = {
     // .next/server/functions-config-manifest.json).
     // `\\.` sengaja ganda: dalam string TS itu menghasilkan `\.` di regex,
     // yakni titik literal. Satu backslash saja akan tereskap jadi `.` (karakter apa pun).
-    "/((?!_next/static|_next/image|data/|favicon\\.ico|$|index(?:$|\\.)|peta(?:/|$|\\.)|galeri(?:/|$|\\.)|iksi(?:/|$|\\.)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|geojson|pbf)$).*)",
+    //
+    // /api/kunjungan (pencatat statistik pengunjung, 8 Desember 2026) juga
+    // dilewati, dicocokkan persis: pemanggilnya pengunjung yang tidak pernah
+    // masuk, jadi proxy hanya akan mengalihkannya ke /masuk.
+    "/((?!_next/static|_next/image|data/|api/kunjungan$|favicon\\.ico|$|index(?:$|\\.)|peta(?:/|$|\\.)|galeri(?:/|$|\\.)|iksi(?:/|$|\\.)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|geojson|pbf)$).*)",
   ],
 };

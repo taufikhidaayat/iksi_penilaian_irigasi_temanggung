@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import { FaFileExcel } from "react-icons/fa6";
 
 import { cn } from "@/lib/utils";
@@ -91,7 +91,8 @@ export function Kartu({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   );
 }
 
-export function KartuKepala({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+/** Menerima `ref`, mis. untuk mengukur tinggi kepala kartu yang menempel. */
+export function KartuKepala({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn("border-b border-slate-200 px-5 py-4 dark:border-slate-800", className)}
@@ -139,6 +140,12 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 export interface CentangProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "checked"> {
   checked: boolean;
+  /**
+   * Hanya sebagian anggotanya yang tercentang, untuk kotak "centang semua".
+   * Kotaknya berisi garis, bukan centang, dan pembaca layar menyebutnya
+   * "sebagian tercentang".
+   */
+  sebagian?: boolean;
 }
 
 /**
@@ -148,13 +155,22 @@ export interface CentangProps
  * sistem operasi (lih. slider nilai indikator untuk masalah yang sama).
  */
 export const Centang = React.forwardRef<HTMLInputElement, CentangProps>(function Centang(
-  { className, checked, disabled, ...props },
+  { className, checked, sebagian = false, disabled, ...props },
   ref,
 ) {
+  const dalamRef = React.useRef<HTMLInputElement>(null);
+  React.useImperativeHandle(ref, () => dalamRef.current as HTMLInputElement);
+
+  // `indeterminate` hanya bisa dipasang lewat JavaScript, tidak ada atributnya.
+  const garis = sebagian && !checked;
+  React.useEffect(() => {
+    if (dalamRef.current) dalamRef.current.indeterminate = garis;
+  }, [garis]);
+
   return (
     <span className={cn("relative inline-flex h-4.5 w-4.5 shrink-0", className)}>
       <input
-        ref={ref}
+        ref={dalamRef}
         type="checkbox"
         checked={checked}
         disabled={disabled}
@@ -165,21 +181,25 @@ export const Centang = React.forwardRef<HTMLInputElement, CentangProps>(function
         aria-hidden
         className={cn(
           "pointer-events-none flex h-4.5 w-4.5 items-center justify-center rounded-md border transition-colors duration-150",
-          checked
+          checked || garis
             ? "border-brand-600 bg-brand-600"
             : "border-slate-300 bg-white peer-hover:border-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:peer-hover:border-slate-500",
           "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600",
           disabled && "opacity-50",
         )}
       >
-        <Check
-          className={cn(
-            "h-3 w-3 text-white transition-transform duration-150",
-            checked ? "scale-100" : "scale-0",
-          )}
-          strokeWidth={3}
-          aria-hidden
-        />
+        {garis ? (
+          <Minus className="h-3 w-3 text-white" strokeWidth={3} aria-hidden />
+        ) : (
+          <Check
+            className={cn(
+              "h-3 w-3 text-white transition-transform duration-150",
+              checked ? "scale-100" : "scale-0",
+            )}
+            strokeWidth={3}
+            aria-hidden
+          />
+        )}
       </span>
     </span>
   );
