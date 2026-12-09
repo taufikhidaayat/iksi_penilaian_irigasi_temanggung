@@ -16,8 +16,6 @@ export interface IsiKartuJenis {
   jumlahDi: number;
   jumlahKolom: number;
   ikon: LucideIcon;
-  /** Aset tanah dibedakan warnanya, seperti golongan 02 pada nomor asetnya. */
-  tanah: boolean;
 }
 
 /**
@@ -43,23 +41,11 @@ export function KartuJenis({ isi }: { isi: IsiKartuJenis }) {
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-            isi.tanah
-              ? "bg-amber-50 text-amber-600 group-hover:bg-amber-100 dark:bg-amber-500/10"
-              : "bg-brand-50 text-brand-600 group-hover:bg-brand-100 dark:bg-brand-500/10",
-          )}
-        >
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-100 dark:bg-brand-500/10">
           <Ikon className="h-5 w-5" aria-hidden />
         </div>
         <span
-          className={cn(
-            "rounded-md px-2 py-0.5 font-mono text-[11px] font-medium",
-            isi.tanah
-              ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
-              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
-          )}
+          className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
           title={`Kode tipe pada nomor aset: ${info.kodeTipe}`}
         >
           {info.kodeTipe}

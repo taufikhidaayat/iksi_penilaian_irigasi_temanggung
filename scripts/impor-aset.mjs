@@ -317,10 +317,30 @@ const JENIS_BUKAN_DARI_BUKU = [
   "gorong_gorong",
 ];
 
+/**
+ * Aset tanah (golongan 02, BAB IV buku) TIDAK diimpor lagi.
+ *
+ * Penilaian IKSI tidak menilai tanah, dan atas keputusan Dinas seluruhnya
+ * dihapus dari database pada 9 Desember 2026 (scripts/hapus-aset-tanah.mjs).
+ * Tanpa saringan ini, menjalankan ulang skrip ini mengembalikan 1.615 aset
+ * tanah dari buku. Yang tersisa dari buku tinggal Bangunan Pengaman.
+ */
+const JENIS_TANAH = [
+  "tanah_saluran",
+  "tanah_bangunan_saluran",
+  "tanah_saluran_ma",
+  "tanah_lambiran_sungai",
+  "tanah_lambiran_saluran",
+  "tanah_rumah",
+  "tanah_tidak_tersedia_kib",
+  "jalan_inspeksi",
+];
+
 const aset = barisTabel
   .map(olah)
   .filter(Boolean)
-  .filter((a) => !JENIS_BUKAN_DARI_BUKU.includes(a.jenis));
+  .filter((a) => !JENIS_BUKAN_DARI_BUKU.includes(a.jenis))
+  .filter((a) => !JENIS_TANAH.includes(a.jenis));
 console.log(`  ${aset.length} baris aset\n`);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

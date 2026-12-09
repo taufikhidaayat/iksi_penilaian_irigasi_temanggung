@@ -56,7 +56,10 @@ const BERKAS = [
   { berkas: "05.TERJUNAN FIX.xlsx", jenis: "terjunan", kolomKode: "Nomor.Bang" },
   { berkas: "06.TALANG FIX.xlsx", jenis: "talang", kolomKode: "Nomor.Bang" },
   { berkas: "07.GORONG GORONG FIX.xlsx", jenis: "gorong_gorong", kolomKode: "Nomor.Bang" },
-  { berkas: "12,TANAH SALURAN FIXXXX.xlsx", jenis: "tanah_saluran", kolomKode: "Nomor Tanh" },
+  // 12,TANAH SALURAN FIXXXX.xlsx (kolom nomor "Nomor Tanh") sengaja TIDAK
+  // diimpor lagi: seluruh aset tanah dihapus atas keputusan Dinas
+  // (9 Desember 2026, scripts/hapus-aset-tanah.mjs) karena penilaian IKSI
+  // tidak menilai tanah. Berkasnya tetap disimpan di data/aset-draf/.
 ];
 
 /** Golongan 01 pada segmen ke-3 nomor aset; sisanya golongan 02 (tanah). */

@@ -14,6 +14,11 @@ export interface HasilAset {
   pesan?: string;
 }
 
+/**
+ * Jenis yang boleh disimpan. Aset tanah (golongan 02) sengaja tidak ada:
+ * seluruhnya dihapus atas keputusan Dinas (9 Desember 2026) karena penilaian
+ * IKSI tidak menilai tanah, jadi server menolak bila ada yang mengirimnya.
+ */
 const JENIS = [
   "bendung",
   "saluran",
@@ -22,15 +27,7 @@ const JENIS = [
   "terjunan",
   "talang",
   "gorong_gorong",
-  "tanah_saluran",
   "bangunan_pengaman",
-  "tanah_rumah",
-  "tanah_bangunan_saluran",
-  "tanah_saluran_ma",
-  "tanah_lambiran_sungai",
-  "tanah_lambiran_saluran",
-  "tanah_tidak_tersedia_kib",
-  "jalan_inspeksi",
   // `satisfies` menolak jenis yang hanya ada di menu Aset Draf, mis.
   // `bendung_baru`, supaya tidak pernah bisa tersimpan sebagai aset resmi.
 ] as const satisfies readonly JenisAsetResmi[];
@@ -101,8 +98,8 @@ function keBaris(m: z.output<typeof SkemaAset>, wilayah: WilayahAset | null) {
     nama: m.nama,
     nomenklatur: m.nomenklatur,
     // Golongan dan wilayah ditegakkan di server, bukan diserahkan ke ketikan.
-    // Petugas menyalin nomor dari buku, yang selalu menulis `010306` bahkan
-    // untuk aset tanah dan tidak pernah memuat kode UPT; tanpa ini satu
+    // Petugas menyalin nomor dari buku, yang tidak pernah memuat kode UPT
+    // (dan dulu menulis `010306` bahkan untuk aset tanah); tanpa ini satu
     // penyuntingan biasa diam-diam mengembalikan nomor ke format buku.
     kode: nomorAset(m.kode ? m.kode.replace(/\s+/g, "") : null, jenis, wilayah),
     di_id: m.diId,

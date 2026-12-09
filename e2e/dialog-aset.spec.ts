@@ -28,7 +28,7 @@ test.describe("dialog Aset", () => {
     // beberapa potong ({nama} ({kode})) jatuh ke NILAI option, sehingga yang
     // tampil "287" — id baris di database — bukan nama D.I.-nya.
     await masuk(page);
-    await bukaAsetPertama(page, "tanah_saluran");
+    await bukaAsetPertama(page, "bendung");
 
     const pilihanDi = page.locator("#a-di");
     await expect(pilihanDi).toContainText("D.I.");
@@ -42,13 +42,8 @@ test.describe("dialog Aset", () => {
 
     await masuk(page);
 
-    await bukaAsetPertama(page, "tanah_saluran");
-    await expect(page.locator("#a-kode")).toHaveValue(/^33\.23\.020306\./);
-    await expect(page.locator("#a-kode")).toHaveValue(BERFORMAT_SIKSI);
-    await expect(page.locator("dialog[open]")).toContainText("Golongan aset tanah");
-    await expect(page.locator("dialog[open]")).toContainText("UPT Regional");
-    await page.locator("dialog[open]").getByRole("button", { name: "Batal" }).click();
-
+    // Golongan 02 (aset tanah) dulu ikut diuji di sini. Sejak 9 Desember 2026
+    // seluruh aset tanah dihapus atas keputusan Dinas, jadi tinggal golongan 01.
     await bukaAsetPertama(page, "bendung");
     await expect(page.locator("#a-kode")).toHaveValue(/^33\.23\.010306\./);
     await expect(page.locator("#a-kode")).toHaveValue(BERFORMAT_SIKSI);

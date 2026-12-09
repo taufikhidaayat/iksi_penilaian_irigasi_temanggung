@@ -17,10 +17,7 @@ const IKON: Partial<Record<JenisAset, typeof Landmark>> = {
   terjunan: Mountain,
   talang: Milestone,
   gorong_gorong: Route,
-  tanah_saluran: Route,
 };
-
-const TANAH: JenisAset[] = ["tanah_saluran"];
 
 export default async function HalamanAsetDraf() {
   await ambilSesiAdmin();
@@ -41,7 +38,6 @@ export default async function HalamanAsetDraf() {
       jumlahDi: r?.jumlahDi ?? 0,
       jumlahKolom: b?.kolom.length ?? 0,
       ikon: IKON[jenis] ?? Landmark,
-      tanah: TANAH.includes(jenis),
     };
   });
 

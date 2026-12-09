@@ -2,14 +2,34 @@ import type { AtributAset, JenisAset } from "@/lib/supabase/types";
 import { formatAngkaPotong, formatPanjang } from "@/lib/utils";
 
 /**
- * Jenis aset yang benar-benar ada di Buku Aset Irigasi.
+ * Aset tanah: golongan 02, BAB IV Buku Aset.
  *
- * Sama dengan enum `jenis_aset` di database, dikurangi `bendung_baru` yang
- * ditambahkan migrasi 0017 semata-mata sebagai wadah berkas draf .dbf. Jenis
- * itu tidak boleh muncul di menu Aset Irigasi maupun di form penambahan aset,
- * dan tipe ini yang menjaganya, bukan kedisiplinan orang yang mengeditnya.
+ * Seluruhnya dihapus dari database atas keputusan Dinas (9 Desember 2026),
+ * karena penilaian IKSI tidak menilai tanah (scripts/hapus-aset-tanah.mjs).
+ * Jenisnya masih ada di enum `jenis_aset` database, jadi masih ada di
+ * `JenisAset`.
  */
-export type JenisAsetResmi = Exclude<JenisAset, "bendung_baru">;
+export type JenisAsetTanah =
+  | "tanah_saluran"
+  | "tanah_bangunan_saluran"
+  | "tanah_saluran_ma"
+  | "tanah_lambiran_sungai"
+  | "tanah_lambiran_saluran"
+  | "tanah_rumah"
+  | "tanah_tidak_tersedia_kib"
+  | "jalan_inspeksi";
+
+/**
+ * Jenis aset yang boleh ada di menu Aset Irigasi dan form penambahan aset.
+ *
+ * Sama dengan enum `jenis_aset` di database, dikurangi dua kelompok:
+ *   - `bendung_baru`, yang ditambahkan migrasi 0017 semata-mata sebagai wadah
+ *     berkas draf .dbf;
+ *   - seluruh aset tanah (`JenisAsetTanah`), yang sudah dihapus.
+ * Tipe ini yang menjaga keduanya tidak muncul lagi, bukan kedisiplinan orang
+ * yang mengeditnya.
+ */
+export type JenisAsetResmi = Exclude<JenisAset, "bendung_baru" | JenisAsetTanah>;
 
 /**
  * Label dan konteks tiap jenis aset irigasi.
@@ -113,6 +133,13 @@ export const JENIS_ASET: Record<JenisAset, InfoJenisAset> = {
     keterangan: "Talud dan bangunan pengaman saluran",
     punyaNomenklatur: false,
   },
+  /*
+   * Aset tanah (golongan 02, BAB IV). Seluruhnya DIHAPUS dari database atas
+   * keputusan Dinas (9 Desember 2026), karena penilaian IKSI tidak menilai
+   * tanah; lihat scripts/hapus-aset-tanah.mjs. Labelnya tetap di sini hanya
+   * karena enum `jenis_aset` di database masih memuat jenisnya. Jenis ini
+   * tidak ada di URUTAN_JENIS, jadi tidak bisa dipilih di menu mana pun.
+   */
   tanah_rumah: {
     label: "Tanah Rumah",
     singkat: "T. Rumah",
@@ -179,7 +206,14 @@ export const JENIS_ASET: Record<JenisAset, InfoJenisAset> = {
   },
 };
 
-/** Urutan tampil: bangunan dulu (BAB III), lalu aset tanah (BAB IV). */
+/**
+ * Urutan tampil, sekaligus jenis yang bisa dipilih di saringan dan form
+ * tambah aset pada menu Aset Irigasi.
+ *
+ * Hanya bangunan (BAB III). Aset tanah (BAB IV) sengaja tidak ada lagi: sudah
+ * dihapus dari database atas keputusan Dinas (9 Desember 2026), karena
+ * penilaian IKSI tidak menilai tanah.
+ */
 export const URUTAN_JENIS: JenisAsetResmi[] = [
   "bendung",
   "sadap",
@@ -189,14 +223,6 @@ export const URUTAN_JENIS: JenisAsetResmi[] = [
   "talang",
   "gorong_gorong",
   "bangunan_pengaman",
-  "tanah_saluran",
-  "tanah_bangunan_saluran",
-  "tanah_saluran_ma",
-  "tanah_lambiran_sungai",
-  "tanah_lambiran_saluran",
-  "tanah_rumah",
-  "tanah_tidak_tersedia_kib",
-  "jalan_inspeksi",
 ];
 
 /**

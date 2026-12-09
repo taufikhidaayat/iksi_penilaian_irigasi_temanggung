@@ -28,7 +28,9 @@ export const JENIS_DRAF: JenisAset[] = [
   "terjunan",
   "talang",
   "gorong_gorong",
-  "tanah_saluran",
+  // Kartu "Tanah Saluran" (12,TANAH SALURAN FIXXXX.xlsx) DIHAPUS bersama
+  // seluruh aset tanah atas keputusan Dinas (9 Desember 2026): penilaian IKSI
+  // tidak menilai tanah. Berkas .xlsx-nya tetap disimpan di data/aset-draf/.
 ];
 
 export function adalahJenisDraf(nilai: string): nilai is JenisAset {
@@ -79,8 +81,8 @@ export function selDraf(nilai: string | number | boolean | null | undefined): st
  *
  *     Aset Irigasi        Draf
  *     nomenklatur    ->   NUM / nomenk / noment, dan Nama Bang
- *     nama           ->   Keterangan / Nama_sal / NAMA_SALUR
- *     nama_di_buku   ->   LAYER / NAME / NAMA DI, dan Nama DI
+ *     nama           ->   Keterangan / Nama_sal
+ *     nama_di_buku   ->   LAYER / NAME, dan Nama DI
  *     desa           ->   DESA        (hanya yang punya)
  *     kecamatan      ->   KECAMATAN   (hanya yang punya)
  *     kode           ->   kolom tabel `kode`
@@ -90,7 +92,7 @@ export function selDraf(nilai: string | number | boolean | null | undefined): st
  * dicari, supaya petugas yang memegang berkas lama tetap menemukan barisnya.
  *
  * Nama kolomnya diambil apa adanya dari judul kolom berkas sumber, termasuk
- * singkatan yang ganjil seperti `noment` dan `NAMA_SALUR`.
+ * singkatan yang ganjil seperti `noment` dan `nomenk`.
  */
 export const KOLOM_CARI: Partial<Record<JenisAset, string[]>> = {
   bendung_baru: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM", "DESA", "KECAMATAN"],
@@ -100,7 +102,6 @@ export const KOLOM_CARI: Partial<Record<JenisAset, string[]>> = {
   terjunan: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM"],
   talang: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "noment", "NUM"],
   gorong_gorong: ["Nama Bang", "Nama DI", "LAYER", "Keterangan", "NUM"],
-  tanah_saluran: ["Nama DI", "NAMA DI", "NAMA_SALUR", "DESA", "KECAMATAN"],
 };
 
 /**
@@ -145,7 +146,4 @@ export const CATATAN_DRAF: Partial<Record<JenisAset, string>> = {
   terjunan: CATATAN_KOLOM_BARU,
   talang: CATATAN_KOLOM_BARU,
   gorong_gorong: CATATAN_KOLOM_BARU,
-  tanah_saluran:
-    "Berkas GIS terbaru tidak memuat tanah saluran. Nomor DI diambil dari kolom " +
-    "Nomer DI berkas ini, lalu Nama DI dan UPT dicocokkan dari nomor itu.",
 };

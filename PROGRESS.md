@@ -107,9 +107,9 @@ npm run contoh-pengajuan -- --periksa  # rencana contoh pengajuan lengkap (statu
 npm run contoh-pengajuan               # buat 2 contoh di periode berjalan, untuk melihat tampilan verifikasi admin
 npm run contoh-pengajuan -- --hapus    # hapus seluruh contoh (dikenali dari penanda di kolom catatan)
 npm run buat-akun-upt   # buat 1 akun per UPT Regional
-npm run impor-aset      # impor 11.045 aset dari BUKU ASET IRIGASI WORD 2026.docx (bendung dilewati)
+npm run impor-aset      # impor Bangunan Pengaman dari BUKU ASET IRIGASI WORD 2026.docx (7 jenis GIS dan aset tanah dilewati)
 npm run impor-aset -- --periksa   # hanya ringkasan, tanpa menulis
-npm run impor-aset-draf  # impor 10.107 baris draf dari data/aset-draf/*.xlsx
+npm run impor-aset-draf  # impor draf dari 6 berkas data/aset-draf/*.xlsx (Bendung dan Tanah Saluran dilewati)
 npm run impor-aset-draf -- --periksa
 npm run impor-bendung-baru  # impor 584 baris dari data/aset-draf/SDY bendung Kab.dbf
 npm run impor-bendung-baru -- --periksa
@@ -123,6 +123,8 @@ npm run ganti-aset-bendung -- --periksa  # (lama) rencana penggantian aset Bendu
 npm run ganti-aset-bendung            # (lama) jalankan penggantian
 npm run hapus-tautan-foto -- --periksa  # kolom tautan foto/sketsa di Aset Draf yang akan dihapus
 npm run hapus-tautan-foto               # hapus (dengan cadangan); aman diulang
+npm run hapus-aset-tanah -- --periksa   # aset tanah + draf Tanah Saluran yang akan dihapus
+npm run hapus-aset-tanah                # hapus (dengan cadangan); sudah dijalankan 9 Des 2026, aman diulang
 npm run tandai-aset-kembar -- --periksa  # daftar aset yang identik, tanpa menulis
 npm run tandai-aset-kembar            # tandai perlu_tinjau
 npm run galeri:foto -- "<folder>"     # foto kegiatan -> WebP di src/assets/galeri (lalu daftarkan di src/lib/publik/galeri.ts)
@@ -198,6 +200,10 @@ bawah Kantong Lumpur berbobot 100 (relatif); yang di-nol-kan adalah induknya.
 - **IKSI total** (Permen PUPR 12/2015): `80–100` Sangat Baik (SB) · `70–79` Baik (B) · `55–69` Kurang (K) · `<55` Jelek (J)
 
 ### Modul Aset Irigasi (Permen PUPR 23/PRT/M/2015)
+
+> **Sejak 9 Desember 2026 menu Aset hanya berisi bangunan.** Seluruh aset tanah
+> (golongan 02) dihapus atas keputusan Dinas; lihat "Aset tanah dihapus" di
+> bawah. Angka dan uraian aset tanah di bagian ini adalah catatan sejarah.
 
 Sumber: `BUKU ASET IRIGASI WORD 2026.docx` (~866 halaman, `word/document.xml` 91 MB).
 Diimpor jadi **11.045 aset** dari 15 jenis, tertaut ke D.I. lewat kode:
@@ -289,7 +295,9 @@ beserta alasannya, jadi daftar kerja di halaman Aset:
 Sumber kedua, terpisah dari Buku Aset: hasil pendataan lapangan berbasis GIS,
 8 berkas di `data/aset-draf/` berisi **10.691 baris**: 7 .xlsx dan 1 .dbf.
 Sejak November 2026 dipadukan dengan berkas GIS terbaru (lihat subbagian
-"Dipadukan dengan berkas GIS terbaru" di bawah), jadi **10.931 baris**.
+"Dipadukan dengan berkas GIS terbaru" di bawah), jadi **10.931 baris**, lalu
+**10.256 baris** sejak kartu Tanah Saluran dihapus (9 Desember 2026, lihat
+"Aset tanah dihapus").
 Sengaja tidak bertahun dan belum terverifikasi, jadi dipakai sebagai bahan
 pembanding terhadap menu Aset Irigasi, bukan sumber resmi. (Sejak 6 November
 2026 isi berkas GIS terbarunya juga menjadi sumber register untuk tujuh jenis
@@ -306,7 +314,7 @@ halaman, dan pemeriksaan peran di route handler.
 | Terjunan | 521 | 27 | `05.TERJUNAN FIX.xlsx` | `5.bangunan_terjunan_UTM_fix.xlsx` |
 | Talang | 58 | 27 | `06.TALANG FIX.xlsx` | `6.bangunan_talang_UTM_fix.xlsx` |
 | Gorong-gorong | 556 | 29 | `07.GORONG GORONG FIX.xlsx` | `7.bangunan_gorong_fix.xlsx` |
-| Tanah Saluran | 675 | 15 | `12,TANAH SALURAN FIXXXX.xlsx` | tidak ada |
+| ~~Tanah Saluran~~ (dihapus 9 Desember 2026) | 675 | 15 | `12,TANAH SALURAN FIXXXX.xlsx` | tidak ada |
 | Bendung Baru | 586 | 60 | `SDY bendung Kab.dbf` | `1.SDY_bendung_Kab_fix.xlsx` |
 
 **Kolom tautan foto dan sketsa sudah dihapus** (12 November 2026, atas
@@ -770,6 +778,46 @@ Temuan di berkas Dinas yang dibiarkan apa adanya (bahan pertanyaan):
 | X dan Y sama-sama lintang | sebagian pelimpah, mis. `Pp.Abr.01` (X = Y = -7,2346); di form koordinatnya ditandai "di luar kabupaten" tanpa tautan peta |
 | Nama Bang kembar di D.I. yang sama | ditandai "kode kembar" di form, dibedakan lewat ukuran/koordinat |
 
+#### Aset tanah dihapus (`npm run hapus-aset-tanah`, 9 Desember 2026)
+
+Penilaian IKSI tidak punya satu pun indikator soal tanah, jadi atas keputusan
+Dinas (disampaikan user) **seluruh aset tanah dihapus dari database**:
+
+| Yang dihapus | Jumlah |
+|---|---:|
+| Menu Aset: 8 jenis golongan 02. Tanah Saluran 675, Tanah Bangunan Saluran 591, Tanah Lambiran Sungai 133, Tanah Lambiran Saluran 114, Tanah Saluran dari Mata Air 76, Tanah Tidak Tersedia KIB 12, Tanah Rumah 7, Jalan Inspeksi 7 | 1.615 aset |
+| Menu Aset Draf: kartu Tanah Saluran (`aset_draf_berkas` + `aset_draf`) | 675 baris |
+| Nilai penilaian per bangunan yang ikut terhapus | 0 |
+
+Jalan Inspeksi ikut (dikonfirmasi user) karena di buku namanya "Tanah Jalan
+Inspeksi" dan nomornya bergolongan 02. Indikator I.5 Jalan Masuk/Inspeksi tidak
+terpengaruh: indikator itu dinilai sebagai prosentase se-jaringan, tidak pernah
+per aset. Sesudahnya menu Aset berisi **9.919 aset, 148 bertanda perlu
+ditinjau** (dulu 503; 355 di antaranya aset tanah), dan menu Aset Draf tinggal
+7 kartu, 10.256 baris.
+
+Cadangan seluruh baris yang dihapus, apa adanya:
+`data/cadangan/hapus-aset-tanah-2026-12-09T14-18-52-020Z.json`. Untuk
+mengembalikan: insert lagi dengan `overriding system value` supaya id-nya sama,
+`aset_draf_berkas` lebih dulu daripada `aset_draf`. Berkas sumbernya tidak
+disentuh (Buku Aset .docx, `data/aset-draf/12,TANAH SALURAN FIXXXX.xlsx`).
+
+Yang ikut disesuaikan supaya aset tanah tidak kembali:
+- `URUTAN_JENIS` dan tipe `JenisAsetResmi` (`src/lib/aset.ts`) tanpa aset
+  tanah, jadi saringan jenis dan form Tambah Aset tidak menawarkannya; skema
+  server di `aset/actions.ts` menolaknya;
+- `JENIS_DRAF` tanpa Tanah Saluran, jadi kartunya hilang dan
+  `/aset-draf/tanah_saluran` jadi 404. Warna kuning kartu tanah di
+  `kartu-jenis.tsx` ikut dibuang;
+- `impor-aset` melewati aset tanah (`JENIS_TANAH`), `impor-aset-draf` tidak lagi
+  memuat berkas Tanah Saluran, dan `TANPA_BERKAS` di `padukan-draf-baru` kosong
+  (kalau tidak, skrip itu berhenti di awal karena drafnya tidak ada);
+- `e2e/dialog-aset.spec.ts` membuka bendung, bukan tanah saluran.
+
+Enum `jenis_aset` di database **tidak** diubah (Postgres tidak bisa membuang
+nilai enum tanpa membuat ulang tipenya), jadi label di `JENIS_ASET`, tipe
+`JenisAsetTanah`, dan aturan golongan 02 tetap ada di kode.
+
 #### Jumlah aset, bukan jumlah baris
 
 Kartu **Rincian per Jenis** dulu menampilkan `count(*)`, yaitu jumlah baris.
@@ -1118,15 +1166,16 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
       disesuaikan (terima 200 + penanda tersebut), atau pengalihannya dipindah ke
       `proxy.ts` bila kode status 307/404 memang diinginkan
 - [ ] Buka `IKSI_2026_TWIII.xlsx` di Excel, bandingkan visual dengan template
-- [ ] Administrator merapikan 503 aset bertanda "perlu ditinjau" lewat halaman Aset (per 6
-      November 2026; dulu 1.373). 145 di tujuh jenis dari berkas GIS, sisanya
-      bangunan pengaman dan aset tanah dari Buku Aset
+- [ ] Administrator merapikan 148 aset bertanda "perlu ditinjau" lewat halaman Aset (per 9
+      Desember 2026; 503 sebelum aset tanah dihapus, 1.373 di awal). 145 di
+      tujuh jenis dari berkas GIS, 3 bangunan pengaman dari Buku Aset
 - [ ] Bila perapian terlalu berat untuk admin sendiri: alur usulan perbaikan
       aset (petugas UPT mengajukan, Administrator menyetujui). Sekarang
       laporannya lewat luar aplikasi
 - [x] ~~Putuskan 1.026 aset yang nama D.I.-nya berbeda~~ untuk tujuh jenis
-      bangunan: D.I.-nya kini dari Nomor DI berkas GIS terbaru. Sisa 332 di
-      aset tanah dan bangunan pengaman, yang masih ditautkan lewat kode buku
+      bangunan: D.I.-nya kini dari Nomor DI berkas GIS terbaru. Sisa 4 di
+      bangunan pengaman, yang masih ditautkan lewat kode buku (dulu 332;
+      328 lainnya aset tanah, yang sudah dihapus 9 Desember 2026)
 - [ ] Putuskan nasib kode D.I. `9000` dan `0831` (tambah ke master, atau petakan ulang)
 - [ ] Lengkapi letak (desa/kecamatan) bangunan dari berkas GIS: berkasnya tidak
       punya kolom desa (dicek 8 Desember 2026: dari sebelas lapisan, hanya

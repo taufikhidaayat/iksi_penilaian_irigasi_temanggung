@@ -34,8 +34,9 @@
  * Kolom yang digantikan, bukan ditambah:
  *   - Bendung Baru: `Nomer DI` dan `UPT` lama (UPT lama masih pembagian lama
  *     di 387 baris) digantikan Nomor DI dan UPT hasil koreksi;
- *   - Tanah Saluran: tidak ada di berkas terbaru. `Nomer DI`-nya sendiri
- *     dipindah ke Nomor DI, lalu Nama DI dan UPT dicocokkan dari nomor itu.
+ *   - Tanah Saluran (dulu): tidak ada di berkas terbaru. `Nomer DI`-nya
+ *     sendiri dipindah ke Nomor DI, lalu Nama DI dan UPT dicocokkan dari
+ *     nomor itu. Drafnya dihapus 9 Desember 2026 (lihat TANPA_BERKAS).
  *
  * Nomor aset (`kode`) ikut menyesuaikan segmen wilayahnya (2 digit UPT +
  * 3 digit nomor D.I.) dengan D.I. hasil koreksi, persis seperti
@@ -135,8 +136,15 @@ const SUMBER = [
   },
 ];
 
-/** Jenis draf yang tidak ada di berkas terbaru; nomor D.I.-nya dari kolomnya sendiri. */
-const TANPA_BERKAS = [{ jenis: "tanah_saluran", kolomDi: "Nomer DI", diganti: ["Nomer DI"] }];
+/**
+ * Jenis draf yang tidak ada di berkas terbaru; nomor D.I.-nya dari kolomnya
+ * sendiri, mis. `{ jenis, kolomDi: "Nomer DI", diganti: ["Nomer DI"] }`.
+ *
+ * Kini kosong. Satu-satunya isinya dulu Tanah Saluran, yang dihapus bersama
+ * seluruh aset tanah atas keputusan Dinas (9 Desember 2026). Membiarkannya di
+ * sini membuat skrip berhenti di awal karena drafnya tidak ada lagi.
+ */
+const TANPA_BERKAS = [];
 
 const SEMUA_JENIS = [...SUMBER.map((s) => s.jenis), ...TANPA_BERKAS.map((s) => s.jenis)];
 

@@ -176,7 +176,7 @@ export function DialogAset({
               id="a-nomen"
               value={String(form.nomenklatur ?? "")}
               onChange={(e) => set("nomenklatur", e.target.value)}
-              placeholder={info.punyaNomenklatur ? "mis. BNDG.0517" : "aset tanah biasanya tanpa nomenklatur"}
+              placeholder={info.punyaNomenklatur ? "mis. BNDG.0517" : "jenis ini biasanya tanpa nomenklatur"}
             />
           </div>
         </div>
