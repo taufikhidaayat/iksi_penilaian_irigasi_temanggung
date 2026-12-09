@@ -218,14 +218,27 @@ export function KartuIdentitas({
 /* Ringkasan nilai                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Label tautan ke form isian di aplikasi, menurut apa yang bisa dikerjakan
+ * pembukanya di sana. Sengaja tidak memakai kata "Form Penilaian": itu nama
+ * berkas Excel yang diunduh tombol hijau di atasnya.
+ */
+function labelBukaIsian(status: Penilaian["status"], isAdmin: boolean): string {
+  if (isAdmin && status === "diajukan") return "Periksa dan Verifikasi";
+  if (!isAdmin && (status === "draft" || status === "revisi")) return "Lanjutkan Mengisi";
+  return "Lihat Isian Penilaian";
+}
+
 export function KartuNilai({
   skor,
   penilaian,
   namaDi,
+  isAdmin,
 }: {
   skor: HasilSkor;
   penilaian: Penilaian;
   namaDi: string;
+  isAdmin: boolean;
 }) {
   const belumAda = skor.terisi === 0;
   const lengkap = skor.totalIndikator > 0 && skor.terisi >= skor.totalIndikator;
@@ -304,7 +317,7 @@ export function KartuNilai({
           <TombolUnduhHasil penilaianId={penilaian.id} namaDi={namaDi} />
           <Link href={`/penilaian/${penilaian.id}`} className="block">
             <Tombol varian="garis" className="w-full">
-              Buka Form Penilaian
+              {labelBukaIsian(penilaian.status, isAdmin)}
               <ChevronRight className="h-4 w-4" aria-hidden />
             </Tombol>
           </Link>
@@ -509,7 +522,7 @@ export function RincianKomponen({
         </div>
       </KartuKepala>
 
-      <div className="scroll-halus overflow-x-auto">
+      <div className="scroll-tabel overflow-x-auto">
         <table
           className={cn(
             "tabel-hasil w-full border-collapse text-xs",

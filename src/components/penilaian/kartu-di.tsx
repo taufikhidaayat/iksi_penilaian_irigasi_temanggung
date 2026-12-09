@@ -79,7 +79,7 @@ export function KartuDi({
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-2.5 dark:border-slate-800">
           <Kode k={k} />
           <span className="shrink-0 text-[11px] font-medium text-brand-600 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-brand-300">
-            {menunggu ? "Membuat…" : "Mulai nilai"}
+            {menunggu ? "Membuat…" : "Mulai Menilai"}
           </span>
         </div>
       </button>

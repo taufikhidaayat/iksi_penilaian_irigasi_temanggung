@@ -20,12 +20,17 @@ const URUTAN_STATUS: StatusPenilaian[] = ["draft", "revisi", "diajukan", "disetu
 const KATA_KONFIRMASI = "hapus";
 
 /**
- * Tombol "Reset periode": menghapus penilaian satu periode dalam lingkup
- * yang sedang tampil, setelah pengguna mengetik kata "hapus".
+ * Bagian "Hapus Penilaian Periode Ini" di dasar papan Penilaian: menghapus
+ * penilaian satu periode dalam lingkup yang sedang tampil, setelah pengguna
+ * mengetik kata "hapus".
  *
- * Konfirmasinya sengaja lebih berat dari dialog Ya/Tidak biasa. Tombol ini
- * bersebelahan dengan "Salin dari periode lain" yang dipakai tiap triwulan,
- * dan satu salah klik bisa menghapus pekerjaan ratusan D.I. sekaligus.
+ * Dulu tombol merah "Reset periode" di kepala halaman, bersebelahan dengan
+ * "Salin dari Periode Lain" yang dipakai tiap triwulan. Sejak 9 Desember 2026
+ * pindah ke paling bawah dengan nama yang menyebut akibatnya, karena "reset"
+ * tidak menjelaskan apa yang hilang dan satu salah klik di kepala halaman bisa
+ * menghapus pekerjaan ratusan D.I. Konfirmasinya tetap lebih berat dari dialog
+ * Ya/Tidak biasa. Bagian ini tidak tampil sama sekali bila tidak ada yang
+ * boleh dihapus.
  */
 export function ResetPeriode({
   tahun,
@@ -67,13 +72,6 @@ export function ResetPeriode({
   const [menunggu, mulai] = useTransition();
 
   const cocok = ketikan.trim().toLowerCase() === KATA_KONFIRMASI;
-
-  const alasanMati =
-    penilaian.length === 0
-      ? "Belum ada penilaian di periode ini"
-      : bisaDihapus.length === 0
-        ? "Akun UPT hanya bisa menghapus draf, dan di periode ini tidak ada draf"
-        : undefined;
 
   // Fokus langsung ke kolom ketikan. Efek ini berjalan sesudah efek Dialog
   // memanggil showModal(), yang memindahkan fokus ke tombol tutup.
@@ -119,23 +117,38 @@ export function ResetPeriode({
     });
   }
 
+  // Belum ada penilaian, atau akun UPT tanpa draf: tidak ada yang boleh
+  // dihapus, jadi bagiannya disembunyikan, bukan dipajang dalam keadaan mati.
+  if (bisaDihapus.length === 0) return null;
+
   return (
-    <>
-      <Tombol
-        varian="garis"
-        onClick={bukaDialog}
-        disabled={alasanMati !== undefined}
-        title={alasanMati}
-        className="h-9 text-xs text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
-      >
-        <Trash2 className="h-4 w-4" />
-        Reset periode
-      </Tombol>
+    <section className="mt-10 rounded-xl border border-rose-200 bg-white px-5 py-4 dark:border-rose-500/30 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 max-w-2xl">
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Hapus Penilaian Periode Ini
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            {isAdmin
+              ? `Menghapus permanen ${bisaDihapus.length} penilaian ${periode} di ${lingkup}, apa pun statusnya.`
+              : `Menghapus permanen ${bisaDihapus.length} draft ${periode} di ${lingkup}. Yang sudah diajukan atau disetujui tidak ikut terhapus.`}{" "}
+            Dipakai bila ingin mengulang dari awal, misalnya setelah salah menyalin dari periode lain.
+          </p>
+        </div>
+        <Tombol
+          varian="garis"
+          onClick={bukaDialog}
+          className="h-9 shrink-0 text-xs text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+        >
+          <Trash2 className="h-4 w-4" />
+          Hapus Penilaian Periode Ini
+        </Tombol>
+      </div>
 
       <Dialog
         buka={buka}
         onTutup={() => setBuka(false)}
-        judul={`Reset penilaian ${periode}?`}
+        judul={`Hapus penilaian ${periode}?`}
         deskripsi={lingkup}
       >
         <div className="space-y-4">
@@ -201,6 +214,6 @@ export function ResetPeriode({
           </div>
         </div>
       </Dialog>
-    </>
+    </section>
   );
 }

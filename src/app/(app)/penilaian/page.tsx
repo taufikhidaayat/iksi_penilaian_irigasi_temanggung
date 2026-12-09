@@ -54,14 +54,6 @@ export default async function HalamanDaftarPenilaian({ searchParams }: PageProps
         deskripsi={`${triwulan} ${tahun}`}
         aksi={
           <>
-            <ResetPeriode
-              tahun={tahun}
-              triwulan={triwulan}
-              uptId={uptTerpilih}
-              lingkup={lingkup}
-              isAdmin={sesi.isAdmin}
-              penilaian={penilaianPeriode}
-            />
             <SalinPeriode
               tahun={tahun}
               triwulan={triwulan}
@@ -83,6 +75,17 @@ export default async function HalamanDaftarPenilaian({ searchParams }: PageProps
         uptId={uptTerpilih}
         daftarUpt={daftarUpt ?? undefined}
         tampilanAwal={bacaTampilan(kuki.get(KUKI_TAMPILAN)?.value)}
+      />
+
+      {/* Aksi yang jarang dan tidak bisa dibatalkan, jauh dari "Salin dari
+          Periode Lain" yang dipakai tiap triwulan. */}
+      <ResetPeriode
+        tahun={tahun}
+        triwulan={triwulan}
+        uptId={uptTerpilih}
+        lingkup={lingkup}
+        isAdmin={sesi.isAdmin}
+        penilaian={penilaianPeriode}
       />
     </>
   );

@@ -275,11 +275,15 @@ html.transisi-tema * {
      di Windows hasilnya kotak gelap dan bagian track yang terisi tidak ikut
      berwarna. Jadi seluruh tampilannya digambar sendiri: track abu-abu dengan
      porsi terisi diwarnai gradien, thumb bulat putih bercincin warna kategori.
-     Komponen mengisi --warna-slider (warna kategori) dan --isi-slider (persen). */
+     Komponen mengisi --warna-slider (warna kategori) dan --isi-slider (persen).
+
+     Ukurannya diperbesar 9 Desember 2026 (permintaan user): petugas yang sudah
+     berumur kesulitan mengenai jalur 6 px dan tombol 16 px, walau kursornya
+     besar. Kini area sentuhnya 40 px, jalurnya 12 px, tombolnya 28 px. */
   .slider-nilai {
     appearance: none;
     -webkit-appearance: none;
-    height: 1.25rem;
+    height: 2.5rem;
     background: transparent;
     --jalur-slider: var(--garis);
     /* Slider yang belum diisi kini ikut aktif. Usapan tegak di layar sentuh
@@ -289,7 +293,7 @@ html.transisi-tema * {
   }
 
   .slider-nilai::-webkit-slider-runnable-track {
-    height: 0.375rem;
+    height: 0.75rem;
     border-radius: 9999px;
     background: linear-gradient(
       to right,
@@ -298,7 +302,7 @@ html.transisi-tema * {
     );
   }
   .slider-nilai::-moz-range-track {
-    height: 0.375rem;
+    height: 0.75rem;
     border-radius: 9999px;
     background: linear-gradient(
       to right,
@@ -309,60 +313,169 @@ html.transisi-tema * {
 
   .slider-nilai::-webkit-slider-thumb {
     -webkit-appearance: none;
-    height: 1rem;
-    width: 1rem;
-    /* Menengahkan thumb 16px pada track 6px. */
-    margin-top: -0.3125rem;
+    /* Ukuran termasuk bingkai, sama di Chrome dan Firefox. */
+    box-sizing: border-box;
+    height: 1.75rem;
+    width: 1.75rem;
+    /* Menengahkan thumb 28px pada track 12px: (12 - 28) / 2 = -8px. */
+    margin-top: -0.5rem;
     border-radius: 9999px;
     background: var(--permukaan);
-    border: 2px solid var(--warna-slider);
-    box-shadow: 0 1px 3px rgb(15 23 42 / 0.2);
+    border: 3px solid var(--warna-slider);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 0.25);
     transition:
       transform 120ms ease,
       box-shadow 120ms ease;
   }
   .slider-nilai::-moz-range-thumb {
-    height: 1rem;
-    width: 1rem;
+    box-sizing: border-box;
+    height: 1.75rem;
+    width: 1.75rem;
     border-radius: 9999px;
     background: var(--permukaan);
-    border: 2px solid var(--warna-slider);
-    box-shadow: 0 1px 3px rgb(15 23 42 / 0.2);
+    border: 3px solid var(--warna-slider);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 0.25);
     transition:
       transform 120ms ease,
       box-shadow 120ms ease;
   }
 
   .slider-nilai:not(:disabled):hover::-webkit-slider-thumb {
-    transform: scale(1.15);
+    transform: scale(1.1);
   }
   .slider-nilai:not(:disabled):hover::-moz-range-thumb {
-    transform: scale(1.15);
+    transform: scale(1.1);
   }
   .slider-nilai:not(:disabled):active::-webkit-slider-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--warna-slider) 18%, transparent);
+    transform: scale(1.1);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--warna-slider) 18%, transparent);
   }
   .slider-nilai:not(:disabled):active::-moz-range-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--warna-slider) 18%, transparent);
+    transform: scale(1.1);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--warna-slider) 18%, transparent);
   }
 
-  /* Scrollbar ramping untuk tabel rekap yang lebar. */
-  .scroll-halus {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-brand-200) transparent;
+  /* Penanda fokus papan ketik di tombolnya sendiri (panah kiri/kanan
+     menggeser nilai), bukan kotak di sekeliling seluruh slider. */
+  .slider-nilai:focus-visible {
+    outline: none;
   }
+  .slider-nilai:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--warna-slider) 35%, transparent);
+  }
+  .slider-nilai:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--warna-slider) 35%, transparent);
+  }
+
+  /* Scrollbar ramping untuk daftar bergulir di aplikasi (sidebar, dropdown,
+     dialog, bilah tab form). Thumb membulat tanpa tombol panah.
+
+     Properti standar scrollbar-width/scrollbar-color sengaja HANYA untuk
+     Firefox. Dulu keduanya terpasang untuk semua peramban, dan di Chrome 121+
+     itu membuat seluruh gaya ::-webkit-scrollbar di bawah diabaikan: yang
+     tampil scrollbar bawaan tipis berpanah (lihat catatan "Scrollbar situs
+     publik" di bawah). */
   .scroll-halus::-webkit-scrollbar {
     height: 10px;
     width: 10px;
   }
   .scroll-halus::-webkit-scrollbar-thumb {
     background-color: var(--color-brand-200);
+    border: 2px solid transparent;
     border-radius: 9999px;
+    background-clip: padding-box;
+  }
+  .scroll-halus::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-brand-300);
   }
   .scroll-halus::-webkit-scrollbar-track {
     background: transparent;
+  }
+  .scroll-halus::-webkit-scrollbar-button,
+  .scroll-halus::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll-halus {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-brand-200) transparent;
+    }
+  }
+
+  /* Scrollbar tabel lebar: Rekapitulasi, Hasil per D.I., Aset Irigasi,
+     Daerah Irigasi, Data Aset Draf, Pengguna, tabel per UPT di Dashboard, dan
+     tampilan daftar Penilaian.
+
+     Tabel selebar ini hanya bisa digeser ke samping lewat bilah mendatarnya,
+     dan petugas yang sudah berumur kesulitan mengenai bilah tipis berwarna
+     pucat walau kursornya besar (user, 9 Desember 2026). Jadi bilah MENDATAR
+     dibuat tebal, 16 px, membulat tanpa tombol panah.
+
+     Bentuknya seperti slider: rel tipis biru muda dan pegangan kapsul biru
+     14 px yang menggelap saat disorot dan diseret. Versi pertamanya (jalur
+     abu dengan thumb abu tua) dinilai user "kayak hitam dan kurang modern".
+     Rel sebenarnya setebal bilah, tetapi bingkainya bening (background-clip
+     padding-box), jadi yang tampil hanya pita di tengahnya; ujungnya menjorok
+     supaya tidak menembus sudut kotak yang melengkung. Bilah tegak (kotak
+     tabel yang juga bergulir ke bawah) cukup 12 px karena roda tetikus sudah
+     menggulirnya. Warna lewat variabel di bawah, jadi mode gelap cukup
+     menimpa variabelnya. */
+  .scroll-tabel {
+    --gulir-rel: var(--color-brand-200);
+    --gulir-pegangan: var(--color-brand-500);
+    --gulir-pegangan-sorot: var(--color-brand-600);
+    --gulir-pegangan-seret: var(--color-brand-700);
+  }
+  .gelap .scroll-tabel {
+    --gulir-rel: color-mix(in srgb, var(--color-brand-400) 30%, transparent);
+    --gulir-pegangan-sorot: var(--color-brand-400);
+    --gulir-pegangan-seret: var(--color-brand-300);
+  }
+  .scroll-tabel::-webkit-scrollbar {
+    height: 16px;
+    width: 12px;
+  }
+  .scroll-tabel::-webkit-scrollbar-track {
+    background-color: var(--gulir-rel);
+    background-clip: padding-box;
+    border: 5px solid transparent;
+    border-radius: 9999px;
+  }
+  .scroll-tabel::-webkit-scrollbar-track:horizontal {
+    margin: 0 6px;
+  }
+  .scroll-tabel::-webkit-scrollbar-track:vertical {
+    border-width: 4px;
+    margin: 6px 0;
+  }
+  .scroll-tabel::-webkit-scrollbar-thumb {
+    background-color: var(--gulir-pegangan);
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+  .scroll-tabel::-webkit-scrollbar-thumb:horizontal {
+    min-width: 3rem;
+  }
+  .scroll-tabel::-webkit-scrollbar-thumb:hover {
+    background-color: var(--gulir-pegangan-sorot);
+  }
+  .scroll-tabel::-webkit-scrollbar-thumb:active {
+    background-color: var(--gulir-pegangan-seret);
+  }
+  .scroll-tabel::-webkit-scrollbar-button,
+  .scroll-tabel::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll-tabel {
+      /* Firefox tidak bisa membedakan mendatar dan tegak, dan tidak bisa
+         menggambar rel tipis; "auto" = ukuran biasa, lebih tebal dari "thin". */
+      scrollbar-width: auto;
+      scrollbar-color: var(--gulir-pegangan) var(--gulir-rel);
+    }
   }
 
   /* Tabel rincian Hasil Penilaian per D.I. (components/hasil/rincian-hasil.tsx).

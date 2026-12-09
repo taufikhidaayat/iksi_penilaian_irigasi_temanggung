@@ -146,14 +146,14 @@ function PanelAdmin({ terbukaAwal }: { terbukaAwal: boolean }) {
       onAlih={sorot.tindak}
       kanan={
         <>
-          {/* Angka tiap chip cocok dengan grup "Menunggu verifikasi" di papan
+          {/* Angka tiap chip cocok dengan grup "Diajukan" di papan
               Penilaian periode itu. */}
           {chip.map((p) => (
             <Link
               key={`${p.tahun}-${p.triwulan}`}
               href={tautanPapan(p.tahun, p.triwulan)}
               onClick={() => sorot.tindak()}
-              title={`Buka papan Penilaian ${p.triwulan} ${p.tahun}`}
+              title={`Buka halaman Penilaian ${p.triwulan} ${p.tahun}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 transition-colors hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               {p.triwulan} {p.tahun}
@@ -188,7 +188,7 @@ function PanelAdmin({ terbukaAwal }: { terbukaAwal: boolean }) {
         )}
         keteranganSisa={(tampil) => `Menampilkan ${tampil} dari ${diajukan} pengajuan.`}
         tautanSisa={
-          terlama ? { href: tautanPapan(terlama.tahun, terlama.triwulan), label: "Buka papan Penilaian" } : null
+          terlama ? { href: tautanPapan(terlama.tahun, terlama.triwulan), label: "Buka Halaman Penilaian" } : null
         }
       />
     </PanelLipat>
@@ -247,7 +247,7 @@ function PanelUpt({ terbukaAwal }: { terbukaAwal: boolean }) {
           />
         )}
         keteranganSisa={(tampil) => `Menampilkan ${tampil} dari ${data.jumlah.revisi} penilaian.`}
-        tautanSisa={{ href: "/penilaian", label: "Buka papan Penilaian" }}
+        tautanSisa={{ href: "/penilaian", label: "Buka Halaman Penilaian" }}
       />
       {kabar ? (
         <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/30 dark:text-slate-300">

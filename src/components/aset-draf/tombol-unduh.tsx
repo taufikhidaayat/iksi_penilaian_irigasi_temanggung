@@ -5,7 +5,7 @@ import { useToast } from "@/components/ui/toast";
 import type { JenisAset } from "@/lib/supabase/types";
 
 /**
- * Ekspor Excel menyusun ulang berkas dari database, jadi nomor asetnya sudah
+ * Unduh Excel menyusun ulang berkas dari database, jadi nomor asetnya sudah
  * terkodefikasi gaya SIKSI, berbeda dari nomor di berkas sumber GIS.
  *
  * Memakai <a download> biasa, bukan fetch + blob: unduhan ditangani browser,
@@ -38,7 +38,7 @@ export function TombolUnduh({
       >
         <Tombol varian="excel" disabled={kosong}>
           <IkonExcel />
-          Ekspor Excel
+          Unduh Excel
         </Tombol>
       </a>
     </div>

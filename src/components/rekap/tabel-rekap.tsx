@@ -2,12 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 
-import { KotakCari, Lencana, Paginasi, Pilihan } from "@/components/ui";
+import { KotakCari, Lencana, Pilihan } from "@/components/ui";
 import type { BarisRekap } from "@/lib/data/rekap";
 import { INFO_KATEGORI_IKSI, KOMPONEN_PRASARANA } from "@/lib/iksi/scoring";
-import { PER_HALAMAN_BAKU, halamanUntukBaris } from "@/lib/paginasi";
-import { BOBOT_PRASARANA_FISIK, nadaKategori, setaraPersen } from "@/lib/tampilan";
+import type { StatusPenilaian } from "@/lib/supabase/types";
+import { BOBOT_PRASARANA_FISIK, INFO_STATUS, nadaKategori, setaraPersen } from "@/lib/tampilan";
 import { cocokSemua, pecahKata, seragam } from "@/lib/teks";
+import { hitungTotalRekap } from "@/lib/total-rekap";
 import { cn, formatAngka } from "@/lib/utils";
 
 /**
@@ -23,6 +24,18 @@ const URUTAN = {
 } as const;
 
 type KunciUrutan = keyof typeof URUTAN;
+
+/**
+ * Saringan status, dengan nama yang sama persis dengan lencana status di
+ * seluruh aplikasi (`INFO_STATUS`). Urut dari yang paling tuntas, sama dengan
+ * bilah Status Penilaian di Dashboard.
+ */
+type KunciSaring = StatusPenilaian | "belum";
+const URUTAN_SARING: KunciSaring[] = ["disetujui", "diajukan", "revisi", "draft", "belum"];
+
+function labelSaring(k: KunciSaring): string {
+  return k === "belum" ? "Belum Dinilai" : INFO_STATUS[k].label;
+}
 
 /** Angka bergaya template: kosong ditampilkan sebagai "-". */
 function sel(v: number | null | undefined, desimal = 2): string {
@@ -53,54 +66,53 @@ const KOLOM_SKOR_LAIN: [string, number][] = [
   ["P3A/GP3A", 10],
 ];
 
-export function TabelRekap({
-  baris,
-  total,
-  ringkas = false,
-  kolomPrasarana = "nilai",
-}: {
-  baris: BarisRekap[];
-  total: {
-    luasBaku: number;
-    areal: BarisRekap["areal"];
-    prasarana: Record<string, number>;
-    skor: BarisRekap["skor"];
-    total: number;
-  };
-  /** Mode pratinjau: tanpa pencarian, hanya sebagian baris. */
-  ringkas?: boolean;
-  /**
-   * Isi enam kolom di bawah "Prasarana Fisik":
-   * - "nilai" (bawaan, halaman Rekapitulasi): nilai komponen I.1..I.6,
-   *   maksimal 13, 10, 9, 4, 4, 5 persen, berjumlah Total Prasarana Fisik.
-   *   Permintaan user 7 Desember 2026: kolom ini dibaca sebagai hasil
-   *   penilaian, dan angka areal 0,00 di sana disangka nilainya tidak masuk.
-   * - "areal" (pratinjau Ekspor): areal terdampak dalam hektar, persis isi
-   *   kolom 4-9 berkas Excel template resmi.
-   */
-  kolomPrasarana?: "nilai" | "areal";
-}) {
-  const modeAreal = kolomPrasarana === "areal";
-  // Mode areal punya satu baris kepala tambahan ("Areal Terdampak (Ha)").
-  const tinggiKepala = modeAreal ? 3 : 2;
+/** Kolom paling kiri sampai sebelum Luas: No., No. DI, Nama, UPT Regional, Status. */
+const KOLOM_IDENTITAS = 5;
+/**
+ * Seluruh kolom: identitas, Luas, 7 Prasarana Fisik (enam komponen dan
+ * Kondisi), 7 Indeks Kondisi Sistem Irigasi (enam aspek dan Jumlah), Kategori.
+ */
+const JUMLAH_KOLOM = KOLOM_IDENTITAS + 1 + 7 + 7 + 1;
+
+/**
+ * Tabel Rekapitulasi: SEMUA D.I. tampil sekaligus, tanpa halaman.
+ *
+ * Permintaan user 9 Desember 2026: dengan halaman, baris Total ikut muncul di
+ * bawah tiap halaman sehingga terbaca seperti total halaman itu, dan rekap
+ * harus diklik "Berikutnya" berulang kali. Kini tabelnya berada dalam satu
+ * kotak gulir setinggi layar: kepala kolom menempel di atas, satu-satunya
+ * baris Total menempel di bawah, dan bilah geser mendatarnya selalu terjangkau
+ * (pada tabel sepanjang 577 baris tanpa kotak, bilah itu baru muncul di ujung
+ * halaman).
+ *
+ * Kolom Bangunan Utama sampai Kantor/Perumahan berisi NILAI komponen I.1..I.6
+ * (maksimal 13, 10, 9, 4, 4, 5 persen, berjumlah Total Prasarana Fisik), bukan
+ * areal terdampak seperti kolom 4-9 berkas Excel. Permintaan user 7 Desember
+ * 2026: kolom ini dibaca sebagai hasil penilaian, dan angka areal 0,00 di sana
+ * disangka nilainya tidak masuk.
+ */
+export function TabelRekap({ baris }: { baris: BarisRekap[] }) {
   const [cari, setCari] = useState("");
-  const [saring, setSaring] = useState<"semua" | "dinilai" | "belum">("semua");
+  const [saring, setSaring] = useState<KunciSaring | "semua">("semua");
   const [urut, setUrut] = useState<KunciUrutan>("kode");
-  const [halaman, setHalaman] = useState(1);
-  const [perHalaman, setPerHalaman] = useState(PER_HALAMAN_BAKU);
-  const jangkar = useRef<HTMLDivElement>(null);
+  const kotak = useRef<HTMLDivElement>(null);
 
   const berindeks = useMemo(
     () => baris.map((b) => ({ b, teks: seragam(`${b.nama} ${b.kode} ${b.kecamatan ?? ""}`) })),
     [baris],
   );
 
+  const jumlahPerStatus = useMemo(() => {
+    const n: Record<KunciSaring, number> = { disetujui: 0, diajukan: 0, revisi: 0, draft: 0, belum: 0 };
+    for (const b of baris) n[b.status ?? "belum"] += 1;
+    return n;
+  }, [baris]);
+
   const tersaring = useMemo(() => {
     const kata = pecahKata(cari);
     const hasil = berindeks
       .filter(({ b, teks }) => {
-        if (saring === "dinilai" && b.total === null) return false;
-        if (saring === "belum" && b.total !== null) return false;
+        if (saring !== "semua" && (b.status ?? "belum") !== saring) return false;
         return cocokSemua(teks, kata);
       })
       .map(({ b }) => b);
@@ -117,137 +129,121 @@ export function TabelRekap({
     return hasil;
   }, [berindeks, cari, saring, urut]);
 
-  const jmlHalaman = Math.max(1, Math.ceil(tersaring.length / perHalaman));
-  const halamanAman = Math.min(halaman, jmlHalaman);
-  const tampil = ringkas
-    ? tersaring.slice(0, 25)
-    : tersaring.slice((halamanAman - 1) * perHalaman, halamanAman * perHalaman);
+  // Satu-satunya baris Total, dihitung dari baris yang sedang tampil dengan
+  // rumus yang sama dengan berkas Excel. Tanpa pencarian dan saringan hasilnya
+  // sama dengan Total seluruh lingkup.
+  const total = useMemo(() => hitungTotalRekap(tersaring), [tersaring]);
+  const sebagian = tersaring.length < baris.length;
+  // Rata-rata atas nol D.I. bernilai bukan 0,00, melainkan memang belum ada.
+  const adaNilai = tersaring.some((b) => b.total !== null);
+  const selTotal = (v: number | null | undefined) => (adaNilai ? sel(v) : "-");
+
+  /** Setelah pencarian atau saringan berubah, mulai lagi dari baris teratas. */
+  function keAtas() {
+    kotak.current?.scrollTo({ top: 0 });
+  }
 
   return (
     <div>
-      {!ringkas ? (
-        <div ref={jangkar} className="mb-3 flex flex-wrap items-center gap-2">
-          <KotakCari
-            value={cari}
-            onUbah={(v) => {
-              setCari(v);
-              setHalaman(1);
-            }}
-            pintasan
-            placeholder="Cari nama, kode, atau kecamatan…"
-            aria-label="Cari daerah irigasi"
-            className="min-w-52 flex-1"
-          />
-          <Pilihan
-            value={saring}
-            onChange={(e) => {
-              setSaring(e.target.value as typeof saring);
-              setHalaman(1);
-            }}
-            className="h-9 w-40 text-xs"
-            aria-label="Saring status penilaian"
-          >
-            <option value="semua">Semua D.I.</option>
-            <option value="dinilai">Sudah dinilai</option>
-            <option value="belum">Belum dinilai</option>
-          </Pilihan>
-          <Pilihan
-            value={urut}
-            onChange={(e) => {
-              setUrut(e.target.value as KunciUrutan);
-              setHalaman(1);
-            }}
-            className="h-9 w-48 text-xs"
-            aria-label="Urutkan baris"
-          >
-            {(Object.keys(URUTAN) as KunciUrutan[]).map((k) => (
-              <option key={k} value={k}>
-                {URUTAN[k]}
-              </option>
-            ))}
-          </Pilihan>
-          <span className="text-xs text-slate-500">
-            {tersaring.length} dari {baris.length} D.I.
-          </span>
-        </div>
-      ) : null}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <KotakCari
+          value={cari}
+          onUbah={(v) => {
+            setCari(v);
+            keAtas();
+          }}
+          pintasan
+          placeholder="Cari nama, kode, atau kecamatan…"
+          aria-label="Cari daerah irigasi"
+          className="min-w-52 flex-1"
+        />
+        <Pilihan
+          value={saring}
+          onChange={(e) => {
+            setSaring(e.target.value as KunciSaring | "semua");
+            keAtas();
+          }}
+          className="h-9 w-48 text-xs"
+          aria-label="Saring status penilaian"
+        >
+          <option value="semua">Semua Status ({baris.length})</option>
+          {URUTAN_SARING.map((k) => (
+            <option key={k} value={k}>
+              {labelSaring(k)} ({jumlahPerStatus[k]})
+            </option>
+          ))}
+        </Pilihan>
+        <Pilihan
+          value={urut}
+          onChange={(e) => setUrut(e.target.value as KunciUrutan)}
+          className="h-9 w-48 text-xs"
+          aria-label="Urutkan baris"
+        >
+          {(Object.keys(URUTAN) as KunciUrutan[]).map((k) => (
+            <option key={k} value={k}>
+              {URUTAN[k]}
+            </option>
+          ))}
+        </Pilihan>
+        <span className="text-xs text-slate-500">
+          {tersaring.length} dari {baris.length} D.I.
+        </span>
+      </div>
 
-      <div className="scroll-halus overflow-x-auto rounded-lg border border-slate-200">
-        <table className="w-full min-w-[1280px] border-collapse text-xs">
+      <div
+        ref={kotak}
+        className="scroll-tabel max-h-[calc(100dvh-8rem)] overflow-auto rounded-lg border border-slate-200"
+      >
+        <table className="w-full min-w-[1360px] border-collapse text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
-              <th rowSpan={tinggiKepala} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 No.
               </th>
               {/* Nomor D.I. (sama dengan "Nomor DI" berkas GIS), sejajar dengan
                   kolom No. DI di berkas ekspor. Saat disaring per UPT, No.
                   mulai dari 1 lagi dan hanya kolom inilah penunjuk D.I.-nya. */}
-              <th rowSpan={tinggiKepala} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 No. DI
               </th>
               <th
-                rowSpan={tinggiKepala}
+                rowSpan={2}
                 className="min-w-[13rem] border border-slate-200 px-3 py-2 text-left font-semibold text-slate-600"
               >
                 Nomenklatur / Nama Daerah Irigasi
               </th>
               {/* Selalu tampil, juga bagi akun UPT dan saat disaring per UPT:
-                  tabel ini sama dengan berkas ekspor, dan siapa pun yang
-                  membacanya harus bisa tahu UPT Regional tiap D.I. tanpa
-                  menebak dari judul berkas. */}
-              <th rowSpan={tinggiKepala} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+                  siapa pun yang membaca tabel ini harus bisa tahu UPT Regional
+                  tiap D.I. tanpa menebak dari judul halaman. */}
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 UPT Regional
               </th>
-              <th rowSpan={tinggiKepala} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+              {/* Tidak ada di template Excel. Rekap ikut memuat nilai sementara
+                  dari Draft dan Perlu Revisi; kolom ini yang membedakannya dari
+                  nilai yang sudah final. */}
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+                Status
+              </th>
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 Luas
                 <span className="block font-normal text-slate-400">(Ha)</span>
               </th>
-              <th colSpan={8} className="border border-slate-200 bg-brand-50/60 px-2 py-1.5 font-semibold text-brand-800">
+              <th colSpan={7} className="border border-slate-200 bg-brand-50/60 px-2 py-1.5 font-semibold text-brand-800">
                 Prasarana Fisik
               </th>
-              <th colSpan={6} className="border border-slate-200 bg-emerald-50/60 px-2 py-1.5 font-semibold text-emerald-800">
+              <th colSpan={7} className="border border-slate-200 bg-emerald-50/60 px-2 py-1.5 font-semibold text-emerald-800">
                 Indeks Kondisi Sistem Irigasi (%)
               </th>
-              <th rowSpan={tinggiKepala} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
+              <th rowSpan={2} className="border border-slate-200 px-2 py-2 font-semibold text-slate-600">
                 Kategori
               </th>
             </tr>
-            {modeAreal ? (
-              /* Baris pengelompokan ini tidak ada di template Excel. Tanpanya
-                 enam kolom luas di bawah "Prasarana Fisik" mudah dikira nilai
-                 indikator Bangunan Utama dan seterusnya. */
-              <tr className="text-[10px] text-slate-500">
-                <th
-                  colSpan={6}
-                  className="border border-slate-200 bg-brand-50/30 px-2 py-1 font-semibold text-slate-600"
-                  title="Luas areal terdampak (kolom 4-9 template resmi). Tidak diisi di aplikasi; lengkapi langsung di berkas Excel bila diperlukan. Bukan nilai indikator."
-                >
-                  Areal Terdampak (Ha)
-                  <span className="block font-normal text-slate-400">dilengkapi di berkas Excel</span>
-                </th>
-                <th colSpan={2} className="border border-slate-200 bg-brand-50/40 px-2 py-1 font-semibold text-slate-600">
-                  Nilai
-                </th>
-                {KOLOM_SKOR_LAIN.map(([h, m]) => (
-                  <th key={h} rowSpan={2} className="border border-slate-200 px-1.5 py-1.5 font-medium">
-                    {h}
-                    <span className="block font-normal text-slate-400">maks {m}%</span>
-                  </th>
-                ))}
-                <th rowSpan={2} className="border border-slate-200 bg-emerald-50/40 px-1.5 py-1.5 font-semibold">
-                  Jumlah
-                  <span className="block font-normal text-slate-400">maks 100%</span>
-                </th>
-              </tr>
-            ) : null}
             <tr className="text-[10px] text-slate-500">
               {KOLOM_PRASARANA.map((k) => (
                 <th key={k.kode} className="border border-slate-200 px-1.5 py-1.5 font-medium">
                   {k.label}
-                  {/* Nilai: maksimalnya dalam persen nilai IKSI, berjumlah 45%. */}
-                  {modeAreal ? null : (
-                    <span className="block font-normal text-slate-400">maks {k.maks}%</span>
-                  )}
+                  {/* Maksimalnya dalam persen nilai IKSI, berjumlah 45%. */}
+                  <span className="block font-normal text-slate-400">maks {k.maks}%</span>
                 </th>
               ))}
               {/* Kolom informasi: Prasarana Fisik pada skalanya sendiri.
@@ -257,29 +253,32 @@ export function TabelRekap({
                 Kondisi
                 <span className="block font-normal text-slate-400">skala 100</span>
               </th>
-              <th className="border border-slate-200 bg-brand-50/40 px-1.5 py-1.5 font-semibold">
-                Total
+              {/* Aspek pertama Indeks Kondisi Sistem Irigasi, yaitu jumlah
+                  keenam kolom komponen di kirinya. Dulu berjudul "Total" di
+                  ujung kelompok Prasarana Fisik; dipindah ke kelompok Indeks
+                  atas permintaan user (9 Desember 2026) supaya keenam aspek
+                  IKSI (45 + 15 + 10 + 15 + 5 + 10) berjajar dan berjumlah
+                  kolom Jumlah. "Total Prasarana" tidak dipatahkan supaya
+                  judulnya cukup tiga baris, setinggi judul kolom lain. */}
+              <th className="border border-slate-200 px-1.5 py-1.5 font-medium">
+                <span className="whitespace-nowrap">Total Prasarana</span> Fisik
                 <span className="block font-normal text-slate-400">maks {BOBOT_PRASARANA_FISIK}%</span>
               </th>
-              {modeAreal ? null : (
-                <>
-                  {KOLOM_SKOR_LAIN.map(([h, m]) => (
-                    <th key={h} className="border border-slate-200 px-1.5 py-1.5 font-medium">
-                      {h}
-                      <span className="block font-normal text-slate-400">maks {m}%</span>
-                    </th>
-                  ))}
-                  <th className="border border-slate-200 bg-emerald-50/40 px-1.5 py-1.5 font-semibold">
-                    Jumlah
-                    <span className="block font-normal text-slate-400">maks 100%</span>
-                  </th>
-                </>
-              )}
+              {KOLOM_SKOR_LAIN.map(([h, m]) => (
+                <th key={h} className="border border-slate-200 px-1.5 py-1.5 font-medium">
+                  {h}
+                  <span className="block font-normal text-slate-400">maks {m}%</span>
+                </th>
+              ))}
+              <th className="border border-slate-200 bg-emerald-50/40 px-1.5 py-1.5 font-semibold">
+                Jumlah
+                <span className="block font-normal text-slate-400">maks 100%</span>
+              </th>
             </tr>
           </thead>
 
           <tbody>
-            {tampil.map((b) => (
+            {tersaring.map((b) => (
               <tr
                 key={b.diId}
                 className={cn("hover:bg-brand-50/40", b.total === null && "text-slate-400")}
@@ -297,30 +296,29 @@ export function TabelRekap({
                 <td className="border border-slate-200 px-2 py-1.5 text-[11px] whitespace-nowrap">
                   {b.uptNama}
                 </td>
+                <td className="border border-slate-200 px-2 py-1.5 text-center whitespace-nowrap">
+                  {b.status ? (
+                    <Lencana nada={INFO_STATUS[b.status].nada} title={INFO_STATUS[b.status].keterangan}>
+                      {INFO_STATUS[b.status].label}
+                    </Lencana>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">Belum Dinilai</span>
+                  )}
+                </td>
                 <td className="border border-slate-200 px-2 py-1.5 text-right tabular-nums">
                   {sel(b.luasBaku)}
                 </td>
 
-                {(modeAreal
-                  ? [
-                      b.areal.bangunanUtama,
-                      b.areal.saluranPembawa,
-                      b.areal.bangunanSaluranPembawa,
-                      b.areal.saluranPembuang,
-                      b.areal.jalanInspeksi,
-                      b.areal.kantorPerumahanGudang,
-                    ]
-                  : KOLOM_PRASARANA.map((k) => b.prasarana[k.kode] ?? null)
-                ).map((v, i) => (
-                  <td key={i} className="border border-slate-200 px-1.5 py-1.5 text-right tabular-nums">
-                    {sel(v)}
+                {KOLOM_PRASARANA.map((k) => (
+                  <td key={k.kode} className="border border-slate-200 px-1.5 py-1.5 text-right tabular-nums">
+                    {sel(b.prasarana[k.kode] ?? null)}
                   </td>
                 ))}
 
                 <td className="border border-slate-200 bg-brand-50/15 px-1.5 py-1.5 text-right tabular-nums text-slate-500">
                   {sel(setaraPersen(b.skor.prasaranaFisik, BOBOT_PRASARANA_FISIK))}
                 </td>
-                <td className="border border-slate-200 bg-brand-50/30 px-1.5 py-1.5 text-right font-medium tabular-nums">
+                <td className="border border-slate-200 px-1.5 py-1.5 text-right tabular-nums">
                   {sel(b.skor.prasaranaFisik)}
                 </td>
                 {[
@@ -338,7 +336,7 @@ export function TabelRekap({
                   {sel(b.total)}
                 </td>
 
-                <td className="border border-slate-200 px-2 py-1.5 text-center">
+                <td className="border border-slate-200 px-2 py-1.5 text-center whitespace-nowrap">
                   {b.kategori ? (
                     <Lencana nada={nadaKategori(b.kategori)}>
                       {INFO_KATEGORI_IKSI[b.kategori].singkat}
@@ -349,10 +347,10 @@ export function TabelRekap({
                 </td>
               </tr>
             ))}
-            {tampil.length === 0 ? (
+            {tersaring.length === 0 ? (
               <tr>
                 <td
-                  colSpan={20}
+                  colSpan={JUMLAH_KOLOM}
                   className="border border-slate-200 px-3 py-8 text-center text-slate-500"
                 >
                   {baris.length === 0
@@ -363,37 +361,27 @@ export function TabelRekap({
             ) : null}
           </tbody>
 
-          <tfoot className="sticky bottom-0 bg-slate-100 font-semibold text-slate-800">
+          <tfoot className="sticky bottom-0 z-10 bg-slate-100 font-semibold text-slate-800">
             <tr>
-              <td
-                colSpan={4}
-                className="border border-slate-300 px-3 py-2 text-center"
-              >
+              <td colSpan={KOLOM_IDENTITAS} className="border border-slate-300 px-3 py-2 text-center">
                 Total
+                <span className="ml-1.5 text-[11px] font-normal text-slate-500">
+                  {sebagian ? `${tersaring.length} D.I. yang tampil` : `${baris.length} D.I.`}
+                </span>
               </td>
               <td className="border border-slate-300 px-2 py-2 text-right tabular-nums">
                 {sel(total.luasBaku)}
               </td>
-              {(modeAreal
-                ? [
-                    total.areal.bangunanUtama,
-                    total.areal.saluranPembawa,
-                    total.areal.bangunanSaluranPembawa,
-                    total.areal.saluranPembuang,
-                    total.areal.jalanInspeksi,
-                    total.areal.kantorPerumahanGudang,
-                  ]
-                : KOLOM_PRASARANA.map((k) => total.prasarana[k.kode] ?? null)
-              ).map((v, i) => (
-                <td key={i} className="border border-slate-300 px-1.5 py-2 text-right tabular-nums">
-                  {sel(v)}
+              {KOLOM_PRASARANA.map((k) => (
+                <td key={k.kode} className="border border-slate-300 px-1.5 py-2 text-right tabular-nums">
+                  {selTotal(total.prasarana[k.kode])}
                 </td>
               ))}
               <td className="border border-slate-300 px-1.5 py-2 text-right tabular-nums text-slate-500">
-                {sel(setaraPersen(total.skor.prasaranaFisik, BOBOT_PRASARANA_FISIK))}
+                {selTotal(setaraPersen(total.skor.prasaranaFisik, BOBOT_PRASARANA_FISIK))}
               </td>
               <td className="border border-slate-300 px-1.5 py-2 text-right tabular-nums">
-                {sel(total.skor.prasaranaFisik)}
+                {selTotal(total.skor.prasaranaFisik)}
               </td>
               {[
                 total.skor.produktivitas,
@@ -403,11 +391,11 @@ export function TabelRekap({
                 total.skor.p3a,
               ].map((v, i) => (
                 <td key={i} className="border border-slate-300 px-1.5 py-2 text-right tabular-nums">
-                  {sel(v)}
+                  {selTotal(v)}
                 </td>
               ))}
               <td className="border border-slate-300 px-1.5 py-2 text-right tabular-nums">
-                {sel(total.total)}
+                {selTotal(total.total)}
               </td>
               <td className="border border-slate-300" />
             </tr>
@@ -416,49 +404,24 @@ export function TabelRekap({
       </div>
 
       <p className="mt-2 text-[11px] text-slate-500">
-        {modeAreal ? (
-          <>
-            Baris <strong>Total</strong> mengikuti template: kolom luas &amp; areal dijumlahkan,
-            kolom nilai komponen <strong>dirata-ratakan</strong> atas D.I. yang sudah dinilai.
-          </>
-        ) : (
-          <>
-            Kolom Bangunan Utama sampai Kantor/Perumahan adalah <strong>nilai</strong> tiap
-            komponen Prasarana Fisik; keenamnya berjumlah Total (maks {BOBOT_PRASARANA_FISIK}%).
-            Baris <strong>Total</strong>: luas dijumlahkan, kolom nilai{" "}
-            <strong>dirata-ratakan</strong> atas D.I. yang sudah dinilai.
-          </>
-        )}
+        Kolom Bangunan Utama sampai Kantor/Perumahan adalah <strong>nilai</strong> tiap komponen
+        Prasarana Fisik; keenamnya berjumlah kolom <strong>Total Prasarana Fisik</strong> (maks{" "}
+        {BOBOT_PRASARANA_FISIK}%) di bagian Indeks Kondisi Sistem Irigasi. Baris{" "}
+        <strong>Total</strong> hanya satu, di paling bawah, dan menghitung D.I. yang sedang tampil:
+        luas dijumlahkan, kolom nilai <strong>dirata-ratakan</strong> atas D.I. yang sudah ada
+        nilainya.
+      </p>
+      <p className="mt-1 text-[11px] text-slate-500">
+        Nilai berstatus <strong>Draft</strong> atau <strong>Perlu Revisi</strong> masih sementara
+        dan ikut dihitung. Pilih status <strong>Disetujui</strong> di atas tabel untuk melihat angka
+        final saja.
       </p>
       <p className="mt-1 text-[11px] text-slate-500">
         Kolom <strong>Kondisi (skala 100)</strong> adalah nilai Prasarana Fisik pada skalanya
-        sendiri, yaitu Total dibagi {BOBOT_PRASARANA_FISIK} lalu dikali 100. Gunanya membaca
-        kondisi bangunan tanpa menghitung sendiri. Kolom ini <strong>tidak ikut dijumlahkan</strong>{" "}
-        ke nilai IKSI.
+        sendiri, yaitu Total Prasarana Fisik dibagi {BOBOT_PRASARANA_FISIK} lalu dikali 100.
+        Gunanya membaca kondisi bangunan tanpa menghitung sendiri. Kolom ini{" "}
+        <strong>tidak ikut dijumlahkan</strong> ke nilai IKSI.
       </p>
-
-      {ringkas ? (
-        tersaring.length > 25 ? (
-          <p className="mt-1 text-xs text-slate-500">
-            Menampilkan 25 dari {tersaring.length} baris. Seluruh baris akan ikut terekspor.
-          </p>
-        ) : null
-      ) : tersaring.length > 0 ? (
-        <Paginasi
-          className="mt-3"
-          halaman={halamanAman}
-          jumlahHalaman={jmlHalaman}
-          total={tersaring.length}
-          perHalaman={perHalaman}
-          satuan="D.I."
-          jangkar={jangkar}
-          onGanti={setHalaman}
-          onGantiPerHalaman={(n) => {
-            setHalaman(halamanUntukBaris((halamanAman - 1) * perHalaman + 1, n));
-            setPerHalaman(n);
-          }}
-        />
-      ) : null}
     </div>
   );
 }

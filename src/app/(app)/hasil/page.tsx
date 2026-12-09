@@ -158,7 +158,12 @@ export default async function HalamanHasil({ searchParams }: PageProps<"/hasil">
             tahun={tahun}
             triwulan={triwulan}
           />
-          <KartuNilai skor={skor} penilaian={hasil.penilaian} namaDi={hasil.di.nama} />
+          <KartuNilai
+            skor={skor}
+            penilaian={hasil.penilaian}
+            namaDi={hasil.di.nama}
+            isAdmin={sesi.isAdmin}
+          />
         </div>
 
         <RincianHasil

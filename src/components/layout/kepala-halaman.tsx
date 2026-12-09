@@ -14,8 +14,8 @@ export function KepalaHalaman({
         {deskripsi ? <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{deskripsi}</p> : null}
       </div>
       {/* Boleh menyusut lalu turun baris: di layar sempit deretan aksi (mis.
-          Reset, Salin, dan dua pemilih periode di papan penilaian) lebih
-          lebar dari layar dan dulu meluber ke samping. */}
+          pemilih UPT, dua pemilih periode, dan Unduh Excel Rekapitulasi)
+          lebih lebar dari layar dan dulu meluber ke samping. */}
       {aksi ? <div className="flex min-w-0 flex-wrap items-center gap-2">{aksi}</div> : null}
     </div>
   );

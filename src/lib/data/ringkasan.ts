@@ -3,6 +3,7 @@ import type { PeriodeTriwulan, StatusPenilaian } from "@/lib/supabase/types";
 
 import { kategoriIksi } from "@/lib/iksi/scoring";
 import type { KategoriIksi } from "@/lib/iksi/types";
+import { STATUS_SUDAH_DINILAI } from "@/lib/tampilan";
 
 export interface BarisRingkasanUpt {
   uptId: number;
@@ -29,7 +30,7 @@ export interface RingkasanPeriode {
 }
 
 /** Status yang dianggap "sudah masuk" untuk perhitungan rata-rata. */
-const STATUS_FINAL: StatusPenilaian[] = ["diajukan", "disetujui"];
+const STATUS_FINAL = STATUS_SUDAH_DINILAI;
 
 /**
  * Ringkasan satu periode, untuk dasbor.

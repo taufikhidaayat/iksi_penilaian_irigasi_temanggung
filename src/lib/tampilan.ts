@@ -22,7 +22,7 @@ export const INFO_STATUS: Record<
   draft: {
     label: "Draft",
     nada: "netral",
-    keterangan: "Masih bisa diubah oleh UPT.",
+    keterangan: "Sedang dikerjakan UPT, belum diajukan.",
   },
   diajukan: {
     label: "Diajukan",
@@ -32,7 +32,7 @@ export const INFO_STATUS: Record<
   disetujui: {
     label: "Disetujui",
     nada: "hijau",
-    keterangan: "Terkunci dan masuk rekapitulasi.",
+    keterangan: "Final dan terkunci, masuk laporan resmi.",
   },
   revisi: {
     label: "Perlu Revisi",
@@ -40,6 +40,14 @@ export const INFO_STATUS: Record<
     keterangan: "Dikembalikan Administrator untuk diperbaiki.",
   },
 };
+
+/**
+ * Status yang dihitung "Sudah Dinilai": UPT sudah selesai mengisi dan
+ * mengajukannya. Dipakai kartu Sudah Dinilai, Rata-rata IKSI, dan Distribusi
+ * Kategori di Dashboard maupun Rekapitulasi, supaya angka berlabel sama di
+ * kedua halaman selalu sama. Draft dan Perlu Revisi masih nilai sementara.
+ */
+export const STATUS_SUDAH_DINILAI: readonly StatusPenilaian[] = ["diajukan", "disetujui"];
 
 /** Urutan tampil kategori kinerja, dari terbaik ke terburuk. */
 export const URUTAN_KATEGORI: KategoriIksi[] = ["SANGAT_BAIK", "BAIK", "KURANG", "JELEK"];

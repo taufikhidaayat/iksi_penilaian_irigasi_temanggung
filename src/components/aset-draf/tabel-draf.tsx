@@ -251,7 +251,7 @@ export function TabelDraf({
               menunggu && "opacity-60",
             )}
           >
-            <div ref={penggulir} className="max-h-[70vh] overflow-auto">
+            <div ref={penggulir} className="scroll-tabel max-h-[70vh] overflow-auto">
               <table className="w-max min-w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/60">

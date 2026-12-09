@@ -14,10 +14,10 @@ import { cn, formatAngka } from "@/lib/utils";
  */
 const SEGMEN: { kunci: keyof JumlahPerStatus; label: string; warna: string }[] = [
   { kunci: "disetujui", label: "Disetujui", warna: "bg-emerald-500" },
-  { kunci: "diajukan", label: "Menunggu verifikasi", warna: "bg-brand-500" },
-  { kunci: "revisi", label: "Perlu revisi", warna: "bg-amber-400" },
-  { kunci: "draft", label: "Sedang dikerjakan", warna: "bg-slate-400" },
-  { kunci: "belum", label: "Belum dinilai", warna: "bg-slate-200 dark:bg-slate-700" },
+  { kunci: "diajukan", label: "Diajukan", warna: "bg-brand-500" },
+  { kunci: "revisi", label: "Perlu Revisi", warna: "bg-amber-400" },
+  { kunci: "draft", label: "Draft", warna: "bg-slate-400" },
+  { kunci: "belum", label: "Belum Dinilai", warna: "bg-slate-200 dark:bg-slate-700" },
 ];
 
 export function BilahStatus({
@@ -47,7 +47,7 @@ export function BilahStatus({
           href={tautan}
           className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
         >
-          Buka papan penilaian
+          Buka Halaman Penilaian
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </KartuKepala>

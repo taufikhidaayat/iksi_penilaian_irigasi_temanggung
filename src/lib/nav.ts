@@ -14,7 +14,6 @@ export type KunciIkon =
   | "penilaian"
   | "hasil"
   | "rekap"
-  | "ekspor"
   | "daerahIrigasi"
   | "aset"
   | "asetDraf"
@@ -44,8 +43,12 @@ export const MENU: ItemNav[] = [
   // Label terpanjang di menu (±149 px pada 14 px Inter, ruangnya ±178 px),
   // masih muat satu baris; Shell tetap menjaganya agar tidak pernah patah.
   { href: "/hasil", label: "Hasil Penilaian per D.I.", ikon: "hasil" },
+  // Unduhan Excel rekapnya ada di halaman ini sendiri (tombol "Unduh Excel
+  // Rekapitulasi"), bukan menu terpisah. Menu "Ekspor Excel" dihapus
+  // 9 Desember 2026: namanya tidak menyebut berkas apa, padahal Hasil per
+  // D.I. juga punya unduhan Excel, dan isinya cuma pratinjau tabel yang sama
+  // dengan Rekapitulasi. Alamat /ekspor kini dialihkan ke /rekap.
   { href: "/rekap", label: "Rekapitulasi", ikon: "rekap" },
-  { href: "/ekspor", label: "Ekspor Excel", ikon: "ekspor" },
   { href: "/daerah-irigasi", label: "Daerah Irigasi", ikon: "daerahIrigasi" },
   { href: "/aset", label: "Aset Irigasi", ikon: "aset" },
   { href: "/aset-draf", label: "Data Aset Draf IKSI", ikon: "asetDraf", adminSaja: true, prefix: true },

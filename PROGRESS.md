@@ -958,7 +958,7 @@ berkasnya satu:
   perlu menebak dari judul atau nama berkas.
 
 Keduanya tidak diberi nomor di baris 9 (alasan yang sama dengan kolom
-Kondisi). Tabel Rekapitulasi dan pratinjau Ekspor ikut punya kedua kolom, dan
+Kondisi). Tabel Rekapitulasi (dan dulu pratinjau Ekspor) ikut punya kedua kolom, dan
 kolom UPT Regional di sana kini selalu tampil, juga bagi akun UPT (dulu hanya
 untuk admin yang melihat seluruh kabupaten).
 
@@ -1030,8 +1030,10 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
       satu periode sekaligus lewat fungsi SQL; yang sudah dinilai dilewati
 - [x] **Edit langsung di Data Aset Draf** — ubah sel, tambah/hapus baris,
       asal suntingan tetap tercatat di database (lihat `diedit_manual`)
-- [x] **Rekapitulasi** — tabel gaya template, filter UPT, paginasi, baris Total
-- [x] **Ekspor Excel** — pratinjau + unduh, blok tanda tangan bisa diatur
+- [x] **Rekapitulasi** — tabel gaya template, filter UPT, semua baris tanpa
+      paginasi, satu baris Total, kolom dan saringan Status
+- [x] **Unduh Excel rekap** — tombol Unduh Excel Rekapitulasi di Rekapitulasi
+      (menu Ekspor Excel dihapus 9 Desember 2026), blok tanda tangan bisa diatur
 - [x] **Daerah Irigasi** — master data, pencarian, urut per kolom, paginasi
 - [x] **Pengguna** — buat akun, aktif/nonaktif, atur ulang sandi (admin)
 - [x] Skrip `npm run buat-admin`
@@ -1161,6 +1163,109 @@ byte-demi-byte `PENILAIAN IKSI (MASTER Angger).xlsx`):
 ---
 
 ## Keputusan desain
+
+**Cincin gulir di tombol Kembali ke Atas** (9 Desember 2026, situs publik;
+user: "kalo di scroll ada button panah ke atas ... bisa ga kalo misal scroll
+itu ada outlinenya gitu loh sesuai panjang yg di scroll itu aja. untuk
+scrollbar kanan yg di mobile biarin aja"). Bingkai tombol bulat "Kembali ke
+atas" (`tombol-melayang.tsx`) kini cincin 3 px: jalur `jt-garis` dengan isian
+`jt-kobalt` yang bertambah searah jarum jam dari atas sesuai porsi halaman
+yang sudah digulir, dan penuh di ujung halaman. Berlaku di ponsel dan desktop
+karena tombolnya satu. Nilainya ditulis langsung ke `stroke-dashoffset`
+(lingkaran `pathLength` 100) paling banyak sekali per bingkai, bukan lewat
+state React; panjang halaman yang berubah ikut terhitung lewat ResizeObserver
+dan peristiwa resize. Scrollbar bawaan ponsel tidak diubah.
+
+**Menu, tombol, dan alur penilaian dirapikan** (9 Desember 2026, user: "di menu
+ada expor excel tapi untuk apaa gitu sedangkan di menu lain mungkin ada expor
+excel lagi ... coba telusuri yg lain dan aku minta kamu memperbaikinya",
+Rekapitulasi "gaperlu berikutnya berikutnya ... dibawah sendiri hanya ada 1
+total", slider IKSI "kekecilan ... pekerja yg sudah tua").
+- **Menu "Ekspor Excel" dihapus.** Namanya tidak menyebut berkas apa, padahal
+  Hasil per D.I. juga punya unduhan Excel, dan halamannya cuma mengulang tabel
+  Rekapitulasi sebagai pratinjau. Unduhannya kini tombol **Unduh Excel
+  Rekapitulasi** di kepala halaman Rekapitulasi
+  (`components/rekap/tombol-unduh-rekap.tsx`), yang membuka dialog: pilihan
+  **Semua Penilaian** (bawaan, untuk memantau) atau **Hanya yang Disetujui**
+  (laporan resmi, sama dengan `?final=1` dulu), masing-masing dengan jumlah
+  D.I.-nya, lalu blok tanda tangan. Jabatan kini kotak teks berbaris (Enter =
+  baris baru, diubah ke pemisah "|" yang dibaca `/api/ekspor`); jabatan, nama,
+  dan NIP diingat di localStorage `siksi-ttd-rekap`. `/ekspor` tinggal
+  `redirect()` ke `/rekap` dengan tahun, triwulan, dan upt; panel-ekspor.tsx
+  dan loading.tsx-nya dihapus, begitu pula mode `ringkas` dan
+  `kolomPrasarana="areal"` di `TabelRekap`. Isi berkas Excel tidak berubah.
+- **Dua unduhan Excel menyebut berkasnya**: "Unduh Excel Rekapitulasi" dan
+  "Unduh Excel Form Penilaian" (Hasil per D.I.). Tombol di bawah yang kedua
+  dulu "Buka Form Penilaian", bentrok dengan nama berkas itu; kini menurut
+  keadaan: "Periksa dan Verifikasi" (admin, Diajukan), "Lanjutkan Mengisi"
+  (UPT, Draft atau Perlu Revisi), selain itu "Lihat Isian Penilaian". Data
+  Aset Draf: "Ekspor Excel" jadi "Unduh Excel".
+- **Tabel Rekapitulasi tanpa halaman.** Semua D.I. (sampai 577) tampil dalam
+  satu kotak gulir setinggi layar (`max-h-[calc(100dvh-8rem)]`): kepala kolom
+  menempel di atas, satu-satunya baris Total menempel di bawah, dan bilah geser
+  mendatar selalu terjangkau. Total dihitung ulang untuk baris yang sedang
+  tampil (rumusnya dipindah ke `lib/total-rekap.ts`, dipakai juga
+  `ambilRekap()`), berketerangan "172 D.I." atau "3 D.I. yang tampil"; kolom
+  nilainya "-" bila tak satu pun baris bernilai. Kolom baru **Status**
+  (lencana) dan saringan status (Disetujui, Diajukan, Perlu Revisi, Draft,
+  Belum Dinilai, dengan jumlahnya) menggantikan saringan sudah/belum dinilai,
+  karena tabel ikut memuat nilai sementara Draft dan Perlu Revisi.
+- **"Sudah Dinilai" satu arti di semua halaman**: diajukan atau disetujui
+  (`STATUS_SUDAH_DINILAI` di tampilan.ts, dipakai juga ringkasan.ts). Kartu
+  Rekapitulasi (Sudah Dinilai, Rata-rata IKSI, Distribusi Kategori) dan
+  ringkasan papan Penilaian ("3 sudah dinilai · 6 masih dikerjakan · 568
+  belum dinilai") dulu ikut menghitung draft. Di data uji rata-rata
+  Rekapitulasi jadi tertarik draft bernilai 13,9 dan 16,7 dan tidak sama
+  dengan Dashboard.
+- **Nama status seragam**: Draft, Diajukan, Perlu Revisi, Disetujui, Belum
+  Dinilai, di lencana, judul grup papan Penilaian (dulu "Sedang dikerjakan",
+  "Menunggu verifikasi", "Selesai"), bilah Status Penilaian dan kartu
+  "Diajukan" di Dashboard (dulu "Menunggu Verifikasi"), kolom "Diajukan" tabel
+  per UPT (dulu "Menunggu"), dan saringan Rekapitulasi. Penjelasannya pindah
+  ke keterangan di bawah judul.
+- **"Reset periode" jadi "Hapus Penilaian Periode Ini"** dan pindah dari kepala
+  halaman (di sebelah "Salin dari Periode Lain") ke bagian sendiri di dasar
+  papan Penilaian, dengan kalimat akibatnya. Tidak tampil sama sekali bila
+  tidak ada yang boleh dihapus. Konfirmasi ketik "hapus" tetap.
+- Label lain: "Buka papan penilaian" jadi "Buka Halaman Penilaian", "Lihat
+  rekapitulasi" jadi "Lihat Rekapitulasi", "Mulai nilai" jadi "Mulai
+  Menilai", "Salin dari periode lain" dan "Kembali ke daftar penilaian"
+  berhuruf kapital di awal kata.
+- **Slider nilai indikator diperbesar** (`.slider-nilai` di globals.css): area
+  sentuh 40 px (dulu 20), jalur 12 px (dulu 6), tombol geser 28 px berbingkai
+  3 px (dulu 16 px, 2 px) dengan `box-sizing: border-box` supaya sama di
+  Chrome dan Firefox, penanda fokus papan ketik di tombol geser. Label "Nilai"
+  14 px, kotak angka 80 x 40 px berhuruf 16 px. Di ponsel slider mengambil satu
+  baris penuh; kotak angka, "%", dan Catatan turun ke baris kedua.
+- **Bilah geser mendatar tabel ditebalkan.** "Slider yang kekecilan" ternyata
+  maksud user bilah geser ke samping di bawah tabel ("maksud aku tuh slider yg
+  horizontal ini"), bukan slider nilai; slider nilai di atas terlanjur
+  diperbesar dan dibiarkan. Kelas baru `.scroll-tabel` (globals.css) di semua
+  tabel lebar: Rekapitulasi, Hasil per D.I., Aset Irigasi, Daerah Irigasi,
+  Data Aset Draf, Pengguna, tabel per UPT di Dashboard, dan tampilan daftar
+  Penilaian. Bilah mendatar 16 px berbentuk slider: rel tipis 6 px biru muda
+  (`brand-200`) dengan pegangan kapsul biru 14 px (`brand-500`, disorot
+  `brand-600`, diseret `brand-700`), membulat tanpa tombol panah, ujung rel
+  menjorok 6 px dari sudut kotak; bilah tegak 12 px dengan rel 4 px. Warnanya
+  lewat variabel `--gulir-*` yang ditimpa di mode gelap. Versi pertamanya
+  (jalur `--garis`, thumb abu tua `--teks-lembut`) dinilai user "kayak hitam
+  dan kurang modern"; empat varian (kapsul biru, kapsul + titik pegangan, rel
+  slider, rel + titik pegangan) dipotret di tabel Rekap, lalu rel slider yang
+  dipasang. Firefox: `scrollbar-width: auto`. `.scroll-halus` (sidebar,
+  dropdown, dialog) tetap ramping, tetapi properti standarnya kini hanya
+  untuk Firefox: dulu terpasang untuk semua peramban, sehingga di Chrome 121+
+  gaya `::-webkit-scrollbar`-nya diabaikan dan yang tampil scrollbar bawaan
+  tipis berpanah berwarna biru pucat.
+- **Kolom Total Prasarana Fisik pindah ke kelompok Indeks.** Di tabel
+  Rekapitulasi, kolom "Total" (maks 45%) yang dulu di ujung kelompok
+  Prasarana Fisik kini kolom pertama kelompok Indeks Kondisi Sistem Irigasi,
+  berjudul "Total Prasarana Fisik" (user: "total yg 45% itu prasarana fisik
+  masuk yg indeks aja yg kanan dengan tulisan total prasarana fisik").
+  Kelompok Indeks jadi memuat keenam aspek IKSI (45 + 15 + 10 + 15 + 5 + 10)
+  yang berjumlah kolom Jumlah; Prasarana Fisik tinggal enam komponen dan
+  Kondisi (skala 100). Urutan kolom tidak berubah, hanya pengelompokan kepala
+  tabel. Berkas Excel tetap mengikuti template: di sana Total Prasarana Fisik
+  (P7) masih di bawah Prasarana Fisik.
 
 **Perbaikan tampilan ponsel** (8 Desember 2026, user: lembar peta "gabisa
 diseret kebawah ... hanya bisa disilang aja?", menu hamburger "kurang smooth ...
@@ -1342,9 +1447,10 @@ tetap areal** sesuai template.
   areal yang keenamnya 0 sebagai belum diisi (kosong di Excel), seragam
   dengan penilaian baru yang tidak punya baris areal. Kolom areal di Excel
   dilengkapi langsung di berkasnya bila diperlukan.
-- `TabelRekap` punya prop `kolomPrasarana`: "nilai" (bawaan, Rekapitulasi)
+- `TabelRekap` dulu punya prop `kolomPrasarana`: "nilai" (bawaan, Rekapitulasi)
   atau "areal" (pratinjau Ekspor, dengan baris kepala "Areal Terdampak (Ha),
-  dilengkapi di berkas Excel"). Kepala kolom skor kini bertanda persen
+  dilengkapi di berkas Excel"). Prop itu ikut dihapus bersama pratinjau
+  Ekspor (9 Desember 2026); berkas Excel tetap areal. Kepala kolom skor kini bertanda persen
   ("maks 15%"). Baris Total: nilai dirata-ratakan, areal dijumlahkan.
 - Nilai I.1..I.6 disimpan di `skor_komponen` dengan kunci kode
   (`skorKomponenTersimpan()`; null = komponen belum punya isian). Penilaian
@@ -2404,6 +2510,18 @@ kolom kategori kartu bobot, dipisah garis tipis.
     replaceState saat pindah album, tutup = mundur satu langkah, atau cukup
     menghapus parameter bila modal terbuka dari tautan langsung. Yang dibagikan
     selalu `/galeri?album=<slug>`, jadi **slug jangan diubah setelah tayang**.
+  - Foto layar penuh (`foto-layar-penuh.tsx`, 9 Desember 2026, permintaan
+    user): foto di modal album bisa diklik/diketuk (label "Perbesar" di pojok
+    kiri atas foto), lalu tampil memenuhi layar berlatar hitam dengan satu
+    tombol "Tutup" di kanan atas, tanpa kontrol lain. Perbesar lewat roda
+    tetikus (di titik kursor), klik foto (2,5x, klik lagi kembali), cubit dua
+    jari, atau ketuk dua kali; seret untuk menggeser (meluncur sedikit saat
+    dilepas), maksimal 4x; papan ketik + / - / 0 / panah. Klik/ketuk di luar
+    foto, Esc, dan tombol Kembali Android menutup foto saja, album tetap
+    terbuka. Wujudnya `<dialog>` kedua (showModal) di dalam modal album; letak
+    foto ditulis langsung ke `transform` tanpa render ulang React. Yang dimuat
+    berkas induk 1600 px (`unoptimized`) di atas versi modal yang sudah ada di
+    cache, jadi foto langsung tampil lalu menajam. Lihat gotcha 68.
   - Masuk menu Informasi Publik, footer, dan kotak cari situs (tiap album jadi
     entri). `/galeri` didaftarkan di `RUTE_PUBLIK` (src/lib/supabase/middleware.ts):
     **rute publik baru WAJIB didaftarkan di situ**, kalau tidak pengunjung
@@ -2641,7 +2759,9 @@ sekali klik tanpa ke lapangan, dan Administrator yang memverifikasi tidak punya
 cara membedakannya dari hasil survei sungguhan. Penanda `massal` pada nilai per
 bangunan ada persis karena alasan yang sama.
 
-**Reset periode** (tombol merah di sebelah "Salin dari periode lain") menghapus
+**Hapus Penilaian Periode Ini** (dulu tombol merah "Reset periode" di sebelah
+"Salin dari periode lain"; sejak 9 Desember 2026 bagian sendiri di dasar papan
+Penilaian, lihat keputusan 9 Desember di atas) menghapus
 penilaian satu periode dalam lingkup UPT yang sedang tampil, beserta seluruh
 data turunannya lewat `on delete cascade`. Aturannya sama dengan hapus satu per
 satu: admin bisa menghapus status apa pun, akun UPT hanya draf. Yang dihapus
@@ -2653,12 +2773,12 @@ ratusan D.I. Penghapusan dikirim per 25 penilaian supaya tidak kena batas waktu
 Supabase.
 
 **Hijau Excel untuk tombol yang berujung ke berkas Excel.** Varian tombol
-`excel` (`--color-excel-600` = #107C41) dan `<IkonExcel>` dipakai tiga tombol:
-Unduh Excel di halaman Ekspor, Ekspor Excel di Data Aset Draf, dan (sejak 6
-November 2026, atas permintaan Dinas) **Ekspor Excel di Rekapitulasi**. Yang
-terakhir sebenarnya cuma pindah ke halaman Ekspor, tetapi petugas memandangnya
-sebagai tombol ekspor Excel, dan jalan ke berkas .xlsx memang berawal di situ.
-Item sidebar "Ekspor Excel" tetap ikut gaya menu biasa. Lambang
+`excel` (`--color-excel-600` = #107C41) dan `<IkonExcel>` dipakai tombol yang
+berujung ke berkas .xlsx: **Unduh Excel Rekapitulasi** (membuka dialog, yang
+tombol akhirnya "Unduh Excel"), **Unduh Excel Form Penilaian** di Hasil per
+D.I., dan **Unduh Excel** di Data Aset Draf. Sampai 9 Desember 2026 ada juga
+halaman dan menu Ekspor Excel, dengan tombol "Ekspor Excel" di Rekapitulasi
+(6 November 2026, atas permintaan Dinas) yang cuma pindah ke halaman itu. Lambang
 Excel dibungkus `<IkonExcel>` di `components/ui` — logo Microsoft Excel asli
 tidak ada di Simple Icons (ikon merek Microsoft dicabut karena lisensi), jadi
 yang dipakai lambang berkas Excel Font Awesome, dan kalau suatu saat diganti
@@ -2739,7 +2859,7 @@ untuk menyembunyikan satu nomor saja.
 | Aset Irigasi | server (`?hal=&per=`) | kartu "Rincian per Jenis" kini bisa diklik untuk menyaring |
 | Aset Draf | server (`?hal=&per=`) | penggulir tabelnya kembali ke atas tiap ganti halaman |
 | Daerah Irigasi | server (`?hal=&per=&urut=`) | **dulu dipotong 500 baris** dari 577; judul kolom kini bisa diklik untuk mengurutkan |
-| Rekapitulasi | browser | tambahan pilihan urutan (kode, nama, IKSI tertinggi/terendah) yang hanya mengubah layar, bukan berkas ekspor |
+| Rekapitulasi | tidak ada sejak 9 Desember 2026 (dulu browser) | semua baris dalam satu kotak gulir dengan satu baris Total; pilihan urutan (kode, nama, IKSI tertinggi/terendah) hanya mengubah layar, bukan berkas ekspor |
 | Per Bangunan | browser | versi `ringkas` tanpa tulisan, karena kata Sebelumnya/Berikutnya sudah dipakai tombol pindah bangunan |
 
 Papan Penilaian tidak dipaginasi (bentuknya kelompok kartu, bukan tabel),
@@ -3203,3 +3323,24 @@ satu halaman.
       (8 Desember 2026: uji tampilan ponsel di build lokal hampir pasti ikut
       tercatat untuk tanggal itu; isi tabelnya belum diperiksa). Uji di server
       dev (tidak mencatat), atau pakai user agent berisi "HeadlessChrome".
+68. **React meneruskan `onClose` dialog anak ke dialog induknya.** Di DOM,
+    peristiwa `close` tidak menggelembung, tetapi React 19 hanya menahan
+    `scroll`/`scrollend` di targetnya (dicek di react-dom-client,
+    `accumulateTargetOnly`); `close`, `cancel`, `load`, dan sejenisnya tetap
+    dikirim ke penangan di semua leluhurnya di pohon React, juga lewat portal.
+    Tanpa pengaman, menutup foto layar penuh galeri (dialog di dalam modal
+    album) ikut memanggil `onTutup` album. Kini induk memeriksa
+    `e.target === e.currentTarget` dan anak memanggil `e.stopPropagation()`.
+69. **Jangan menjalankan `npx prettier`.** Proyek ini tidak memakai Prettier
+    (tidak ada di package.json). npx mengunduh versi terbaru dari luar lalu
+    memformat ulang SELURUH berkas dengan lebar 80 kolom, jauh dari gaya berkas
+    di sini. 9 Desember 2026 sempat terjadi pada kartu-indikator.tsx dan
+    dipulihkan dari HEAD. Rapikan tangan, lalu cukup `npx eslint <berkas>`.
+70. **Kepala dan Total tabel yang menempel butuh kotak gulir sendiri.**
+    `position: sticky` menempel pada leluhur bergulir terdekat. Pembungkus
+    `overflow-x-auto` sudah menjadi kotak gulir (overflow-y ikut dihitung
+    auto), jadi `thead sticky top-0` di dalamnya tidak pernah menempel saat
+    halamannya yang digulir. Beri kotak itu tinggi maksimum dan
+    `overflow-auto` (lihat `TabelRekap`). Latar `thead`/`tfoot` harus pekat:
+    latar sel kepala yang tembus pandang (bg-brand-50/60) ditumpuk di atasnya,
+    dan tanpa itu baris yang lewat di bawahnya ikut terlihat.

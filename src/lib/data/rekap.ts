@@ -10,6 +10,8 @@ import {
   nilaiPrasarana,
 } from "@/lib/iksi/scoring";
 
+import { hitungTotalRekap } from "@/lib/total-rekap";
+
 import { tarikSemua } from "./tarik-semua";
 
 /** Satu baris tabel "Areal Terdampak dan IKSI". */
@@ -99,16 +101,6 @@ const NOL_AREAL: BarisRekap["areal"] = {
   jalanInspeksi: null,
   kantorPerumahanGudang: null,
 };
-
-/** Rata-rata yang mengabaikan nilai kosong, seperti AVERAGE di Excel. */
-function rerata(nilai: (number | null)[]): number {
-  const ada = nilai.filter((v): v is number => v !== null);
-  return ada.length ? ada.reduce((a, b) => a + b, 0) / ada.length : 0;
-}
-
-function jumlah(nilai: (number | null)[]): number {
-  return nilai.reduce<number>((a, b) => a + (b ?? 0), 0);
-}
 
 const PRASARANA_KOSONG: Record<string, null> = Object.fromEntries(
   KOMPONEN_PRASARANA.map((n) => [n.kode, null]),
@@ -294,38 +286,12 @@ export async function ambilRekap(opsi: OpsiRekap): Promise<RekapPeriode> {
   };
   for (const b of baris) if (b.kategori) distribusi[b.kategori] += 1;
 
-  // Baris Total mengikuti template: luas & areal dijumlahkan, skor dirata-ratakan.
-  const skorTotal = {
-    prasaranaFisik: rerata(baris.map((b) => b.skor.prasaranaFisik)),
-    produktivitas: rerata(baris.map((b) => b.skor.produktivitas)),
-    saranaPenunjang: rerata(baris.map((b) => b.skor.saranaPenunjang)),
-    organisasi: rerata(baris.map((b) => b.skor.organisasi)),
-    dokumentasi: rerata(baris.map((b) => b.skor.dokumentasi)),
-    p3a: rerata(baris.map((b) => b.skor.p3a)),
-  };
-
   return {
     tahun: opsi.tahun,
     triwulan: opsi.triwulan,
     baris,
-    total: {
-      luasBaku: jumlah(baris.map((b) => b.luasBaku)),
-      areal: {
-        bangunanUtama: jumlah(baris.map((b) => b.areal.bangunanUtama)),
-        saluranPembawa: jumlah(baris.map((b) => b.areal.saluranPembawa)),
-        bangunanSaluranPembawa: jumlah(baris.map((b) => b.areal.bangunanSaluranPembawa)),
-        saluranPembuang: jumlah(baris.map((b) => b.areal.saluranPembuang)),
-        jalanInspeksi: jumlah(baris.map((b) => b.areal.jalanInspeksi)),
-        kantorPerumahanGudang: jumlah(baris.map((b) => b.areal.kantorPerumahanGudang)),
-      },
-      // Nilai, jadi dirata-ratakan seperti kolom skor lain, bukan dijumlahkan.
-      prasarana: Object.fromEntries(
-        KOMPONEN_PRASARANA.map((n) => [n.kode, rerata(baris.map((b) => b.prasarana[n.kode] ?? null))]),
-      ),
-      skor: skorTotal,
-      // Template: S587 = SUM(M587:R587), yakni jumlah dari rata-rata tiap komponen.
-      total: Object.values(skorTotal).reduce((a, b) => a + b, 0),
-    },
+    // Rumusnya di `hitungTotalRekap`, dipakai juga tabel Rekapitulasi.
+    total: hitungTotalRekap(baris),
     jumlahDinilai: baris.filter((b) => b.total !== null).length,
     distribusi,
   };

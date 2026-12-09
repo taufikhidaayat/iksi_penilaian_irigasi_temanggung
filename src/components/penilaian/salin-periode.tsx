@@ -133,7 +133,7 @@ export function SalinPeriode({
         className="h-9 text-xs"
       >
         <Copy className="h-4 w-4" />
-        Salin dari periode lain
+        Salin dari Periode Lain
       </Tombol>
 
       <Dialog

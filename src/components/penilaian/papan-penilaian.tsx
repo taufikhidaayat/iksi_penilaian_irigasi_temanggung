@@ -11,7 +11,13 @@ import { BilahProgres, Kartu, KosongData, Lencana, Pilihan, Tombol } from "@/com
 import { useToast } from "@/components/ui/toast";
 import type { KartuPenilaian } from "@/lib/data/penilaian";
 import { INFO_KATEGORI_IKSI, kategoriIksi } from "@/lib/iksi/scoring";
-import { INFO_STATUS, KUKI_TAMPILAN, nadaKategori, type TampilanDaftar } from "@/lib/tampilan";
+import {
+  INFO_STATUS,
+  KUKI_TAMPILAN,
+  STATUS_SUDAH_DINILAI,
+  nadaKategori,
+  type TampilanDaftar,
+} from "@/lib/tampilan";
 import type { PeriodeTriwulan, StatusPenilaian } from "@/lib/supabase/types";
 import { cn, formatAngka, formatTanggal } from "@/lib/utils";
 
@@ -23,26 +29,32 @@ import { mulaiPenilaian } from "@/app/(app)/penilaian/actions";
 
 type KunciGrup = StatusPenilaian | "belum";
 
+/**
+ * Judul grup = nama status pada lencana kartu (`INFO_STATUS`), bilah Status
+ * Penilaian di Dashboard, dan saringan Rekapitulasi. Dulu grupnya bernama lain
+ * ("Menunggu verifikasi", "Sedang dikerjakan", "Selesai") sehingga satu status
+ * punya dua nama; penjelasannya kini di keterangan bawah judul.
+ */
 const GRUP: Record<KunciGrup, { judul: string; keterangan: string }> = {
   diajukan: {
-    judul: "Menunggu verifikasi",
-    keterangan: "Sudah dikirim UPT, menunggu keputusan Administrator.",
+    judul: "Diajukan",
+    keterangan: "Sudah dikirim UPT, menunggu verifikasi Administrator.",
   },
   revisi: {
-    judul: "Perlu revisi",
-    keterangan: "Dikembalikan Administrator untuk diperbaiki.",
+    judul: "Perlu Revisi",
+    keterangan: "Dikembalikan Administrator untuk diperbaiki, lalu diajukan lagi.",
   },
   draft: {
-    judul: "Sedang dikerjakan",
-    keterangan: "Masih draft. Yang terakhir disentuh ada di paling depan.",
+    judul: "Draft",
+    keterangan: "Sedang dikerjakan, belum diajukan. Yang terakhir disentuh ada di paling depan.",
   },
   belum: {
-    judul: "Belum dinilai",
+    judul: "Belum Dinilai",
     keterangan: "Tekan kartunya untuk langsung mulai mengisi.",
   },
   disetujui: {
-    judul: "Selesai",
-    keterangan: "Sudah disetujui dan ikut masuk rekapitulasi.",
+    judul: "Disetujui",
+    keterangan: "Sudah final dan terkunci, masuk laporan resmi rekapitulasi.",
   },
 };
 
@@ -66,9 +78,9 @@ const TERLIPAT_AWAL: KunciGrup[] = ["disetujui"];
 /**
  * Kartu per grup yang tampil sebelum tombol "Tampilkan lagi".
  *
- * Di awal periode seluruh D.I. menumpuk di grup "Belum dinilai": 577 kartu
+ * Di awal periode seluruh D.I. menumpuk di grup "Belum Dinilai": 577 kartu
  * bagi Administrator, 175 bagi UPT Ngadirejo. Menggambar semuanya sekaligus
- * membuat halaman sepanjang puluhan layar, dan grup "Selesai" di bawahnya
+ * membuat halaman sepanjang puluhan layar, dan grup "Disetujui" di bawahnya
  * praktis tidak pernah tercapai. 24 habis dibagi 2, 3, dan 4 kolom, jadi
  * baris terakhir kisi tidak pernah bolong.
  */
@@ -168,7 +180,7 @@ export function PapanPenilaian({
   const urutan = isAdmin ? URUTAN_ADMIN : URUTAN_UPT;
 
   // Saat sedang mencari, semua grup dibuka paksa. Kalau tidak, hasil yang
-  // kebetulan berstatus "Selesai" akan tampak seolah tidak ada.
+  // kebetulan berstatus "Disetujui" akan tampak seolah tidak ada.
   const tertutup = (kunci: KunciGrup) => !mencari && dilipat.has(kunci);
 
   function lipat(kunci: KunciGrup) {
@@ -227,7 +239,12 @@ export function PapanPenilaian({
     });
   }
 
-  const sudah = daftar.filter((k) => k.penilaianId !== null).length;
+  // "Sudah dinilai" sama dengan kartu Dashboard: sudah diajukan atau
+  // disetujui. Draft dan Perlu Revisi dihitung terpisah sebagai yang masih
+  // dikerjakan, bukan ikut dianggap selesai.
+  const sudah = daftar.filter((k) => k.status !== null && STATUS_SUDAH_DINILAI.includes(k.status)).length;
+  const belum = daftar.filter((k) => k.penilaianId === null).length;
+  const dikerjakan = daftar.length - sudah - belum;
 
   return (
     <>
@@ -319,7 +336,14 @@ export function PapanPenilaian({
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
           {mencari
             ? `${tersaring.length} dari ${daftar.length} D.I. cocok dengan "${cari.trim()}"`
-            : `${daftar.length} D.I. · ${sudah} sudah dinilai · ${daftar.length - sudah} belum`}
+            : [
+                `${daftar.length} D.I.`,
+                `${sudah} sudah dinilai`,
+                dikerjakan > 0 ? `${dikerjakan} masih dikerjakan` : null,
+                `${belum} belum dinilai`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
         </p>
       </div>
 
@@ -479,7 +503,7 @@ function TabelGrup({
 
   return (
     <Kartu className="overflow-hidden">
-      <div className="scroll-halus overflow-x-auto">
+      <div className="scroll-tabel overflow-x-auto">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -584,7 +608,7 @@ function TabelGrup({
                         aria-label={`Mulai penilaian ${k.nama}`}
                         className="rounded-md px-2.5 py-1 text-xs font-medium text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60 dark:text-brand-300 dark:hover:bg-brand-500/15"
                       >
-                        {sedangDibuat ? "Membuat…" : "Mulai nilai"}
+                        {sedangDibuat ? "Membuat…" : "Mulai Menilai"}
                       </button>
                     ) : (
                       <Link

@@ -149,7 +149,7 @@ export function TabelDaerahIrigasi({
         ) : (
           <div
             aria-busy={menunggu || undefined}
-            className={cn("scroll-halus overflow-x-auto transition-opacity", menunggu && "opacity-60")}
+            className={cn("scroll-tabel overflow-x-auto transition-opacity", menunggu && "opacity-60")}
           >
             <table className="w-full min-w-190 text-sm">
               <thead>

@@ -45,7 +45,7 @@ export function KelolaPengguna({
         </Tombol>
       </div>
 
-      <div className="scroll-halus overflow-x-auto rounded-card border border-slate-200 bg-white">
+      <div className="scroll-tabel overflow-x-auto rounded-card border border-slate-200 bg-white">
         <table className="w-full min-w-180 text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500">

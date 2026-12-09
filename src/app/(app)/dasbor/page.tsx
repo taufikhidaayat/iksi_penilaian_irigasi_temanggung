@@ -97,11 +97,11 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/dasbor
         {/* Dulu "Dalam Proses" (draft + revisi dijumlah jadi satu). Rincian
             itu kini ada di kartu Status Penilaian di bawah. */}
         <KartuStatistik
-          label="Menunggu Verifikasi"
+          label="Diajukan"
           nilai={formatAngka(r.perStatus.diajukan, 0)}
           satuan="penilaian"
           keterangan={
-            sesi.isAdmin ? "Diajukan UPT, belum diperiksa" : "Sedang diperiksa Administrator"
+            sesi.isAdmin ? "Menunggu verifikasi Anda" : "Sedang diperiksa Administrator"
           }
           ikon={Inbox}
           nada={r.perStatus.diajukan > 0 ? "kuning" : "biru"}
@@ -162,11 +162,11 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/dasbor
             href={`/rekap?${new URLSearchParams(periode)}`}
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
           >
-            Lihat rekapitulasi
+            Lihat Rekapitulasi
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </KartuKepala>
-        <div className="scroll-halus overflow-x-auto">
+        <div className="scroll-tabel overflow-x-auto">
           <table className="w-full min-w-190 text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
@@ -176,7 +176,7 @@ export default async function HalamanDasbor({ searchParams }: PageProps<"/dasbor
                     Dinilai. Dulu berjudul "Selesai", yang di papan Penilaian
                     justru berarti disetujui saja. */}
                 <th className="px-5 py-3 text-right font-medium">Dinilai</th>
-                <th className="px-5 py-3 text-right font-medium">Menunggu</th>
+                <th className="px-5 py-3 text-right font-medium">Diajukan</th>
                 <th className="px-5 py-3 font-medium">Progres</th>
                 <th className="px-5 py-3 text-right font-medium">Rata-rata IKSI</th>
                 <th className="px-5 py-3 font-medium">Kategori</th>

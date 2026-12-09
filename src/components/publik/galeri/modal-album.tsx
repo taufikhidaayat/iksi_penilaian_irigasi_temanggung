@@ -3,13 +3,14 @@
 import Image from "next/image";
 import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Images, Link2, MapPin, Share2, X } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Images, Link2, MapPin, Share2, X, ZoomIn } from "lucide-react";
 import { FaFacebookF, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 
 import { type AlbumGaleri, labelKategori, tanggalAlbum, tautanAlbum } from "@/lib/publik/galeri";
 import { cn } from "@/lib/utils";
 
 import { useKurangiGerak } from "../gerak";
+import { FotoLayarPenuh } from "./foto-layar-penuh";
 
 /**
  * Tampilan saat kartu album diklik (rujukan user: modal galeri portal Pemda
@@ -58,7 +59,9 @@ export function ModalAlbum({
     <dialog
       ref={dialog}
       aria-labelledby={idJudul}
-      onClose={onTutup}
+      // Hanya penutupan modal ini sendiri: React meneruskan peristiwa close dari
+      // dialog di dalamnya (foto layar penuh) ke sini, walau di DOM tidak menggelembung.
+      onClose={(e) => e.target === e.currentTarget && onTutup()}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       className="m-auto max-h-none w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-visible bg-transparent p-0 backdrop:bg-jt-malam-tua/80 backdrop:backdrop-blur-sm"
     >
@@ -129,11 +132,14 @@ export function ModalAlbum({
  * (scroll-snap): di ponsel cukup digeser dengan jari. Panah, gambar kecil,
  * dan tombol ← / → di papan ketik menggulir deretan yang sama; nomor foto
  * aktif dibaca dari posisi gulirnya. Foto utuh (object-contain) di atas latar
- * biru gelap, jadi foto tegak tidak terpotong.
+ * biru gelap, jadi foto tegak tidak terpotong. Foto yang diklik/diketuk
+ * terbuka memenuhi layar dan bisa diperbesar (FotoLayarPenuh).
  */
 function PenayangFoto({ album }: { album: AlbumGaleri }) {
   const deretan = useRef<HTMLDivElement>(null);
   const [aktif, setAktif] = useState(0);
+  /** Foto yang dibuka layar penuh, beserta alamat versi modalnya yang sudah termuat. */
+  const [layarPenuh, setLayarPenuh] = useState<{ i: number; pratinjau?: string } | null>(null);
   const kurangiGerak = useKurangiGerak();
   const foto = album.foto;
   const banyak = foto.length > 1;
@@ -154,6 +160,8 @@ function PenayangFoto({ album }: { album: AlbumGaleri }) {
 
   // ← / → memindah foto selama modal terbuka, kecuali saat mengetik atau memakai tombol pengubah.
   const tombolPanah = useEffectEvent((e: KeyboardEvent) => {
+    // Selama foto layar penuh terbuka, panah menggeser foto yang diperbesar di sana.
+    if (layarPenuh) return;
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if ((e.target as HTMLElement | null)?.closest("input, textarea, select")) return;
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -185,15 +193,34 @@ function PenayangFoto({ album }: { album: AlbumGaleri }) {
               aria-label={banyak ? `Foto ${i + 1} dari ${foto.length}` : undefined}
               className="relative size-full shrink-0 snap-center"
             >
-              <Image
-                src={f.gambar}
-                alt={f.alt}
-                fill
-                sizes="(min-width: 1024px) 60rem, 100vw"
-                placeholder="blur"
-                loading="eager"
-                className="object-contain"
-              />
+              {/* Hanya foto aktif yang bisa dicapai dengan Tab; foto lain lewat panah. */}
+              <button
+                type="button"
+                tabIndex={i === aktif ? 0 : -1}
+                onClick={(e) =>
+                  setLayarPenuh({ i, pratinjau: e.currentTarget.querySelector("img")?.currentSrc || undefined })
+                }
+                aria-label={`Perbesar foto: ${f.alt}`}
+                className="group absolute inset-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-jt-emas/60"
+              >
+                <Image
+                  src={f.gambar}
+                  alt={f.alt}
+                  fill
+                  sizes="(min-width: 1024px) 60rem, 100vw"
+                  placeholder="blur"
+                  loading="eager"
+                  className="object-contain"
+                />
+                {/* Petunjuk bertulisan bahwa foto bisa diklik, bukan ikon saja. */}
+                <span
+                  aria-hidden
+                  className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 py-1 pl-2.5 pr-3 text-xs font-bold text-white backdrop-blur-sm transition-colors group-hover:bg-black/75"
+                >
+                  <ZoomIn className="size-3.5" />
+                  Perbesar
+                </span>
+              </button>
             </div>
           ))}
         </div>
@@ -206,7 +233,7 @@ function PenayangFoto({ album }: { album: AlbumGaleri }) {
 
         {banyak && (
           <>
-            <span className="absolute right-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm">
+            <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm">
               {aktif + 1} / {foto.length}
             </span>
             <TombolFoto arah="kiri" onClick={() => ke(aktif - 1)} disabled={aktif === 0} />
@@ -236,6 +263,14 @@ function PenayangFoto({ album }: { album: AlbumGaleri }) {
             </button>
           ))}
         </div>
+      )}
+
+      {layarPenuh && (
+        <FotoLayarPenuh
+          foto={foto[layarPenuh.i] ?? foto[0]}
+          pratinjau={layarPenuh.pratinjau}
+          onTutup={() => setLayarPenuh(null)}
+        />
       )}
     </div>
   );

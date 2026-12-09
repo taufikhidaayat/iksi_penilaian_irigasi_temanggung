@@ -85,7 +85,7 @@ export default async function HalamanFormPenilaian({ params }: PageProps<"/penil
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-brand-600"
       >
         <ChevronLeft className="h-4 w-4" />
-        Kembali ke daftar penilaian
+        Kembali ke Daftar Penilaian
       </Link>
 
       <FormPenilaian

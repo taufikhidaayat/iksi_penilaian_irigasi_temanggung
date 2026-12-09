@@ -662,7 +662,7 @@ function PanelPemberitahuan({
 
         {tindakan.length > 0 ? (
           <section>
-            <JudulBagian>{isAdmin ? "Menunggu verifikasi" : "Perlu direvisi"}</JudulBagian>
+            <JudulBagian>{isAdmin ? "Menunggu Verifikasi" : "Perlu Revisi"}</JudulBagian>
             <ul>{tindakan.map(baris)}</ul>
             {sisa > 0 ? (
               <p className="px-4 pb-2 text-xs text-slate-500 dark:text-slate-400">

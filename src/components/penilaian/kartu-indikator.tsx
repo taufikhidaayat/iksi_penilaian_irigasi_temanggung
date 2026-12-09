@@ -157,52 +157,59 @@ export const KartuIndikator = memo(function KartuIndikator({
         })}
       </div>
 
-      {/* Penyetel halus */}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <label htmlFor={idSlider} className="text-xs text-slate-500">
-          Nilai
-        </label>
-        {/* Tetap bisa digeser walau belum diisi (user, 8 Desember 2026):
-            tarik dari ujung kiri atau klik di mana saja pada jalurnya untuk
-            langsung memberi nilai, tanpa memilih kategori atau mengetik dulu.
-            Selama belum diisi tombolnya abu-abu di ujung kiri, kotak angkanya
-            tetap "–", dan sekadar mengeklik tombol tanpa menggeser tidak
-            mengisi apa-apa. */}
-        <input
-          id={idSlider}
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          disabled={terkunci}
-          value={nilai ?? 0}
-          aria-valuetext={nilai === null ? "Belum diisi" : `${nilai}%`}
-          onChange={(e) => onUbah(node.kode, Number(e.target.value))}
-          className="slider-nilai min-w-35 flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-          style={
-            {
-              "--warna-slider": kategori ? WARNA_SLIDER[kategori] : "#94a3b8",
-              "--isi-slider": `${nilai ?? 0}%`,
-            } as CSSProperties
-          }
-        />
-        <input
-          type="number"
-          min={0}
-          max={100}
-          disabled={terkunci}
-          value={nilai ?? ""}
-          placeholder="–"
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === "") return onUbah(node.kode, null);
-            const n = Math.max(0, Math.min(100, Math.round(Number(v))));
-            onUbah(node.kode, Number.isNaN(n) ? null : n);
-          }}
-          className="h-8 w-16 rounded-lg border border-slate-300 px-2 text-center text-sm tabular-nums focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-slate-50"
-          aria-label={`Nilai ${node.label}`}
-        />
-        <span className="text-xs text-slate-400">%</span>
+      {/* Penyetel halus. Label, slider, dan kotak angka sengaja besar
+          (user, 9 Desember 2026): banyak petugas yang sudah berumur. Di
+          ponsel slider mengambil satu baris penuh, kotak angka dan Catatan
+          turun ke baris kedua; tanda % selalu menempel pada angkanya. */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto sm:flex-1">
+          <label htmlFor={idSlider} className="text-sm font-medium text-slate-600">
+            Nilai
+          </label>
+          {/* Tetap bisa digeser walau belum diisi (user, 8 Desember 2026):
+              tarik dari ujung kiri atau klik di mana saja pada jalurnya untuk
+              langsung memberi nilai, tanpa memilih kategori atau mengetik dulu.
+              Selama belum diisi tombolnya abu-abu di ujung kiri, kotak angkanya
+              tetap "–", dan sekadar mengeklik tombol tanpa menggeser tidak
+              mengisi apa-apa. */}
+          <input
+            id={idSlider}
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            disabled={terkunci}
+            value={nilai ?? 0}
+            aria-valuetext={nilai === null ? "Belum diisi" : `${nilai}%`}
+            onChange={(e) => onUbah(node.kode, Number(e.target.value))}
+            className="slider-nilai min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+            style={
+              {
+                "--warna-slider": kategori ? WARNA_SLIDER[kategori] : "#94a3b8",
+                "--isi-slider": `${nilai ?? 0}%`,
+              } as CSSProperties
+            }
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            disabled={terkunci}
+            value={nilai ?? ""}
+            placeholder="–"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") return onUbah(node.kode, null);
+              const n = Math.max(0, Math.min(100, Math.round(Number(v))));
+              onUbah(node.kode, Number.isNaN(n) ? null : n);
+            }}
+            className="h-10 w-20 rounded-lg border border-slate-300 px-2 text-center text-base font-semibold tabular-nums text-slate-800 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-slate-50"
+            aria-label={`Nilai ${node.label}`}
+          />
+          <span className="text-sm text-slate-500">%</span>
+        </div>
 
         <button
           type="button"

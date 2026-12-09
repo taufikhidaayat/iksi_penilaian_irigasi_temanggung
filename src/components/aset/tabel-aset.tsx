@@ -154,7 +154,7 @@ export function TabelAset({
           <div
             aria-busy={menunggu || undefined}
             className={cn(
-              "scroll-halus overflow-x-auto rounded-lg border border-slate-200 transition-opacity",
+              "scroll-tabel overflow-x-auto rounded-lg border border-slate-200 transition-opacity",
               // Diredupkan selagi halaman berikutnya diambil, supaya jelas
               // baris yang tampil belum yang baru.
               menunggu && "opacity-60",

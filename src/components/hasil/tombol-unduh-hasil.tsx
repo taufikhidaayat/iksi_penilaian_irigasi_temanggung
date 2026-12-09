@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 /**
  * Tombol unduh berkas Form Penilaian satu D.I.
  *
+ * Labelnya menyebut berkasnya ("Form Penilaian"), sama polanya dengan "Unduh
+ * Excel Rekapitulasi", supaya dua unduhan Excel di aplikasi tidak tertukar.
+ *
  * Tautan biasa ke route handler, bukan fetch: unduhan berjalan di tangan
  * peramban, termasuk nama berkasnya. Toast hanya penanda bahwa kliknya
  * terbaca, karena berkas baru datang satu-dua detik kemudian.
@@ -33,7 +36,7 @@ export function TombolUnduhHasil({
     >
       <Tombol varian="excel" className="w-full">
         <IkonExcel />
-        Unduh Excel
+        Unduh Excel Form Penilaian
       </Tombol>
     </a>
   );
