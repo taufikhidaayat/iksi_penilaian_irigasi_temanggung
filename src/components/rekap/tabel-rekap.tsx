@@ -87,9 +87,10 @@ const JUMLAH_KOLOM = KOLOM_IDENTITAS + 1 + 7 + 7 + 1;
  *
  * Kolom Bangunan Utama sampai Kantor/Perumahan berisi NILAI komponen I.1..I.6
  * (maksimal 13, 10, 9, 4, 4, 5 persen, berjumlah Total Prasarana Fisik), bukan
- * areal terdampak seperti kolom 4-9 berkas Excel. Permintaan user 7 Desember
- * 2026: kolom ini dibaca sebagai hasil penilaian, dan angka areal 0,00 di sana
- * disangka nilainya tidak masuk.
+ * areal terdampak seperti di template Dinas. Permintaan user 7 Desember 2026:
+ * kolom ini dibaca sebagai hasil penilaian, dan angka areal 0,00 di sana
+ * disangka nilainya tidak masuk. Sejak 9 Desember 2026 kolom 4-9 berkas Excel
+ * rekap juga memuat nilai yang sama.
  */
 export function TabelRekap({ baris }: { baris: BarisRekap[] }) {
   const [cari, setCari] = useState("");

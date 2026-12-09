@@ -49,24 +49,8 @@ function barisContoh(no: number, nama: string, dinilai: boolean): BarisRekap {
     kecamatan: "Wonoboyo",
     uptNama: "Regional III - Ngadirejo",
     luasBaku: 65,
-    areal: dinilai
-      ? {
-          bangunanUtama: 39.65,
-          saluranPembawa: 4.55,
-          bangunanSaluranPembawa: 7.8,
-          saluranPembuang: 0,
-          jalanInspeksi: 0,
-          kantorPerumahanGudang: 13,
-        }
-      : {
-          bangunanUtama: null,
-          saluranPembawa: null,
-          bangunanSaluranPembawa: null,
-          saluranPembuang: null,
-          jalanInspeksi: null,
-          kantorPerumahanGudang: null,
-        },
-    // Hanya untuk tabel di web; berkas Excel rekap tetap memakai `areal`.
+    // Nilai komponen Prasarana Fisik, berjumlah prasaranaFisik (18,55). Isi
+    // kolom 4-9 Excel (I..N) sejak 9 Desember 2026, menggantikan areal.
     prasarana: dinilai
       ? { "I.1": 5.1, "I.2": 4.2, "I.3": 3.3, "I.4": 1.9, "I.5": 1.85, "I.6": 2.2 }
       : { "I.1": null, "I.2": null, "I.3": null, "I.4": null, "I.5": null, "I.6": null },
@@ -104,14 +88,6 @@ const REKAP: RekapPeriode = {
   ],
   total: {
     luasBaku: 195,
-    areal: {
-      bangunanUtama: 79.3,
-      saluranPembawa: 9.1,
-      bangunanSaluranPembawa: 15.6,
-      saluranPembuang: 0,
-      jalanInspeksi: 0,
-      kantorPerumahanGudang: 26,
-    },
     prasarana: { "I.1": 5.1, "I.2": 4.2, "I.3": 3.3, "I.4": 1.9, "I.5": 1.85, "I.6": 2.2 },
     skor: {
       prasaranaFisik: 18.55,
@@ -203,6 +179,19 @@ describe("header tabel", () => {
     expect(ws.getCell("V8").value).toBe("Nilai Maks 100%");
   });
 
+  it("menulis nilai maksimum komponen Prasarana Fisik di bawah judulnya", () => {
+    // Kolom 4-9 berisi nilai komponen, jadi bertanda maksimum seperti kolom
+    // skor lain. Di template keduanya digabung tegak (areal tanpa baris 8).
+    expect(ws.getCell("I7").value).toBe("Bangunan Utama");
+    expect(ws.getCell("I8").value).toBe("Nilai Maks 13%");
+    expect(ws.getCell("J8").value).toBe("Nilai Maks 10%");
+    expect(ws.getCell("K8").value).toBe("Nilai Maks 9%");
+    expect(ws.getCell("L8").value).toBe("Nilai Maks 4%");
+    expect(ws.getCell("M8").value).toBe("Nilai Maks 4%");
+    expect(ws.getCell("N8").value).toBe("Nilai Maks 5%");
+    expect(ws.getCell("I8").master.address).toBe("I8");
+  });
+
   it("mempertahankan penomoran kolom template (kolom 10 memang dilewati)", () => {
     expect(ws.getCell("B9").value).toBe(1);
     expect(ws.getCell("D9").value).toBe(2);
@@ -241,10 +230,12 @@ describe("baris data", () => {
     expect(ws.getCell("F10").alignment?.horizontal).toBe("left");
   });
 
-  it("menulis areal terdampak dan skor komponen pada kolom yang benar", () => {
+  it("menulis nilai komponen Prasarana Fisik dan skor komponen pada kolom yang benar", () => {
     expect(ws.getCell("H10").value).toBe(65);
-    expect(ws.getCell("I10").value).toBe(39.65);
-    expect(ws.getCell("N10").value).toBe(13);
+    // Kolom 4-9: nilai I.1..I.6, sama dengan tabel Rekapitulasi di web.
+    expect(ws.getCell("I10").value).toBe(5.1);
+    expect(ws.getCell("K10").value).toBe(3.3);
+    expect(ws.getCell("N10").value).toBe(2.2);
     expect(ws.getCell("P10").value).toBe(18.55);
     expect(ws.getCell("U10").value).toBe(8.5);
   });
@@ -272,7 +263,7 @@ describe("baris data", () => {
     expect(ws.getCell("O12").value).toBeNull();
   });
 
-  it("memakai format akuntansi pada kolom areal & skor", () => {
+  it("memakai format akuntansi pada kolom nilai & skor", () => {
     expect(ws.getCell("I10").numFmt).toBe('_-* #,##0.00_-;-* #,##0.00_-;_-* "-"_-;_-@_-');
     expect(ws.getCell("H10").numFmt).toBe("0.00");
   });
@@ -306,9 +297,17 @@ describe("ekspor per UPT", () => {
 describe("baris total", () => {
   const BARIS = 13; // 10 + 3 baris data
 
-  it("menjumlahkan luas dan areal", () => {
+  it("menjumlahkan luas", () => {
     expect(ws.getCell(`H${BARIS}`).value).toMatchObject({ formula: "SUM(H10:H12)" });
-    expect(ws.getCell(`I${BARIS}`).value).toMatchObject({ formula: "SUM(I10:I12)" });
+  });
+
+  it("merata-ratakan nilai komponen Prasarana Fisik, seperti baris Total di web", () => {
+    expect(ws.getCell(`I${BARIS}`).value).toMatchObject({
+      formula: "IF(COUNT(I10:I12)=0,0,AVERAGE(I10:I12))",
+    });
+    expect(ws.getCell(`N${BARIS}`).value).toMatchObject({
+      formula: "IF(COUNT(N10:N12)=0,0,AVERAGE(N10:N12))",
+    });
   });
 
   it("MERATA-RATAKAN skor komponen, bukan menjumlahkan", () => {
@@ -356,6 +355,17 @@ describe("catatan kaki", () => {
     expect(gabung).toContain("c. Nilai IKSI 55%-69%: Kinerja Kurang (K) dan perlu perhatian.");
     expect(gabung).toContain("d. Nilai IKSI <55%: Kinerja Jelek (J) dan perlu segera penanganan.");
     expect(gabung).toContain("Nilai maksimum Kolom 9: 45%");
+  });
+
+  it("menjelaskan kolom 4-9 sebagai nilai komponen, bukan areal terdampak", () => {
+    const teks: string[] = [];
+    ws.eachRow((row) => {
+      const v = row.getCell(3).value;
+      if (typeof v === "string") teks.push(v);
+    });
+    const gabung = teks.join("\n");
+    expect(gabung).toContain("Kolom 4-9 : Nilai komponen Prasarana Fisik hasil penilaian");
+    expect(gabung).not.toContain("areal terdampak");
   });
 });
 

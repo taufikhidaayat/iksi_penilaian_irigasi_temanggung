@@ -52,19 +52,10 @@ const { data: uptRows } = await sb.from("upt").select("id, nama");
 const uptMap = new Map((uptRows ?? []).map((u) => [u.id, u.nama]));
 const byDi = new Map((penilaianRows ?? []).map((p) => [p.di_id, p]));
 
-const KOSONG = {
-  bangunanUtama: null,
-  saluranPembawa: null,
-  bangunanSaluranPembawa: null,
-  saluranPembuang: null,
-  jalanInspeksi: null,
-  kantorPerumahanGudang: null,
-};
-
-// Berkas Excel rekap tidak memakai nilai komponen Prasarana Fisik (I.1..I.6),
-// jadi cukup dikosongkan di sini.
-const PRASARANA_KOSONG = Object.fromEntries(KOMPONEN_PRASARANA.map((n) => [n.kode, null]));
-
+// Kolom 4-9 berkas Excel rekap memuat nilai komponen Prasarana Fisik
+// (I.1..I.6) sejak 9 Desember 2026. Di sini diambil dari skor_komponen saja;
+// penilaian lama yang belum menyimpan kuncinya tampil kosong, sedangkan
+// aplikasinya menghitung dari isian (`hitungPrasaranaLama()` di lib/data/rekap.ts).
 const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
   const p = byDi.get(d.id);
   const sk = (p?.skor_komponen ?? null) as Record<string, number> | null;
@@ -77,8 +68,7 @@ const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
     kecamatan: d.kecamatan,
     uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? "—") : "—",
     luasBaku: d.luas_baku,
-    areal: KOSONG,
-    prasarana: PRASARANA_KOSONG,
+    prasarana: Object.fromEntries(KOMPONEN_PRASARANA.map((n) => [n.kode, sk?.[n.kode] ?? null])),
     skor: {
       prasaranaFisik: sk?.I ?? null,
       produktivitas: sk?.II ?? null,
@@ -100,7 +90,6 @@ const rekap: RekapPeriode = {
   baris,
   total: {
     luasBaku: baris.reduce((a, b) => a + (b.luasBaku ?? 0), 0),
-    areal: KOSONG,
     prasarana: {},
     skor: {
       prasaranaFisik: 0,

@@ -253,8 +253,8 @@ export function TombolUnduhRekap({
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
             <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>
-              Kolom areal terdampak (Ha) tidak diisi aplikasi. Lengkapi langsung di berkas Excel
-              bila diperlukan.
+              Kolom Bangunan Utama sampai Kantor Perumahan dan Gudang berisi nilai tiap komponen
+              Prasarana Fisik, sama dengan tabel di layar.
             </span>
           </p>
 

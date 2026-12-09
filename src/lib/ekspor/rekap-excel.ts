@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 
 import type { RekapPeriode } from "@/lib/data/rekap";
+import { KOMPONEN_PRASARANA } from "@/lib/iksi/scoring";
 import { BOBOT_PRASARANA_FISIK } from "@/lib/tampilan";
 
 /**
@@ -10,12 +11,23 @@ import { BOBOT_PRASARANA_FISIK } from "@/lib/tampilan";
  * Tata letak disusun ulang (bukan menimpa berkas template) supaya jumlah baris
  * bisa mengikuti hasil penyaringan UPT tanpa merusak merge di bawah tabel.
  * Lebar kolom, format angka, merge, dan teks catatan diambil persis dari sumber.
+ *
+ * Satu penyimpangan isi: di template, kolom 4-9 (Bangunan Utama sampai Kantor
+ * Perumahan dan Gudang) adalah areal terdampak dalam hektar. Areal itu tidak
+ * diisi lagi sejak tab Areal Terdampak dihapus dari form (7 Desember 2026),
+ * jadi kolomnya selalu kosong dan berkas langsung melompat ke Total. Sejak
+ * 9 Desember 2026 (permintaan user) kolom itu berisi NILAI komponen Prasarana
+ * Fisik I.1..I.6, sama dengan tabel Rekapitulasi di web: nilai maksimumnya di
+ * baris 8, dirata-ratakan di baris Total, dan catatan nomor 2 disesuaikan.
  */
 
 const NAMA_SHEET = "9 - Areal Terdampak dan IKSI";
 
+/** Kolom nilai komponen Prasarana Fisik I.1..I.6 (kolom 4-9 template). */
+const KOLOM_KOMPONEN = ["I", "J", "K", "L", "M", "N"] as const;
+
 /**
- * Format akuntansi kolom areal & skor, disalin dari template.
+ * Format akuntansi kolom nilai & skor, disalin dari template.
  *
  * Tanpa escape `\-` pada bagian negatif: Excel menyimpannya dengan escape,
  * tetapi ExcelJS menormalkan ke bentuk ini baik saat membaca maupun menulis.
@@ -138,7 +150,9 @@ export async function bangunRekapExcel(
   // melebar satu kolom; kelompok kanan bergeser penuh satu kolom.
   ws.mergeCells("I6:P6");
   ws.mergeCells("Q6:V6");
-  for (const k of ["I", "J", "K", "L", "M", "N"]) ws.mergeCells(`${k}7:${k}8`);
+  // Kolom 4-9 TIDAK digabung tegak seperti di template: baris 8-nya kini
+  // memuat nilai maksimum tiap komponen, sama seperti kolom Total dan
+  // seterusnya. Baris 7 dipertinggi supaya judulnya tetap muat.
 
   ws.getCell("B6").value = "No.";
   ws.getCell("C6").value = "No. DI";
@@ -168,6 +182,11 @@ export async function bangunRekapExcel(
   for (const [sel, teks] of SUB) ws.getCell(sel).value = teks;
 
   const MAKS: [string, string][] = [
+    // 13, 10, 9, 4, 4, dan 5 persen, berjumlah 45 (Total Prasarana Fisik).
+    ...KOMPONEN_PRASARANA.map((n, i): [string, string] => [
+      `${KOLOM_KOMPONEN[i]}8`,
+      `Nilai Maks ${n.bobotAda}%`,
+    ]),
     ["O8", "Skala 100% (informasi)"],
     ["P8", "Nilai Maks 45%"],
     ["Q8", "Nilai Maks 15%"],
@@ -180,7 +199,8 @@ export async function bangunRekapExcel(
   for (const [sel, teks] of MAKS) ws.getCell(sel).value = teks;
 
   ws.getRow(6).height = 20.25;
-  ws.getRow(7).height = 33;
+  // Empat baris teks: "Saluran Pembuang dan Bangunannya" di kolom selebar 12,33.
+  ws.getRow(7).height = 63;
   ws.getRow(8).height = 33.6;
 
   for (const baris of [6, 7, 8]) {
@@ -235,12 +255,11 @@ export async function bangunRekapExcel(
     r.getCell(6).value = b.uptNama;
     r.getCell(8).value = b.luasBaku;
 
-    r.getCell(9).value = b.areal.bangunanUtama;
-    r.getCell(10).value = b.areal.saluranPembawa;
-    r.getCell(11).value = b.areal.bangunanSaluranPembawa;
-    r.getCell(12).value = b.areal.saluranPembuang;
-    r.getCell(13).value = b.areal.jalanInspeksi;
-    r.getCell(14).value = b.areal.kantorPerumahanGudang;
+    // Kolom 4-9 (I..N): nilai komponen Prasarana Fisik I.1..I.6, sama dengan
+    // tabel Rekapitulasi di web. Kosong bila komponennya belum punya isian.
+    KOMPONEN_PRASARANA.forEach((n, k) => {
+      r.getCell(9 + k).value = b.prasarana[n.kode] ?? null; // 9 = kolom I
+    });
 
     const nomorBaris = BARIS_AWAL + i;
 
@@ -288,13 +307,13 @@ export async function bangunRekapExcel(
   rT.getCell(2).value = "Total";
 
   if (rekap.baris.length > 0) {
-    // Luas & areal dijumlahkan; skor komponen dirata-ratakan — sesuai template.
-    for (const kol of ["H", "I", "J", "K", "L", "M", "N"]) {
-      ws.getCell(`${kol}${barisTotal}`).value = {
-        formula: `SUM(${kol}${BARIS_AWAL}:${kol}${akhirData})`,
-      };
-    }
-    for (const kol of ["O", "P", "Q", "R", "S", "T", "U"]) {
+    // Luas dijumlahkan; nilai dan skor komponen dirata-ratakan, sesuai
+    // template. Kolom 4-9 kini nilai (bukan areal), jadi ikut dirata-ratakan,
+    // sama dengan baris Total di web.
+    ws.getCell(`H${barisTotal}`).value = {
+      formula: `SUM(H${BARIS_AWAL}:H${akhirData})`,
+    };
+    for (const kol of [...KOLOM_KOMPONEN, "O", "P", "Q", "R", "S", "T", "U"]) {
       ws.getCell(`${kol}${barisTotal}`).value = {
         formula: `IF(COUNT(${kol}${BARIS_AWAL}:${kol}${akhirData})=0,0,AVERAGE(${kol}${BARIS_AWAL}:${kol}${akhirData}))`,
       };
@@ -321,10 +340,11 @@ export async function bangunRekapExcel(
       "1",
       "Kolom 2-3:  Semua daerah irigasi kewenangan berdasarkan Permen PUPR No. 14/PRT/M/2015. Apabila ada daerah irigasi baru di luar Permen PUPR No. 14/PRT/M/2015 agar ditambahkan di baris yang paling bawah.",
     ],
-    ["2", "Kolom 4-8 : Diisi areal terdampak dari kondisi jaringan irigasi yang ada. "],
+    // Template: "Kolom 4-8 : Diisi areal terdampak ..." beserta batas luasnya.
+    // Diganti karena kolom 4-9 kini nilai komponen (lihat catatan di atas berkas).
     [
-      "",
-      "Total luas areal terdampak (Kolom 4+5+6+7) tidak boleh melebihi luas daerah irigasi berdasarkan Permen PUPR No. 14/PRT/M/2015 (Kolom 3).",
+      "2",
+      "Kolom 4-9 : Nilai komponen Prasarana Fisik hasil penilaian; nilai maksimumnya tertulis di bawah judul tiap kolom. Jumlah keenamnya adalah Total Prasarana Fisik.",
     ],
     [
       "3",

@@ -19,7 +19,7 @@ function jumlah(nilai: (number | null)[]): number {
   return nilai.reduce<number>((a, b) => a + (b ?? 0), 0);
 }
 
-/** Baris Total mengikuti template: luas & areal dijumlahkan, nilai dirata-ratakan. */
+/** Baris Total mengikuti template: luas dijumlahkan, nilai dirata-ratakan. */
 export function hitungTotalRekap(baris: BarisRekap[]): RekapPeriode["total"] {
   const skor = {
     prasaranaFisik: rerata(baris.map((b) => b.skor.prasaranaFisik)),
@@ -32,14 +32,6 @@ export function hitungTotalRekap(baris: BarisRekap[]): RekapPeriode["total"] {
 
   return {
     luasBaku: jumlah(baris.map((b) => b.luasBaku)),
-    areal: {
-      bangunanUtama: jumlah(baris.map((b) => b.areal.bangunanUtama)),
-      saluranPembawa: jumlah(baris.map((b) => b.areal.saluranPembawa)),
-      bangunanSaluranPembawa: jumlah(baris.map((b) => b.areal.bangunanSaluranPembawa)),
-      saluranPembuang: jumlah(baris.map((b) => b.areal.saluranPembuang)),
-      jalanInspeksi: jumlah(baris.map((b) => b.areal.jalanInspeksi)),
-      kantorPerumahanGudang: jumlah(baris.map((b) => b.areal.kantorPerumahanGudang)),
-    },
     // Nilai, jadi dirata-ratakan seperti kolom skor lain, bukan dijumlahkan.
     prasarana: Object.fromEntries(
       KOMPONEN_PRASARANA.map((n) => [n.kode, rerata(baris.map((b) => b.prasarana[n.kode] ?? null))]),

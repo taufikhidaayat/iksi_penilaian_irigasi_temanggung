@@ -975,6 +975,7 @@ alamat sel yang sama. Membandingkan alamat yang sama akan lolos secara palsu.
   baris 598 menyebut "Kolom 9…15" (selisih 2). Ekspor mengikuti **layout sel**, dan
   teks catatan disalin apa adanya.
 - Areal terdampak **tidak diturunkan** dari Form Penilaian. Dulu input terpisah (tab "Areal Terdampak"); tab itu dihapus 7 Desember 2026, kolomnya kini dilengkapi langsung di berkas Excel.
+  **Sejak 9 Desember 2026 ekspor mengisi kolom 4-9 dengan nilai komponen Prasarana Fisik, bukan areal** (lihat Keputusan desain 9 Desember).
 
 ---
 
@@ -1266,6 +1267,21 @@ total", slider IKSI "kekecilan ... pekerja yg sudah tua").
   Kondisi (skala 100). Urutan kolom tidak berubah, hanya pengelompokan kepala
   tabel. Berkas Excel tetap mengikuti template: di sana Total Prasarana Fisik
   (P7) masih di bawah Prasarana Fisik.
+- **Excel rekap: kolom 4-9 kini nilai komponen Prasarana Fisik.** User
+  mengekspor rekap dan mendapati keenam kolom Bangunan Utama sampai Kantor
+  Perumahan dan Gudang kosong, "langsung hasilnya totalnya". Di template Dinas
+  keenamnya areal terdampak (Ha), yang tidak diisi lagi sejak tab Areal
+  Terdampak dihapus (7 Desember), jadi selalu kosong. Kini berisi nilai
+  I.1..I.6 seperti tabel di web: baris 8 "Nilai Maks 13%" dan seterusnya
+  (merge tegak I7:I8..N7:N8 template dilepas, baris 7 dipertinggi jadi 63),
+  baris Total merata-ratakan (dulu SUM), dan catatan nomor 2 diganti ("Kolom
+  4-9 : Nilai komponen Prasarana Fisik ..."). Nama sheet dan judul baris 7
+  tetap sama dengan template, jadi test paritas tetap lulus (35 test).
+  `ambilRekap()` tidak lagi menarik `areal_terdampak` (satu query lebih sedikit
+  per rekap dan ekspor); `areal` dibuang dari `BarisRekap`,
+  `hitungTotalRekap`, dan `scripts/contoh-ekspor.mts`. Tabel dan isinya di
+  database tidak disentuh, dan `salin_penilaian_periode` masih ikut
+  menyalinnya.
 
 **Perbaikan tampilan ponsel** (8 Desember 2026, user: lembar peta "gabisa
 diseret kebawah ... hanya bisa disilang aja?", menu hamburger "kurang smooth ...
@@ -1435,7 +1451,8 @@ memang areal terdampak dalam hektar: catatan "Kolom 4-8: Diisi areal terdampak
 Saluran, dan 229 D.I. ber-Bangunan Utama di atas 13. User memilih: **web
 menampilkan nilai komponen** (maks 13%, 10%, 9%, 4%, 4%, 5%, berjumlah Total
 Prasarana Fisik 45%), **berkas Excel rekap dan pratinjaunya di menu Ekspor
-tetap areal** sesuai template.
+tetap areal** sesuai template. **Diganti 9 Desember 2026:** areal tidak diisi
+lagi, jadi berkas Excel ikut memuat nilai komponen (lihat entri 9 Desember).
 - **Tab Areal Terdampak dihapus dari form** (permintaan user berikutnya, hari
   yang sama: "tab areal terdampak itu gausah di form"). Ikut dibuang: state
   dan pengirimannya di autosave, `areal` di skema `simpanPenilaian` (kiriman

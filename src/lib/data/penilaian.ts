@@ -78,7 +78,8 @@ export async function ambilPenilaian(id: string): Promise<PenilaianLengkap | nul
   // pulang-pergi, jadi antre satu per satu terasa di setiap buka form.
   // Areal terdampak tidak lagi diambil: sejak 7 Desember 2026 form tidak
   // punya tab Areal Terdampak (permintaan user). Datanya tetap di tabel
-  // `areal_terdampak` dan masih dibaca ekspor Excel rekap.
+  // `areal_terdampak`, tetapi sejak 9 Desember 2026 tidak dibaca di mana pun:
+  // kolom 4-9 Excel rekap kini memuat nilai komponen Prasarana Fisik.
   const isian = Promise.all([
     supabase
       .from("penilaian_nilai")

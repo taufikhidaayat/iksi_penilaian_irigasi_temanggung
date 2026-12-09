@@ -14,7 +14,7 @@ import { hitungTotalRekap } from "@/lib/total-rekap";
 
 import { tarikSemua } from "./tarik-semua";
 
-/** Satu baris tabel "Areal Terdampak dan IKSI". */
+/** Satu baris rekapitulasi IKSI, sama untuk tabel di web dan berkas Excel. */
 export interface BarisRekap {
   /** Nomor urut baris di tabel ini, 1, 2, 3, dan seterusnya. */
   no: number;
@@ -31,21 +31,16 @@ export interface BarisRekap {
   uptNama: string;
   luasBaku: number | null;
 
-  /** Areal terdampak (Ha), kolom 4–9 template. */
-  areal: {
-    bangunanUtama: number | null;
-    saluranPembawa: number | null;
-    bangunanSaluranPembawa: number | null;
-    saluranPembuang: number | null;
-    jalanInspeksi: number | null;
-    kantorPerumahanGudang: number | null;
-  };
-
   /**
    * Nilai enam komponen Prasarana Fisik, dikunci kode "I.1".."I.6" (lihat
    * `KOMPONEN_PRASARANA`). `null` bila D.I. belum dinilai atau komponen itu
-   * belum punya isian. Kolom Bangunan Utama dan seterusnya di Rekapitulasi
-   * web menampilkan ini; berkas Excel rekap tetap memakai `areal`.
+   * belum punya isian. Inilah isi kolom Bangunan Utama sampai Kantor di
+   * Rekapitulasi web dan kolom 4-9 berkas Excel rekap.
+   *
+   * Template Dinas memakai kolom 4-9 untuk areal terdampak (Ha). Areal tidak
+   * diisi lagi sejak tab Areal Terdampak dihapus (7 Desember 2026), dan sejak
+   * 9 Desember 2026 berkas Excel ikut memuat nilai ini, jadi areal tidak lagi
+   * diambil dari database. Tabel `areal_terdampak` beserta isinya tetap ada.
    */
   prasarana: Record<string, number | null>;
 
@@ -69,10 +64,9 @@ export interface RekapPeriode {
   tahun: number;
   triwulan: PeriodeTriwulan;
   baris: BarisRekap[];
-  /** Baris "Total": luas dijumlah, skor dirata-rata (mengikuti formula template). */
+  /** Baris "Total": luas dijumlah, nilai dan skor dirata-rata (mengikuti formula template). */
   total: {
     luasBaku: number;
-    areal: BarisRekap["areal"];
     /** Rata-rata tiap komponen Prasarana Fisik atas D.I. yang punya nilainya. */
     prasarana: Record<string, number>;
     skor: BarisRekap["skor"];
@@ -92,15 +86,6 @@ export interface OpsiRekap {
    */
   hanyaDisetujui?: boolean;
 }
-
-const NOL_AREAL: BarisRekap["areal"] = {
-  bangunanUtama: null,
-  saluranPembawa: null,
-  bangunanSaluranPembawa: null,
-  saluranPembuang: null,
-  jalanInspeksi: null,
-  kantorPerumahanGudang: null,
-};
 
 const PRASARANA_KOSONG: Record<string, null> = Object.fromEntries(
   KOMPONEN_PRASARANA.map((n) => [n.kode, null]),
@@ -200,42 +185,11 @@ export async function ambilRekap(opsi: OpsiRekap): Promise<RekapPeriode> {
   const kunciPrasarana = KOMPONEN_PRASARANA[0]?.kode ?? "I.1";
   const lama = penilaian.filter((p) => p.skor_komponen && !(kunciPrasarana in p.skor_komponen));
 
-  // Areal terdampak diambil terpisah agar query utama tetap ringan; nilai
-  // Prasarana Fisik penilaian lama ditarik bersamaan.
-  const idPenilaian = penilaian.map((p) => p.id);
-  const arealMap = new Map<string, Record<string, number>>();
-  const [{ data: arealRows }, prasaranaLama] = await Promise.all([
-    idPenilaian.length
-      ? supabase.from("areal_terdampak").select("*").in("penilaian_id", idPenilaian)
-      : Promise.resolve({ data: null }),
-    hitungPrasaranaLama(supabase, lama),
-  ]);
-  for (const a of arealRows ?? []) {
-    arealMap.set(a.penilaian_id, a as unknown as Record<string, number>);
-  }
+  const prasaranaLama = await hitungPrasaranaLama(supabase, lama);
 
   const baris: BarisRekap[] = (diRows ?? []).map((d, i) => {
     const p = penilaianByDi.get(d.id);
     const sk = p?.skor_komponen ?? null;
-    // Baris areal yang keenam angkanya 0 adalah isian bawaan: form dulu
-    // menyimpan 0 di setiap autosave walau tab Areal Terdampak tidak pernah
-    // dibuka. Sejak tab itu dihapus (7 Desember 2026) tidak ada lagi yang bisa
-    // mengisinya, jadi nol semacam itu dikosongkan, seragam dengan penilaian
-    // baru yang memang tidak punya baris areal, dan tidak terbaca sebagai
-    // "tidak ada areal terdampak" di berkas Excel.
-    const arTersimpan = p ? arealMap.get(p.id) : undefined;
-    const ar =
-      arTersimpan &&
-      [
-        arTersimpan.bangunan_utama,
-        arTersimpan.saluran_pembawa,
-        arTersimpan.bangunan_saluran_pembawa,
-        arTersimpan.saluran_pembuang,
-        arTersimpan.jalan_inspeksi,
-        arTersimpan.kantor_perumahan_gudang,
-      ].some((v) => Number(v) !== 0)
-        ? arTersimpan
-        : undefined;
     const prasarana =
       sk && kunciPrasarana in sk
         ? Object.fromEntries(KOMPONEN_PRASARANA.map((n) => [n.kode, sk[n.kode] ?? null]))
@@ -252,16 +206,6 @@ export async function ambilRekap(opsi: OpsiRekap): Promise<RekapPeriode> {
       kecamatan: d.kecamatan,
       uptNama: d.upt_id ? (uptMap.get(d.upt_id) ?? "–") : "–",
       luasBaku: d.luas_baku,
-      areal: ar
-        ? {
-            bangunanUtama: Number(ar.bangunan_utama),
-            saluranPembawa: Number(ar.saluran_pembawa),
-            bangunanSaluranPembawa: Number(ar.bangunan_saluran_pembawa),
-            saluranPembuang: Number(ar.saluran_pembuang),
-            jalanInspeksi: Number(ar.jalan_inspeksi),
-            kantorPerumahanGudang: Number(ar.kantor_perumahan_gudang),
-          }
-        : NOL_AREAL,
       prasarana,
       skor: {
         prasaranaFisik: sk?.I ?? null,
